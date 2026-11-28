@@ -93,23 +93,64 @@
 
     #d {
       position: relative;
-      width: 126px;
-      height: 126px;
-      border-radius: 50%;
-      background: var(--bt);
-      border: 2px solid var(--bd);
+      width: 128px;
+      height: 128px;
+      background: transparent;
+      border: none;
       touch-action: none;
       flex-shrink: 0
     }
 
+    #dOct {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible
+    }
+
+    #dOct .oct-outer {
+      fill: var(--bt);
+      stroke: var(--bd);
+      stroke-width: 2.6;
+      stroke-linejoin: miter
+    }
+
+    #dOct .oct-inner {
+      fill: none;
+      stroke: var(--bd);
+      stroke-opacity: .35;
+      stroke-width: 1.2
+    }
+
+    #dOct .oct-guide {
+      stroke: var(--bd);
+      stroke-opacity: .26;
+      stroke-width: 1;
+      stroke-dasharray: 2 2
+    }
+
+    #dOct .oct-notch {
+      fill: var(--bd);
+      opacity: .55;
+      transition: fill .06s, opacity .06s
+    }
+
+    #dOct .oct-notch.on {
+      fill: #ffd34d;
+      opacity: 1
+    }
+
     #k {
       position: absolute;
-      left: 33px;
-      top: 33px;
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: var(--bd);
+      left: 50%;
+      top: 50%;
+      width: 52px;
+      height: 52px;
+      transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, 0px)));
+      clip-path: polygon(50% 0%, 85.4% 14.6%, 100% 50%, 85.4% 85.4%, 50% 100%, 14.6% 85.4%, 0% 50%, 14.6% 14.6%);
+      background: radial-gradient(circle at 38% 35%, rgba(255,255,255,.32), transparent 55%), var(--bd);
       pointer-events: none
     }
 
@@ -497,13 +538,13 @@
     }
 
     /* スマホ用ボタンサイズ調整（小 / 標準 / 大） */
-    body.pad-sm #d { width: 104px; height: 104px; }
-    body.pad-sm #k { left: 22px; top: 22px; }
+    body.pad-sm #d { width: 106px; height: 106px; }
+    body.pad-sm #k { width: 42px; height: 42px; }
     body.pad-sm #b { max-width: 245px; grid-template-rows: repeat(2, 52px); }
     body.pad-sm #b button { font-size: 15px; }
 
-    body.pad-lg #d { width: 146px; height: 146px; }
-    body.pad-lg #k { left: 43px; top: 43px; }
+    body.pad-lg #d { width: 148px; height: 148px; }
+    body.pad-lg #k { width: 60px; height: 60px; }
     body.pad-lg #b { max-width: 330px; grid-template-rows: repeat(2, 74px); }
     body.pad-lg #b button { font-size: 20px; }
 
@@ -602,7 +643,7 @@
       padding: 3px 8px;
       font-size: 11px;
     }
-    #tutModal, #visModal {
+    #tutModal, #visModal, #fbModal {
       position: fixed;
       inset: 0;
       z-index: 25;
@@ -614,7 +655,40 @@
       padding: 14px;
       touch-action: pan-y;
     }
-    #tutModal.open, #visModal.open { display: flex; }
+    #tutModal.open, #visModal.open, #fbModal.open { display: flex; }
+    .fb-item {
+      background: #131622;
+      border: 1px solid #3c4257;
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .fb-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #9ba3be;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .fb-cat {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: bold;
+      background: #23334d;
+      color: #6fe3ff;
+      margin-right: 5px;
+    }
+    .fb-cat.bug { background: #4a2028; color: #ff8787; }
+    .fb-cat.bal { background: #3b3019; color: #ffd34d; }
+    .fb-cat.imp { background: #193b33; color: #38d9a9; }
     .cswatch {
       width: 30px;
       height: 30px;
@@ -630,12 +704,32 @@
     }
     #visPreview {
       width: 100%;
-      height: 130px;
+      height: 132px;
       background: #0d0e14;
       border: 1px solid #3c4257;
       border-radius: 10px;
       display: block;
       margin-bottom: 8px;
+    }
+    .vbtn {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+      background: #2a2d3a;
+      color: #eceef6;
+      border: 1.5px solid #5a617a;
+      touch-action: manipulation;
+    }
+    .vbtn.sel {
+      border-color: #ffd34d;
+      color: #ffd34d;
+      background: #343228;
+    }
+    .vsec {
+      font-size: 11px;
+      font-weight: bold;
+      color: #6fe3ff;
+      margin: 7px 0 4px;
     }
     @media (orientation:landscape) and (max-height: 500px) {
       #tutBar {
@@ -686,13 +780,13 @@
       #d {
         order: 0;
         margin: 0 8px;
-        width: 108px;
-        height: 108px
+        width: 112px;
+        height: 112px
       }
 
       #k {
-        left: 24px;
-        top: 24px
+        width: 46px;
+        height: 46px
       }
 
       #b {
@@ -704,12 +798,12 @@
         grid-template-rows: repeat(2, 56px) auto
       }
 
-      body.pad-sm #d { width: 90px; height: 90px; }
-      body.pad-sm #k { left: 15px; top: 15px; }
+      body.pad-sm #d { width: 92px; height: 92px; }
+      body.pad-sm #k { width: 38px; height: 38px; }
       body.pad-sm #b { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px) auto; }
 
-      body.pad-lg #d { width: 128px; height: 128px; }
-      body.pad-lg #k { left: 34px; top: 34px; }
+      body.pad-lg #d { width: 132px; height: 132px; }
+      body.pad-lg #k { width: 54px; height: 54px; }
       body.pad-lg #b { grid-template-columns: repeat(3, 66px); grid-template-rows: repeat(2, 66px) auto; }
 
       #resOverlay {
@@ -726,6 +820,7 @@
       <button class="tbtn" id="bonlBtn">⚡ 対戦スタート</button>
       <button class="tbtn" id="bTutBtn" style="border-color:#38d9a9;color:#38d9a9">📘 チュートリアル</button>
       <button class="tbtn" id="bVisBtn" style="border-color:#c07aff;color:#e0b8ff">🎨 見た目</button>
+      <button class="tbtn" id="bFbBtn" style="border-color:#6fe3ff;color:#6fe3ff">💬 意見</button>
       <button class="tbtn" id="bResetBtn">↺ リセット</button>
       <button class="tbtn" id="bRecBtn">● 録画</button>
     </div>
@@ -741,12 +836,13 @@
     <button id="bKeyCfgMatch">🎮 キー設定</button>
     <button id="bml">技表</button>
     <button id="bcl">📝 変更内容</button>
+    <button id="bfbMenu">💬 意見・要望</button>
     <button id="bzoom">🔍 拡大解除</button>
     <button id="bsnd">音:ON</button>
   </div>
   <div id="tutBar">
     <div class="tut-head">
-      <span id="tutTitle">📘 Lesson 1/7</span>
+      <span id="tutTitle">📘 Lesson 1/12</span>
       <span id="tutProg" style="color:#38d9a9">0/1</span>
     </div>
     <div class="tut-goal" id="tutGoal"></div>
@@ -780,6 +876,22 @@
   </div>
   <div id="pad">
     <div id="d">
+      <svg id="dOct" viewBox="0 0 100 100" aria-hidden="true">
+        <polygon class="oct-outer" points="50,3 83.2,16.8 97,50 83.2,83.2 50,97 16.8,83.2 3,50 16.8,16.8"/>
+        <polygon class="oct-inner" points="50,15 74.7,25.3 85,50 74.7,74.7 50,85 25.3,74.7 15,50 25.3,25.3"/>
+        <line class="oct-guide" x1="50" y1="6" x2="50" y2="94"/>
+        <line class="oct-guide" x1="6" y1="50" x2="94" y2="50"/>
+        <line class="oct-guide" x1="18" y1="18" x2="82" y2="82"/>
+        <line class="oct-guide" x1="82" y1="18" x2="18" y2="82"/>
+        <circle class="oct-notch" data-dir="u"  cx="50"   cy="9"    r="2.6"/>
+        <circle class="oct-notch" data-dir="ur" cx="79"   cy="21"   r="2.6"/>
+        <circle class="oct-notch" data-dir="r"  cx="91"   cy="50"   r="2.6"/>
+        <circle class="oct-notch" data-dir="dr" cx="79"   cy="79"   r="2.6"/>
+        <circle class="oct-notch" data-dir="d"  cx="50"   cy="91"   r="2.6"/>
+        <circle class="oct-notch" data-dir="dl" cx="21"   cy="79"   r="2.6"/>
+        <circle class="oct-notch" data-dir="l"  cx="9"    cy="50"   r="2.6"/>
+        <circle class="oct-notch" data-dir="ul" cx="21"   cy="21"   r="2.6"/>
+      </svg>
       <div id="k"></div>
     </div>
     <div id="b" class="g">
@@ -804,6 +916,7 @@
         <button class="obtn" id="tOpenVis" style="border-color:#c07aff;color:#e0b8ff">🎨 キャラ見た目・カラー</button>
         <button class="obtn" id="tOpenMove">📖 技表</button>
         <button class="obtn" id="tOpenCl">📝 変更内容</button>
+        <button class="obtn" id="tOpenFb" style="border-color:#6fe3ff;color:#6fe3ff">💬 意見・要望</button>
         <button class="obtn grn" id="tOpenOnline">⚡ 対戦モード</button>
       </div>
       <div class="olbl">1P（自分）キャラ</div>
@@ -948,7 +1061,8 @@
         <button class="obtn" data-dly="0">0F(Type-C直結)</button>
         <button class="obtn" data-dly="1">1F(標準)</button>
         <button class="obtn sel" data-dly="2">2F(遠距離)</button>
-        <button class="obtn" id="oOpenVisBtn" style="margin-left:auto;border-color:#c07aff;color:#e0b8ff">🎨 見た目・カラー変更</button>
+        <button class="obtn" id="oOpenVisBtn" style="margin-left:auto;border-color:#c07aff;color:#e0b8ff">🎨 見た目</button>
+        <button class="obtn" id="oOpenFbBtn" style="border-color:#6fe3ff;color:#6fe3ff">💬 意見</button>
       </div>
     </div>
 
@@ -1014,42 +1128,71 @@
     </div>
   </div>
 
-  <!-- キャラクター見た目・カラー設定モーダル -->
+  <!-- キャラクター見た目・装備・カラー設定モーダル -->
   <div id="visModal">
-    <div class="modal-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <span style="font-size:15px;font-weight:bold;color:#e0b8ff">🎨 キャラ見た目・カラー設定</span>
+    <div class="modal-box" style="width:min(94vw,460px)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:15px;font-weight:bold;color:#e0b8ff">🎨 キャラ見た目・装備カスタム</span>
         <button class="obtn" id="visCloseBtn" style="padding:4px 10px;font-size:12px">閉じる</button>
       </div>
-      <div class="orow" style="margin-bottom:8px" id="visSideRow">
-        <button class="obtn sel" data-vside="1">1P（自分）</button>
-        <button class="obtn" data-vside="2">2P（相手/ダミー）</button>
+      <div class="orow" style="margin-bottom:6px;justify-content:space-between">
+        <div class="orow" id="visSideRow">
+          <button class="vbtn sel" data-vside="1">1P（自分）</button>
+          <button class="vbtn" data-vside="2">2P（相手）</button>
+        </div>
+        <div class="orow" id="visCharRow">
+          <button class="vbtn sel" data-vcid="0">弾</button>
+          <button class="vbtn" data-vcid="1">肉弾</button>
+          <button class="vbtn" data-vcid="2">特殊</button>
+          <button class="vbtn" data-vcid="3">修羅</button>
+        </div>
       </div>
-      <canvas id="visPreview" width="380" height="130"></canvas>
-      <div class="olbl" style="margin-top:2px;margin-bottom:4px">描写スタイル（キャラの特徴パーツは常に識別可能）</div>
-      <div class="orow" id="visStyleRow" style="margin-bottom:8px">
-        <button class="obtn sel" data-vstyle="classic">標準</button>
-        <button class="obtn" data-vstyle="neon">ネオン</button>
-        <button class="obtn" data-vstyle="ink">墨絵・筆</button>
-        <button class="obtn" data-vstyle="armor">メカ装甲</button>
-      </div>
-      <div class="olbl" style="margin-bottom:5px">カラー選択（プリセット or 自由色）</div>
-      <div class="orow" id="visColorRow" style="margin-bottom:8px"></div>
-      <div class="orow" style="margin-bottom:10px;justify-content:space-between">
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#b8bfd8">
-          自由カラー：
-          <input type="color" id="visColorPicker" value="#4aa3ff" style="width:42px;height:28px;border:1px solid #5a617a;border-radius:6px;background:none;cursor:pointer">
+      <canvas id="visPreview" width="420" height="132"></canvas>
+
+      <div class="vsec">描写スタイル</div>
+      <div class="orow" id="visStyleRow"></div>
+
+      <div class="vsec">頭・顔の装備</div>
+      <div class="orow" id="visHeadRow"></div>
+
+      <div class="vsec">首・背中・腰の装備</div>
+      <div class="orow" id="visBackRow"></div>
+
+      <div class="vsec">手・腕の装備</div>
+      <div class="orow" id="visHandRow"></div>
+
+      <div class="vsec">オーラ・エフェクト</div>
+      <div class="orow" id="visAuraRow"></div>
+
+      <div class="vsec">本体カラー</div>
+      <div class="orow" id="visColorRow" style="margin-bottom:6px"></div>
+      <div class="orow" style="margin-bottom:6px;justify-content:space-between">
+        <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#b8bfd8">
+          本体自由色：
+          <input type="color" id="visColorPicker" value="#4aa3ff" style="width:38px;height:24px;border:1px solid #5a617a;border-radius:6px;background:none;cursor:pointer">
         </label>
-        <button class="obtn" id="visDefaultColBtn" style="font-size:11.5px;padding:5px 9px">キャラ標準色に戻す</button>
+        <button class="vbtn" id="visDefaultColBtn">本体を標準色</button>
       </div>
-      <div style="font-size:11px;color:#b8bfd8;line-height:1.5;background:#131622;padding:7px 9px;border-radius:8px;margin-bottom:8px">
-        <b>キャラ識別アイコン：</b><br>
-        ・弾キャラ：バイザー＆腕キャノン砲<br>
-        ・肉弾キャラ：鉢巻き＆大型バンテージ拳<br>
-        ・特殊キャラ：フード＆マフラー＆背面ブーメラン(弾数連動)<br>
-        ・修羅キャラ：トゲ髪＆黒帯＆闘気オーラ
+
+      <div class="vsec">装備・オーラ色（アクセント）</div>
+      <div class="orow" id="visAccColorRow" style="margin-bottom:6px"></div>
+      <div class="orow" style="margin-bottom:8px;justify-content:space-between">
+        <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#b8bfd8">
+          装備自由色：
+          <input type="color" id="visAccPicker" value="#6fe3ff" style="width:38px;height:24px;border:1px solid #5a617a;border-radius:6px;background:none;cursor:pointer">
+        </label>
+        <button class="vbtn" id="visDefaultAccBtn">装備を標準色</button>
       </div>
-      <div class="orow" style="justify-content:flex-end">
+
+      <div style="font-size:11px;color:#b8bfd8;line-height:1.45;background:#131622;padding:6px 8px;border-radius:8px;margin-bottom:8px">
+        ※キャラごとに個別保存され、オンライン対戦でも相手に反映されます。<br>
+        ※<b>特殊キャラの背面ブーメラン（弾数 0〜4個）は装備に関わらず常に標準搭載で表示</b>されます。
+      </div>
+      <div class="orow" style="justify-content:space-between">
+        <div class="orow">
+          <button class="obtn" id="visRandomBtn" style="font-size:11.5px;padding:5px 9px">🎲 ランダム</button>
+          <button class="obtn dan" id="visResetCharBtn" style="font-size:11.5px;padding:5px 9px">↺ このキャラを標準へ</button>
+        </div>
         <button class="obtn pri" id="visDoneBtn" style="font-size:12.5px">完了</button>
       </div>
     </div>
@@ -1089,6 +1232,45 @@
     </div>
   </div>
 
+  <!-- ご意見・要望ボードモーダル -->
+  <div id="fbModal">
+    <div class="modal-box" style="width:min(94vw,470px)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:15px;font-weight:bold;color:#6fe3ff">💬 ご意見・要望ボード</span>
+        <button class="obtn" id="fbCloseBtn" style="padding:4px 10px;font-size:12px">閉じる</button>
+      </div>
+      <div id="fbModeInfo" style="font-size:11px;color:#b8bfd8;margin-bottom:8px;line-height:1.45">
+        ゲームの改善要望・キャラバランス・バグ報告・感想などを自由に書き込めます。
+      </div>
+      <div class="vsec" style="margin-top:0">カテゴリ</div>
+      <div class="orow" id="fbCatRow" style="margin-bottom:8px">
+        <button class="vbtn sel" data-fbcat="要望">機能要望</button>
+        <button class="vbtn" data-fbcat="バランス">バランス調整</button>
+        <button class="vbtn" data-fbcat="バグ報告">バグ報告</button>
+        <button class="vbtn" data-fbcat="感想">感想・その他</button>
+      </div>
+      <div style="margin-bottom:6px">
+        <input class="oinp" id="fbNameInp" type="text" maxlength="16" placeholder="お名前（空欄なら「名無し」）">
+      </div>
+      <div style="margin-bottom:4px">
+        <textarea class="oinp" id="fbTextInp" rows="3" maxlength="500" placeholder="例：〇〇キャラの技をこうしてほしい／〇〇でバグが出た／操作感の感想など" style="resize:vertical;font-family:system-ui,sans-serif;line-height:1.5"></textarea>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span id="fbCharCnt" style="font-size:11px;color:#8d94ad">0 / 500文字</span>
+        <button class="obtn pri" id="fbSendBtn" style="padding:6px 14px;font-size:12.5px">📨 送信する</button>
+      </div>
+      <div id="fbStatus" style="font-size:11.5px;color:#ffd34d;min-height:16px;margin-bottom:6px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-top:1px solid #33384d;padding-top:8px">
+        <span style="font-size:12px;font-weight:bold;color:#eceef6">📝 みんなの意見一覧（<span id="fbTotalCnt">0</span>件）</span>
+        <div class="orow">
+          <button class="vbtn" id="fbCopyBtn">📋 一覧コピー</button>
+          <button class="vbtn" id="fbReloadBtn">🔄 更新</button>
+        </div>
+      </div>
+      <div id="fbList" style="max-height:220px;overflow-y:auto"></div>
+    </div>
+  </div>
+
   <script>
     // 外部WebSocketサーバー（Render等）のURLを固定したい場合はここに記述（例: 'wss://my-game.onrender.com'）
     // ★GitHub Pages から遊ぶ場合は、ここに Render の URL を書いておくと自動でそのサーバーに接続します。
@@ -1101,7 +1283,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '4.2.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '4.3.1';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1470,7 +1652,7 @@
           JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 600,  r: 1.55, backR: 1.4, h: 'm', g: -3, v: 3, air: 1 },
           NS:  { n: 'ショルダータックル',       s: 22, a: 7,  t: 38, d: 1000, r: 0.1, h: 'h', g: 7,   v: 9,  mv: 19, mvAfterStart: 1, exC: 1 },
           FS:  { n: 'サマーソルト',             s: 5,  a: 7,  t: 53, d: 1200, r: 1.25, h: 'h', g: -32, v: 0,  kd: 85, up: 1, aaInv: 8 },
-          DS:  { n: 'デストロイサプレックス',   s: 8,  a: 2,  t: 60, d: 1500, r: 1.8, th: 1, thType: 'suplex', cmd: 1, pushFar: 1, kd: 32 },
+          DS:  { n: 'デストロイサプレックス',   s: 8,  a: 2,  t: 60, d: 2500, r: 1.8, th: 1, thType: 'suplex', cmd: 1, pushFar: 1, kd: 32 },
           BS:  { n: 'ダッシュステップ(高速ステップ)',   s: 5,  t: 13, mv: 10},
           XN:  { n: 'EXショルダータックル',     s: 1, a: 18,  t: 20, d: 1300, r: 0.01,  h: 'h', g: 7,   v: 18, mv: 32, mvAfterStart: 1 },
           XF:  { n: 'EXサマーソルト',           s: 3,  a: 7,  t: 51, d: 1430, r: 1.3,  h: 'h', g: -32, v: 0,  kd: 83, up: 1, inv: 12 },
@@ -1502,11 +1684,11 @@
           NS:  { n: 'ブーメランストック',         s: 7,  a: 0,  t: 34, stockAdd: 1 },
           NSM: { n: 'タメブーメラン(ゲージ削り)', s: 2,  a: 0,  t: 10, fb: 's_boom_chg', needStock: 1, exC: 1 },//これだけ特別
           FS:  { n: 'ブーメランスロー',           s: 7,  a: 0,  t: 14, fb: 's_boom', needStock: 1 },
-          DS:  { n: 'エナジーソウ(ゲージ強奪)',   s: 8,  a: 2,  t: 44, d: 500, r: 1.5, th: 1, thType: 'drain', cmd: 1, steal: .75, kd: 62 , pushFar: 1},
+          DS:  { n: 'エナジーソウ(ゲージ強奪+弾1)', s: 8,  a: 2,  t: 44, d: 500, r: 1.5, th: 1, thType: 'drain', cmd: 1, steal: .75, hitStockAdd: 1, kd: 62, pushFar: 1 },
           BS:  { n: 'シャドウスライド(弾抜け)',   s: 14,  a: 14, t: 48, d: 700,  r: 1.4,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
           XN:  { n: 'EXブーメランストック(全充填)', s: 5, a: 0, t: 16, stockMax: 1 },
           XF:  { n: 'EXブーメランスロー',         s: 6,  a: 0,  t: 12, fb: 's_boom_ex', needStock: 1 },
-          XD:  { n: 'EXエナジーソウ(大強奪)',     s: 5,  a: 2,  t: 44, d: 750, r: 1.1,  th: 1, thType: 'drain', cmd: 1, steal: 1.5, pushFar: 1, kd: 65 },
+          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX)', s: 5,  a: 2,  t: 44, d: 750, r: 1.1,  th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, pushFar: 1, kd: 65 },
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
@@ -1533,12 +1715,12 @@
           NSM: { n: '業炎波(タメ)',         s: 2,  a: 0,  t: 16, fb: 'a_flame', exC: 1 },
           AS:  { n: '空裂波',               s: 8,  a: 0,  t: 26, fb: 'a_air', air: 1 },
           FS:  { n: '昇焔拳',               s: 4,  a: 10, t: 54, d: 1350, r: 1.1,  h: 'h', g: -32, v: 0,  kd: 110, up: 1, aaInv: 11 },
-          DS:  { n: '影歩(すり抜け)',       s: 1,  a: 0,  t: 24, mv: 7.5, strikeInv: 18, projInv: 18, crossupGuard: 1, ghost: 1 },
-          BS:  { n: '旋風脚',               s: 7,  a: 12, t: 31, d: 1150, r: 1.35, h: 'h', g: -10, v: 0,  kd: 85,  mv: 5.8, mvAfterStart: 1, exC: 1, spinKick: 1, floatY: -18, spinLaunch: 1, spinVy: -6.8, spinVx: 0.85, legProjInv: 21 },
+          DS:  { n: '影歩(すり抜け)',       s: 1,  a: 0,  t: 34, mv: 5.5, strikeInv: 8, projInv: 8, crossupGuard: 1, ghost: 1 },
+          BS:  { n: '旋風脚',               s: 7,  a: 12, t: 31, d: 1150, r: 1.35, h: 'h', g: -10, v: 0,  kd: 85,  mv: 5.8, mvAfterStart: 1, exC: 1, spinKick: 1, floatY: -45, spinLaunch: 1, spinVy: -6.8, spinVx: 0.85, legProjInv: 21 },
           XN:  { n: 'EX焔波',               s: 7,  a: 0,  t: 22, fb: 'a_ex' },
           XF:  { n: 'EX昇焔拳',             s: 3,  a: 10, t: 58, d: 1700, r: 1.15, h: 'h', g: -40, v: 0,  kd: 135, up: 1, inv: 14 },
           XD:  { n: 'EX影歩',               s: 1,  a: 0,  t: 20, mv: 10.5, inv: 18, crossupGuard: 1, ghost: 1 },
-          XB:  { n: 'EX旋風脚',             s: 5,  a: 14, t: 32, d: 1450, r: 1.5,  h: 'h', g: -6,  v: 0,  kd: 100, mv: 8.2, mvAfterStart: 1, spinKick: 1, floatY: -20, spinLaunch: 1, spinVy: -7.7, spinVx: 0.7, legProjInv: 23 },
+          XB:  { n: 'EX旋風脚',             s: 5,  a: 14, t: 32, d: 1450, r: 1.5,  h: 'h', g: -6,  v: 0,  kd: 100, mv: 8.2, mvAfterStart: 1, spinKick: 1, floatY: -70, spinLaunch: 1, spinVy: -7.7, spinVx: 0.7, legProjInv: 23 },
           XAS: { n: 'EX空裂波',             s: 6,  a: 0,  t: 22, fb: 'a_air_ex', air: 1 },
           GB:  { n: '砕岩掌(GB)',           s: 26, a: 3,  t: 52, d: 1000, r: 1.6,  h: 'h', kd: 95,  gb: 60, mv: 1.6, armor: 2 },
           SUP: { n: '滅殺・天衝',           s: 5,  a: 14, t: 52, d: 3900, r: 1.25, th: 1, thType: 'shun', cmd: 1, inv: 16, mv: 14, mvAfterStart: 1, kd: 75 },
@@ -1589,7 +1771,7 @@
         thType: 'slam', thDur: 28, thTarget: null, thBaseX: 0,
         chaosQ: 0, chaosT: 0, chaosIdx: 0, pop: '', popT: 0, w: 0, cf: 0,
         cd: 0, dn: 0, cs: 0, pun: false, lsid: 0, cmbSids: [], mid: 0, twT: 0, twK: '', twSid: 0, chaosSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
-        armLeft: 0, armFlash: 0, cmdBonus: 0, dirHist: [], shunSeq: [], pend: []
+        armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
       };
     };
     let P = mk(210, 0), E = mk(430, 1);
@@ -1687,7 +1869,7 @@
         pop: p.pop, popT: p.popT, w: p.w, cf: p.cf,
         cd: p.cd, dn: p.dn, cs: p.cs, pun: p.pun, lsid: p.lsid, cmbSids: (p.cmbSids || []).slice(), mid: p.mid,
         twT: p.twT, twK: p.twK, twSid: p.twSid || 0, chaosSid: p.chaosSid || 0, spinHits: p.spinHits, spinKd: p.spinKd, spinStun: p.spinStun, exGlow: p.exGlow,
-        armLeft: p.armLeft, armFlash: p.armFlash, cmdBonus: p.cmdBonus,
+        armLeft: p.armLeft, armFlash: p.armFlash, cmdBonus: p.cmdBonus, justWoke: p.justWoke,
         dirHist: p.dirHist.slice(), shunSeq: p.shunSeq.map(e => ({ k: e.k, t: e.t })),
         pend: p.pend.map(e => ({ b: e.b, t: e.t })),
         wakeupBuf: p.wakeupBuf ? { ...p.wakeupBuf, pr: { ...p.wakeupBuf.pr } } : null
@@ -1714,7 +1896,7 @@
       p.pop = st.pop; p.popT = st.popT; p.w = st.w; p.cf = st.cf;
       p.cd = st.cd; p.dn = st.dn; p.cs = st.cs; p.pun = st.pun; p.lsid = st.lsid; p.cmbSids = (st.cmbSids || []).slice(); p.mid = st.mid;
       p.twT = st.twT; p.twK = st.twK; p.twSid = st.twSid || 0; p.chaosSid = st.chaosSid || 0; p.spinHits = st.spinHits || 0; p.spinKd = st.spinKd || 0; p.spinStun = st.spinStun || 0; p.exGlow = st.exGlow || 0;
-      p.armLeft = st.armLeft || 0; p.armFlash = st.armFlash || 0; p.cmdBonus = st.cmdBonus || 0;
+      p.armLeft = st.armLeft || 0; p.armFlash = st.armFlash || 0; p.cmdBonus = st.cmdBonus || 0; p.justWoke = st.justWoke || 0;
       p.dirHist = (st.dirHist || []).slice(); p.shunSeq = (st.shunSeq || []).map(e => ({ k: e.k, t: e.t }));
       p.pend = (st.pend || []).map(e => ({ b: e.b, t: e.t }));
       p.wakeupBuf = st.wakeupBuf ? { ...st.wakeupBuf, pr: { ...st.wakeupBuf.pr } } : null;
@@ -2086,6 +2268,7 @@
       const bRec = document.getElementById('bRecBtn');
       const bTut = document.getElementById('bTutBtn');
       const bVis = document.getElementById('bVisBtn');
+      const bFb = document.getElementById('bFbBtn');
       const stat = document.getElementById('oStat');
       const remBtn = document.getElementById('oRematchBtn');
       const backLobbyBtn = document.getElementById('oBackLobbyBtn');
@@ -2102,6 +2285,7 @@
         bRec.style.display = 'none';
         if (bTut) bTut.style.display = 'none';
         if (bVis) bVis.style.display = 'none';
+        if (bFb) bFb.style.display = 'none';
         stat.style.color = '#6fe3ff';
         stat.textContent = customMsg || `観戦中：${NET.p1Name} vs ${NET.p2Name}`;
         remBtn.style.display = 'none';
@@ -2117,6 +2301,7 @@
         bRec.style.display = 'none';
         if (bTut) bTut.style.display = 'none';
         if (bVis) bVis.style.display = 'none';
+        if (bFb) bFb.style.display = 'none';
         stat.style.color = '#38d9a9';
         stat.textContent = customMsg || (modeTitle + ' あなたは ' + (NET.side === 1 ? '1P（左側）' : '2P（右側）') + ' / 遅延:' + NET.delay + 'F');
         remBtn.style.display = 'inline-block';
@@ -2130,6 +2315,7 @@
         bRec.style.display = 'none';
         if (bTut) bTut.style.display = 'none';
         if (bVis) bVis.style.display = 'none';
+        if (bFb) bFb.style.display = 'none';
         stat.style.color = '#38d9a9';
         stat.textContent = customMsg || '1端末ローカル2P対戦中（通信ゼロ・2本先取）';
         remBtn.style.display = 'none';
@@ -2144,6 +2330,7 @@
         bRec.style.display = TUT.active ? 'none' : 'inline-block';
         if (bTut) bTut.style.display = 'inline-block';
         if (bVis) bVis.style.display = TUT.active ? 'none' : 'inline-block';
+        if (bFb) bFb.style.display = TUT.active ? 'none' : 'inline-block';
         syncRecButtons();
         stat.style.color = '#ffd34d';
         if (customMsg) stat.textContent = customMsg;
@@ -2226,7 +2413,7 @@
     function round() {
       for (const q of [P, E]) {
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
-        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, dirHist: [], shunSeq: [], pend: [] });
+        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [] });
       }
       P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; resetFM(); T = TUNE.roundFrames; HS = 0;
       const ro = document.getElementById('resOverlay'); if (ro) ro.classList.remove('open');
@@ -2242,7 +2429,7 @@
           hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, n: '',
           stock: (cid === 2 ? (TRN.infStock ? 4 : 1) : 0),
           thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
-          armLeft: 0, armFlash: 0, cmdBonus: 0, dirHist: [], shunSeq: [], pend: []
+          armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
         });
         if (TRN.gaugeMode >= 1) q.g = 4;
         else q.g = 0;
@@ -2288,6 +2475,8 @@
         const inp = (p === P) ? I : CI;
         inp.buf = [];   // 連打/キャンセル起動のP・Kが直後のSPと組んでEXに化けるのを防止
       }
+      p.gbFromCancel = 0;
+      p.justWoke = 0;
       p.armLeft = m.armor || (m.gb ? TUNE.gbArmorHits : 0);
       p.cmdBonus = isCmd ? 1 : 0;
       if (isCmd) {
@@ -2295,6 +2484,7 @@
         p.shunSeq = [];
         pop(p, 'COMMAND! (+20%)');
         if (!m.k || !m.k.startsWith('X')) se('ex');
+        onTutEvent('cmd_special', { p, m });
       }
       if (m.k && m.k.startsWith('X')) { p.exGlow = Math.max(20, m.s + (m.a || 6)); addSpark(p.x, G + p.y - 45, '#6fe3ff'); se('ex'); }
       if (m.hop) { p.y = TUNE.hopStartY; p.vy = TUNE.hopVy }
@@ -2320,6 +2510,8 @@
       o.dnMax = dur;
       o.fr = 0;
       o.wakeupBuf = null;
+      o.pend = [];
+      o.justWoke = 0;
       o.vx = pushVx || 0;
       o.vy = launchVy !== undefined ? launchVy : TUNE.kdLaunchDefault;
       if (o.vy < 0 && o.y >= 0) o.y = -1;
@@ -3007,16 +3199,27 @@
       p.cr = p.s === 'atk' ? !!(p.m && p.m.c && i.d) : !!i.d && (p.s === 'i' || p.s === 'bs' || p.s === 'gb');
     }
 
-    // ダウン終了間際(wakeupBufferFrames以内)のアクションボタンを先行入力バッファに保存
+    // ダウン終了間際(wakeupBufferFrames以内 / 起き上がり切り返し←+Sは起き上がりモーション中)のアクションボタンを先行入力バッファに保存
     function recordWakeupBuffer(p, i) {
-      if (p.s !== 'dn' || p.t > TUNE.wakeupBufferFrames) return;
+      if (p.s !== 'dn') return;
+      const lr = i.l && i.r;
+      const bk = lr ? 0 : (p.f > 0 ? i.l : i.r);
+      const revWin = Math.max(TUNE.wakeupBufferFrames, getupFramesOf(p));
+      const allowNormal = p.t <= TUNE.wakeupBufferFrames;
+      const allowRev = p.t <= revWin && bk && !!i.pr.SYS;
+      if (!allowNormal && !allowRev) return;
       const pr = {};
       let hasBtn = false;
-      for (const k of ['SUP', 'T', 'SYS', 'X', 'P', 'K', 'S']) {
-        if (i.pr[k]) {
-          pr[k] = 1;
-          hasBtn = true;
+      if (allowNormal) {
+        for (const k of ['SUP', 'T', 'SYS', 'X', 'P', 'K', 'S']) {
+          if (i.pr[k]) {
+            pr[k] = 1;
+            hasBtn = true;
+          }
         }
+      } else if (allowRev) {
+        pr.SYS = 1;
+        hasBtn = true;
       }
       if (!hasBtn) return;
       p.wakeupBuf = {
@@ -3025,7 +3228,8 @@
         r: i.r,
         u: i.u,
         d: i.d,
-        ttl: TUNE.wakeupBufferFrames + 1
+        rev: allowRev ? 1 : 0,
+        ttl: (allowRev ? revWin : TUNE.wakeupBufferFrames) + 2
       };
     }
 
@@ -3038,12 +3242,13 @@
         p.thWin = 0; p.s = 'bs'; p.t = TUNE.throwTechStun;
         if (o) { o.s = 'bs'; o.t = TUNE.throwTechStun; pushApart(p, o, SEP.techEach, SEP.techEach) }
         else p.x -= p.f * SEP.techEach;
-        pop(p, '投げ抜け！'); se('tech');
+        pop(p, '投げ抜け！'); se('tech'); onTutEvent('tech', { p });
         return;
       }
-      if ((p.s === 'bs' || p.s === 'dn') && bk && i.pr.SYS && (p.g >= 1 || (!NET.active && !LOCAL_VS.active && p === E && TRN.rev === 3))) {
+      if ((p.s === 'bs' || (p.s === 'i' && p.justWoke > 0)) && (bk || i.revBuf) && i.pr.SYS && (p.g >= 1 || (!NET.active && !LOCAL_VS.active && p === E && TRN.rev === 3))) {
         if (p.g >= 1) p.g -= 1;
         p.wakeupBuf = null;
+        p.justWoke = 0;
         p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; go(p, M.REV); pop(p, '切り返し！'); se('tech'); onTutEvent('rev', { p });
         // ★【調整】切り返しの暗転：画面を暗くしてゲームを一瞬止める（文字は出さない。cutTxt を空にすると暗転のみになる）
         if (TUNE.revCutFrames > 0) { cutT = TUNE.revCutFrames; cutTxt = ''; cutCol = '#fff' }
@@ -3094,7 +3299,7 @@
         }
         // ★【調整】キャンセル：P技（5P/6P/2P/4P・肉弾タメP）ヒット/ガード/アーマー受けからガードブレイク(→+S)へキャンセル可能
         if (fw && i.pr.SYS && p.g >= .25 && EX_CANCEL_KEYS.has(p.m.k)) {
-          p.y = 0; p.vy = 0; p.cr = 0; p.g -= .25; go(p, M.GB); return;
+          p.y = 0; p.vy = 0; p.cr = 0; p.g -= .25; go(p, M.GB); p.gbFromCancel = 1; return;
         }
         if (i.pr.X && p.g >= 1 && EX_CANCEL_KEYS.has(p.m.k)) {   // ★【調整】キャンセル：ヒット/ガード後のEXキャンセルもP技のみ
           const xk = 'X' + (i.d ? 'D' : fw ? 'F' : bk ? 'B' : 'N');
@@ -3120,7 +3325,7 @@
         for (const rk of cands) {
           const okRapid = p.m.rapid && rk === p.m.k;
           const okTo = p.m.rapidTo && p.m.rapidTo.includes(rk);
-          if ((okRapid || okTo) && M[rk] && !M[rk].th) { p.y = 0; p.vy = 0; go(p, M[rk]); return }
+          if ((okRapid || okTo) && M[rk] && !M[rk].th) { p.y = 0; p.vy = 0; go(p, M[rk]); onTutEvent('rapid', { p, rk }); return }
         }
       }
       if (p.s !== 'i') return;
@@ -3255,7 +3460,7 @@
           if (p.wakeupBuf) {
             const wb = p.wakeupBuf;
             p.wakeupBuf = null;
-            resolveInput(p, { l: wb.l, r: wb.r, u: wb.u, d: wb.d, pr: wb.pr, h: i.h, buf: i.buf });
+            resolveInput(p, { l: wb.l, r: wb.r, u: wb.u, d: wb.d, pr: wb.pr, h: i.h, buf: i.buf, revBuf: wb.rev });
           }
           if (p.s === 'i') resolveInput(p, i);
           break;
@@ -3321,12 +3526,24 @@
                 TRN.lastDmg = dmg; TRN.lastScale = 100;
                 if (dmg > TRN.maxComboDmg) TRN.maxComboDmg = dmg;
               }
+              let drainPop = '';
               if (m.steal) {
                 const st = Math.min(def.g, m.steal);
                 def.g -= st;
                 p.g = Math.min(4, p.g + st);
-                pop(p, 'ゲージ強奪！');
+                drainPop = 'ゲージ強奪！';
               }
+              if (p.cid === 2 && m.hitStockMax) {
+                p.stock = 4;
+                drainPop = drainPop ? '強奪＆ストックMAX!' : 'ストックMAX!';
+                se('chg');
+              } else if (p.cid === 2 && m.hitStockAdd) {
+                p.stock = Math.min(4, p.stock + m.hitStockAdd);
+                drainPop = drainPop ? `強奪＆弾+${m.hitStockAdd}(${p.stock}/4)` : `ストック ${p.stock}/4`;
+                se('chg');
+              }
+              if (drainPop) pop(p, drainPop);
+              onTutEvent('throw_dmg', { p, o: def, dmg, m });
               const landDir = p.thType === 'suplex' ? -dir : dir;
               const throwDist = m.cmd ? SEP.cmdThrowLand : SEP.throwLand;
               def.x = p.x + landDir * throwDist;
@@ -3466,10 +3683,10 @@
             p.vx *= .8;
             p.x += p.vx;
           }
-          resolveInput(p, i);
-          if (p.s === 'dn') recordWakeupBuffer(p, i);
+          recordWakeupBuffer(p, i);
           break;
       }
+      if (p.justWoke > 0) p.justWoke--;
     }
 
     // 【フェーズ2】打撃・投げ判定（両者の行動・無敵・ガード姿勢が確定した後に評価）
@@ -3508,7 +3725,7 @@
           if (--p.t <= 0) { p.s = 'i'; pop(p, 'ブレイク復帰'); syncGuardState(p, o, i) }
           break;
         case 'dn':
-          if (--p.t <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.s = 'i'; p.cmb = 0; p.cmbSids = []; syncGuardState(p, o, i) }
+          if (--p.t <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.s = 'i'; p.justWoke = 4; p.cmb = 0; p.cmbSids = []; syncGuardState(p, o, i) }
           break;
       }
     }
@@ -3550,7 +3767,8 @@
         o.pun = isPunishable(o);   // 投げが入った瞬間に、相手が後隙ならパニッシュ確定
         o.cd = 0;
         if (o.pun) pnT = 70;
-        if (m.cmd) {
+        if (m.cmd || o.pun) {
+          if (o.pun && !m.cmd) pop(o, 'パニッシュ投げ！(抜け不可)');
           executeThrowAnim(p, o, m, p.f);
         } else {
           o.thWin = TUNE.throwWindow;
@@ -3603,7 +3821,7 @@
           o.g = Math.max(0, o.g - 1);
           pop(o, drained > 0 ? 'GUARD BREAK! ゲージ-1' : 'GUARD BREAK!');
           se('gb'); HS = TUNE.gbHitstop; SHK = TUNE.gbShake;
-          onTutEvent('gb', { p, o });
+          onTutEvent('gb', { p, o, fromCancel: !!p.gbFromCancel });
           return;
         }
         if (fbSpec && fbSpec.gDrain) {
@@ -3646,6 +3864,7 @@
         }
         pop(o, isGbCounter ? 'GB返しアーマー！' : 'ARMOR!');
         se('arm');
+        if (isGbCounter) onTutEvent('gb_counter', { p, o });
         HS = Math.max(HS, isGbCounter ? 10 : 5);
         SHK = Math.max(SHK, isGbCounter ? 6 : 3);
         return;
@@ -3685,6 +3904,7 @@
       }
 
       o.hp -= dm;
+      o.justWoke = 0;
       o.g = Math.min(4, o.g + dm / TUNE.gaugePerDamage);
       onTutEvent('hit', { p, o, m, dm, wasAir, pun: o.pun, cmb: o.cmb, fbSpec });
       o.airUsed = 0;
@@ -3808,7 +4028,7 @@
         if (canSuper(c) && Math.random() < .25) pool.push('SUP');
         ai.a = pool[Math.random() * pool.length | 0];
         if (level === 3 && p.s === 'atk' && d < 150 && Math.random() < .65) ai.a = Math.random() < .5 ? 'b' : 'c';
-        if (level === 3 && (c.s === 'bs' || c.s === 'dn') && c.g >= 1 && Math.random() < .25) ai.a = 'REV';
+        if (level === 3 && (c.s === 'bs' || (c.s === 'dn' && c.t <= getupFramesOf(c)) || (c.s === 'i' && c.justWoke > 0)) && c.g >= 1 && Math.random() < .25) ai.a = 'REV';
       }
       const a = ai.a;
       if (a === 'w') i[fw] = 1;
@@ -4461,7 +4681,7 @@
     }
 
     /* =========================================================================
-       キャラクター見た目・カラーカスタマイズ（描写スタイル＋キャラ固有特徴維持）
+       キャラクター見た目・装備・カラーカスタマイズ（キャラ別保存＋特殊弾数標準搭載）
        ========================================================================= */
     const VIS_PRESETS = [
       { id: 'def',  name: '標準',         col: '' },
@@ -4475,18 +4695,64 @@
       { id: 'cyn',  name: 'シアン',       col: '#3bc9db' },
       { id: 'wht',  name: 'シルバー',     col: '#e9ecef' }
     ];
+    const VIS_STYLES = [
+      ['classic', '標準'], ['neon', 'ネオン'], ['ink', '墨絵・筆'], ['armor', 'メカ装甲'], ['outline', 'アニメ線画']
+    ];
+    const VIS_HEADS = [
+      ['auto', 'キャラ標準'], ['none', 'なし'], ['visor', 'バイザー'], ['band', '鉢巻き'], ['hood', 'フード'],
+      ['spiky', 'トゲ髪'], ['crown', '王冠'], ['horns', '鬼の角'], ['halo', '天使の輪'], ['hat', '浪人笠'],
+      ['shades', 'サングラス'], ['cat', 'ネコ耳']
+    ];
+    const VIS_BACKS = [
+      ['auto', 'キャラ標準'], ['none', 'なし'], ['scarf', 'マフラー'], ['cape', 'マント'],
+      ['belt', '黒帯'], ['wings', '翼'], ['jet', 'スラスター'], ['tail', 'しっぽ']
+    ];
+    const VIS_HANDS = [
+      ['auto', 'キャラ標準'], ['none', 'なし'], ['cannon', 'キャノン'], ['glove', 'グローブ'],
+      ['wrap', 'バンテージ'], ['claw', '光クロー'], ['blade', '光ブレード']
+    ];
+    const VIS_AURAS = [
+      ['auto', 'キャラ標準'], ['none', 'なし'], ['flame', '闘気炎'], ['elec', '雷電'],
+      ['ring', '魔法陣'], ['petals', '桜吹雪'], ['dark', '漆黒波動']
+    ];
+    const CHAR_VIS_DEFAULTS = {
+      0: { head: 'visor', back: 'jet',   hand: 'cannon', aura: 'none',  accCol: '#6fe3ff' },
+      1: { head: 'band',  back: 'none',  hand: 'glove',  aura: 'none',  accCol: '#ffd34d' },
+      2: { head: 'hood',  back: 'scarf', hand: 'none',   aura: 'none',  accCol: '#ff77e9' },
+      3: { head: 'spiky', back: 'belt',  hand: 'wrap',   aura: 'flame', accCol: '#ff922b' }
+    };
+    const mkVisDef = () => ({ style: 'classic', color: '', accCol: '', head: 'auto', back: 'auto', hand: 'auto', aura: 'auto' });
     const VIS_CFG = {
-      p1: { style: 'classic', color: '' },
-      p2: { style: 'classic', color: '' }
+      p1: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef() },
+      p2: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef() }
     };
     const NET_VIS = { p1: null, p2: null };
     try {
       const sv = JSON.parse(localStorage.getItem('fgt2d_vis_cfg') || 'null');
-      if (sv && sv.p1) Object.assign(VIS_CFG.p1, sv.p1);
-      if (sv && sv.p2) Object.assign(VIS_CFG.p2, sv.p2);
+      if (sv) {
+        for (const sk of ['p1', 'p2']) {
+          const src = sv[sk];
+          if (!src || typeof src !== 'object') continue;
+          if (src[0] && typeof src[0] === 'object') {
+            for (let cid = 0; cid < 4; cid++) {
+              if (src[cid]) Object.assign(VIS_CFG[sk][cid], src[cid]);
+            }
+          } else if ('style' in src || 'color' in src) {
+            // 旧バージョン(v4.2.0)設定からの自動移行
+            for (let cid = 0; cid < 4; cid++) {
+              if (src.style) VIS_CFG[sk][cid].style = src.style;
+              if (src.color) VIS_CFG[sk][cid].color = src.color;
+            }
+          }
+        }
+      }
     } catch (e) { }
     function saveVisCfg() {
       try { localStorage.setItem('fgt2d_vis_cfg', JSON.stringify(VIS_CFG)); } catch (e) { }
+    }
+    function getVisSlot(side, cid) {
+      const grp = VIS_CFG[side === 2 ? 'p2' : 'p1'];
+      return grp[cid] || grp[0];
     }
     function hexToRgb(hex) {
       const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -4494,36 +4760,92 @@
       const n = parseInt(m[1], 16);
       return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     }
+    function rgbaStr(hex, a) {
+      const [r, g, b] = hexToRgb(hex);
+      return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+    }
     function colorDist(a, b) {
       const ra = hexToRgb(a), rb = hexToRgb(b);
       return Math.hypot(ra[0] - rb[0], ra[1] - rb[1], ra[2] - rb[2]);
+    }
+    function resolveVis(cfg, cid, mirrorRim) {
+      const d = CHAR_VIS_DEFAULTS[cid] || CHAR_VIS_DEFAULTS[0];
+      const c = cfg || {};
+      return {
+        style: c.style || 'classic',
+        color: c.color || CHARS[cid].col,
+        accCol: c.accCol || d.accCol,
+        head: (!c.head || c.head === 'auto') ? d.head : c.head,
+        back: (!c.back || c.back === 'auto') ? d.back : c.back,
+        hand: (!c.hand || c.hand === 'auto') ? d.hand : c.hand,
+        aura: (!c.aura || c.aura === 'auto') ? d.aura : c.aura,
+        mirrorRim: !!mirrorRim
+      };
     }
     function getFighterVis(p) {
       const isP1 = (p === P);
       let cfg;
       if (NET.active || NET.spectate) {
-        cfg = isP1 ? (NET_VIS.p1 || VIS_CFG.p1) : (NET_VIS.p2 || VIS_CFG.p2);
+        cfg = isP1 ? (NET_VIS.p1 || getVisSlot(1, p.cid)) : (NET_VIS.p2 || getVisSlot(2, p.cid));
       } else {
-        cfg = isP1 ? VIS_CFG.p1 : VIS_CFG.p2;
+        cfg = isP1 ? getVisSlot(1, p.cid) : getVisSlot(2, p.cid);
       }
       const baseCol = (cfg && cfg.color) ? cfg.color : CHARS[p.cid].col;
       let mirrorRim = false;
       if (!isP1 && P && E) {
-        const p1Cfg = (NET.active || NET.spectate) ? (NET_VIS.p1 || VIS_CFG.p1) : VIS_CFG.p1;
+        const p1Cfg = (NET.active || NET.spectate) ? (NET_VIS.p1 || getVisSlot(1, P.cid)) : getVisSlot(1, P.cid);
         const p1Col = (p1Cfg && p1Cfg.color) ? p1Cfg.color : CHARS[P.cid].col;
         if (colorDist(p1Col, baseCol) < 65) mirrorRim = true;
       }
-      return {
-        style: (cfg && cfg.style) || 'classic',
-        color: baseCol,
-        mirrorRim
-      };
+      return resolveVis(cfg, p.cid, mirrorRim);
+    }
+
+    // ★特殊キャラ標準搭載：背面ブーメラン（弾ストック 0〜4個を常時わかりやすく表示・カスタム装備やスプライトに依存しない）
+    function drawTricksterStockOrbs(ctx, p, po, isPreview) {
+      if (p.cid !== 2) return;
+      const sy = po.sy;
+      const stk = isPreview ? 3 : Math.max(0, Math.min(4, p.stock || 0));
+      const slots = [
+        { ox: -22, oy: sy - 16 },
+        { ox: -30, oy: sy - 1 },
+        { ox: -27, oy: sy + 15 },
+        { ox: -17, oy: sy + 27 }
+      ];
+      ctx.save();
+      for (let bi = 0; bi < 4; bi++) {
+        const sl = slots[bi];
+        const bob = Math.sin(FR * 0.14 + bi * 1.1) * 2.2;
+        const bx = sl.ox, by = sl.oy + bob;
+        if (bi < stk) {
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(FR * 0.24 + bi * 0.8);
+          // 見やすい縁取り＋光る回転ブーメラン（MAX4個時は金色ハイライト）
+          const isMax = stk >= 4;
+          ctx.fillStyle = 'rgba(12,10,24,0.85)';
+          ctx.fillRect(-6.4, -2.5, 12.8, 5);
+          ctx.fillRect(-2.5, -6.4, 5, 12.8);
+          ctx.fillStyle = isMax ? '#ffe250' : '#e5b8ff';
+          ctx.fillRect(-5.2, -1.5, 10.4, 3);
+          ctx.fillRect(-1.5, -5.2, 3, 10.4);
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, 7); ctx.fill();
+          ctx.restore();
+        } else {
+          // 空きスロット（残りの空きがパッとわかる控えめなリング）
+          ctx.strokeStyle = 'rgba(205,165,255,0.24)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(bx, by, 3.6, 0, 7); ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     function drawStyledStick(ctx, p, po, vis, col, isPreview) {
       const sx = po.ln, sy = po.sy, hy = po.hy;
       const cid = p.cid;
       const st = vis.style || 'classic';
+      const acc = vis.accCol || CHARS[cid].col;
       const baseW = cid === 1 ? 8.8 : cid === 3 ? 7.6 : 7.0;
       const hx = sx * 1.2 + 2, headY = sy - 12;
 
@@ -4544,34 +4866,124 @@
         ctx.stroke();
       };
 
-      // 修羅キャラの背後闘気オーラ（特徴パーツ・奥側）
-      if (cid === 3) {
-        const pulse = 0.24 + 0.08 * Math.sin(FR * 0.22);
-        const grdS = ctx.createRadialGradient(sx * 0.5, sy + 14, 4, sx * 0.5, sy + 14, 34);
-        grdS.addColorStop(0, `rgba(255,146,43,${pulse.toFixed(2)})`);
-        grdS.addColorStop(1, 'rgba(255,80,40,0)');
-        ctx.fillStyle = grdS;
-        ctx.beginPath(); ctx.arc(sx * 0.5, sy + 14, 34, 0, 7); ctx.fill();
-      }
-
-      // 特殊キャラの背面ストック・ブーメランオーブ（1〜4個表示）
-      if (cid === 2) {
-        const stk = isPreview ? 3 : Math.max(0, p.stock || 0);
-        for (let bi = 0; bi < stk; bi++) {
-          const ang = FR * 0.1 + bi * (Math.PI * 2 / Math.max(1, stk));
-          const ox = -18 + Math.cos(ang) * 9;
-          const oy = sy + 6 + Math.sin(ang) * 14;
+      // ===== 1. オーラ・エフェクト（最背面） =====
+      ctx.save();
+      if (vis.aura === 'flame') {
+        const pulse = 0.28 + 0.09 * Math.sin(FR * 0.22);
+        const grd = ctx.createRadialGradient(sx * 0.5, sy + 14, 4, sx * 0.5, sy + 14, 38);
+        grd.addColorStop(0, rgbaStr(acc, pulse));
+        grd.addColorStop(1, rgbaStr(acc, 0));
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(sx * 0.5, sy + 14, 38, 0, 7); ctx.fill();
+        for (let fi = 0; fi < 5; fi++) {
+          const ph = ((FR * 0.07 + fi * 0.2) % 1);
+          const fx = sx * 0.5 + Math.sin(FR * 0.16 + fi * 2.1) * 16;
+          const fy = hy + 6 - ph * 64;
+          ctx.fillStyle = rgbaStr(acc, (1 - ph) * 0.55);
+          ctx.beginPath(); ctx.arc(fx, fy, (1 - ph) * 5.2 + 1.5, 0, 7); ctx.fill();
+        }
+      } else if (vis.aura === 'elec') {
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.8;
+        for (let ei = 0; ei < 3; ei++) {
+          const a0 = FR * 0.18 + ei * 2.1;
+          const x0 = sx * 0.4 + Math.cos(a0) * 18, y0 = sy + 12 + Math.sin(a0) * 26;
+          const xm = x0 + Math.cos(a0 + 1.3) * 10, ym = y0 - 8 + Math.sin(FR * 0.5 + ei) * 6;
+          const x1 = xm + Math.cos(a0 - 0.8) * 11, y1 = ym - 9;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xm, ym); ctx.lineTo(x1, y1); ctx.stroke();
+        }
+      } else if (vis.aura === 'ring') {
+        ctx.save();
+        ctx.translate(sx * 0.3, sy + 10);
+        ctx.rotate(FR * 0.04);
+        ctx.strokeStyle = rgbaStr(acc, 0.55); ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, 26, 0, 7); ctx.stroke();
+        ctx.beginPath();
+        for (let ri = 0; ri < 6; ri++) {
+          const ang = ri * Math.PI / 3;
+          const rx = Math.cos(ang) * 26, ry = Math.sin(ang) * 26;
+          if (ri === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+        }
+        ctx.closePath(); ctx.stroke();
+        ctx.restore();
+      } else if (vis.aura === 'petals') {
+        for (let pi = 0; pi < 6; pi++) {
+          const ph = ((FR * 0.03 + pi * 0.17) % 1);
+          const px = Math.sin(FR * 0.08 + pi * 1.9) * 26;
+          const py = sy - 22 + ph * 68;
           ctx.save();
-          ctx.translate(ox, oy);
-          ctx.rotate(FR * 0.25 + bi);
-          ctx.fillStyle = '#e5b8ff';
-          ctx.fillRect(-5, -1.5, 10, 3);
-          ctx.fillRect(-1.5, -5, 3, 10);
+          ctx.translate(px, py);
+          ctx.rotate(FR * 0.12 + pi);
+          ctx.fillStyle = rgbaStr(acc, (1 - Math.abs(ph - 0.5) * 1.6) * 0.85);
+          ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 2.2, 0, 0, 7); ctx.fill();
           ctx.restore();
         }
+      } else if (vis.aura === 'dark') {
+        const pulse = 0.45 + 0.12 * Math.sin(FR * 0.18);
+        const grd = ctx.createRadialGradient(sx * 0.4, sy + 12, 6, sx * 0.4, sy + 12, 36);
+        grd.addColorStop(0, `rgba(10,6,20,${pulse.toFixed(2)})`);
+        grd.addColorStop(0.65, rgbaStr(acc, 0.28));
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(sx * 0.4, sy + 12, 36, 0, 7); ctx.fill();
+        for (let di = 0; di < 4; di++) {
+          const ang = FR * 0.09 + di * 1.57;
+          ctx.fillStyle = '#0b0816';
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(Math.cos(ang) * 24, sy + 12 + Math.sin(ang) * 22, 3.2, 0, 7); ctx.fill(); ctx.stroke();
+        }
       }
+      ctx.restore();
 
-      // 描写スタイル別の本体描画
+      // ===== 2. 背中装備（マント・翼・スラスター・しっぽ：本体の奥側） =====
+      const wave = Math.sin(FR * 0.24) * 3.5;
+      ctx.save();
+      if (vis.back === 'cape') {
+        ctx.fillStyle = rgbaStr(acc, 0.86);
+        ctx.strokeStyle = '#0d0e14'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx - 2, sy + 1);
+        ctx.quadraticCurveTo(sx - 18, sy + 16 + wave, sx - 28, hy + 18 + wave * 1.3);
+        ctx.lineTo(sx - 12, hy + 22 - wave * 0.6);
+        ctx.quadraticCurveTo(sx - 4, sy + 16, sx + 2, sy + 4);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else if (vis.back === 'wings') {
+        const flap = Math.sin(FR * 0.2) * 5;
+        ctx.fillStyle = rgbaStr(acc, 0.38);
+        ctx.strokeStyle = acc; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx - 2, sy + 6);
+        ctx.quadraticCurveTo(sx - 22, sy - 18 + flap, sx - 32, sy - 6 + flap);
+        ctx.quadraticCurveTo(sx - 22, sy + 6 + flap * 0.5, sx - 26, sy + 16 + flap * 0.4);
+        ctx.quadraticCurveTo(sx - 12, sy + 14, sx - 2, sy + 12);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else if (vis.back === 'jet') {
+        ctx.fillStyle = '#252b40';
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.6;
+        ctx.fillRect(sx - 12, sy + 3, 9, 17);
+        ctx.strokeRect(sx - 12, sy + 3, 9, 17);
+        const jetLen = 6 + Math.abs(Math.sin(FR * 0.45)) * 6;
+        ctx.fillStyle = acc;
+        ctx.beginPath();
+        ctx.moveTo(sx - 10, sy + 20); ctx.lineTo(sx - 5, sy + 20); ctx.lineTo(sx - 8, sy + 20 + jetLen);
+        ctx.closePath(); ctx.fill();
+      } else if (vis.back === 'tail') {
+        ctx.strokeStyle = col; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-2, hy);
+        ctx.quadraticCurveTo(-16, hy + 2 + wave, -24, hy - 8 - wave * 0.8);
+        ctx.stroke();
+        ctx.fillStyle = acc;
+        ctx.beginPath();
+        ctx.moveTo(-24, hy - 8 - wave * 0.8);
+        ctx.lineTo(-30, hy - 12 - wave * 0.8);
+        ctx.lineTo(-27, hy - 4 - wave * 0.8);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      // ===== 3. 描写スタイル別の本体描画 =====
       ctx.save();
       if (vis.mirrorRim) {
         strokeSkeleton(baseW + 3.4, '#ffd34d');
@@ -4594,10 +5006,19 @@
         ctx.beginPath(); ctx.arc(hx, headY, 12.2, 0, 7); ctx.fill();
         ctx.fillStyle = col;
         ctx.beginPath(); ctx.arc(hx, headY, 9.8, 0, 7); ctx.fill();
+      } else if (st === 'outline') {
+        strokeSkeleton(baseW + 3.6, '#ffffff');
+        strokeSkeleton(baseW + 1.6, '#0d0e14');
+        strokeSkeleton(baseW - 0.4, col);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(hx, headY, 12.0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#0d0e14';
+        ctx.beginPath(); ctx.arc(hx, headY, 10.8, 0, 7); ctx.fill();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(hx, headY, 9.4, 0, 7); ctx.fill();
       } else if (st === 'armor') {
         strokeSkeleton(baseW + 2.4, '#1b1f2e');
         strokeSkeleton(baseW - 0.5, col);
-        // 胸部装甲＆関節プレート
         ctx.fillStyle = '#252a3d';
         ctx.strokeStyle = col; ctx.lineWidth = 2;
         ctx.beginPath();
@@ -4623,48 +5044,49 @@
       ctx.fillStyle = '#fff';
       ctx.fillRect(hx + 4, headY - 3, 4, 4);
 
-      // ===== キャラごとの特徴パーツ（カラー・描写を変えても即判別可能） =====
+      // ===== 4. 首・腰装備（マフラー・黒帯：本体の手前側） =====
       ctx.save();
-      if (cid === 0) {
-        // 弾キャラ：光るタクティカルバイザー ＋ 右腕エネルギーキャノン砲身
-        ctx.fillStyle = '#6fe3ff';
+      if (vis.back === 'scarf') {
+        ctx.strokeStyle = acc; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(sx + 5, sy + 1);
+        ctx.lineTo(sx - 5, sy + 2);
+        ctx.quadraticCurveTo(sx - 16, sy + 6 + wave, sx - 28, sy + 4 - wave * 0.7);
+        ctx.stroke();
+      } else if (vis.back === 'belt') {
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, hy - 2); ctx.lineTo(6, hy - 2);
+        ctx.moveTo(-4, hy - 1); ctx.quadraticCurveTo(-14, hy + 4 + wave * 0.7, -22, hy + 9 + wave * 0.7);
+        ctx.stroke();
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-5, hy - 2); ctx.lineTo(5, hy - 2);
+        ctx.moveTo(-4, hy - 1); ctx.quadraticCurveTo(-14, hy + 4 + wave * 0.7, -22, hy + 9 + wave * 0.7);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // ===== 5. 頭・顔装備 =====
+      ctx.save();
+      if (vis.head === 'visor') {
+        ctx.fillStyle = acc;
         ctx.fillRect(hx + 1, headY - 4.5, 10.5, 4.5);
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
         ctx.strokeRect(hx + 1, headY - 4.5, 10.5, 4.5);
-        const adx = armF.e.x - armF.j.x, ady = armF.e.y - armF.j.y;
-        const aang = Math.atan2(ady, adx);
-        ctx.save();
-        ctx.translate(armF.e.x, armF.e.y);
-        ctx.rotate(aang);
-        ctx.fillStyle = '#252b40';
-        ctx.strokeStyle = '#6fe3ff'; ctx.lineWidth = 1.6;
-        ctx.fillRect(-10, -5, 14, 10);
-        ctx.strokeRect(-10, -5, 14, 10);
-        ctx.fillStyle = '#6fe3ff';
-        ctx.fillRect(2, -3, 3, 6);
-        ctx.restore();
-      } else if (cid === 1) {
-        // 肉弾キャラ：額の鉢巻き＆なびく帯 ＋ 両拳の大型格闘グローブ
-        const wave = Math.sin(FR * 0.25) * 3;
+      } else if (vis.head === 'band') {
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.moveTo(hx - 10, headY - 5); ctx.lineTo(hx + 10, headY - 5); ctx.stroke();
-        ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2.6;
+        ctx.strokeStyle = acc; ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(hx - 9, headY - 5);
         ctx.quadraticCurveTo(hx - 17, headY - 4 + wave, hx - 24, headY + 1 + wave);
         ctx.moveTo(hx - 9, headY - 4);
         ctx.quadraticCurveTo(hx - 15, headY + 1 - wave * 0.6, hx - 21, headY + 6 - wave * 0.6);
         ctx.stroke();
-        for (const hand of [armB.e, armF.e]) {
-          ctx.fillStyle = '#fff';
-          ctx.strokeStyle = col; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(hand.x, hand.y, 6.4, 0, 7); ctx.fill(); ctx.stroke();
-        }
-      } else if (cid === 2) {
-        // 特殊キャラ：尖ったフード ＋ なびくロングマフラー
-        const wave = Math.sin(FR * 0.22) * 3.5;
+      } else if (vis.head === 'hood') {
         ctx.fillStyle = '#1b1829';
-        ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(hx - 12, headY - 2);
         ctx.lineTo(hx - 4, headY - 14);
@@ -4672,17 +5094,9 @@
         ctx.lineTo(hx - 6, headY + 4);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#ff77e9'; ctx.lineWidth = 3.8;
-        ctx.beginPath();
-        ctx.moveTo(sx + 4, sy + 1);
-        ctx.lineTo(sx - 5, sy + 2);
-        ctx.quadraticCurveTo(sx - 16, sy + 6 + wave, sx - 28, sy + 4 - wave * 0.7);
-        ctx.stroke();
-      } else if (cid === 3) {
-        // 修羅キャラ：逆立つトゲ髪 ＋ 腰のなびく黒帯（金ライン）
-        const wave = Math.sin(FR * 0.26) * 2.5;
+      } else if (vis.head === 'spiky') {
         ctx.fillStyle = '#1a1210';
-        ctx.strokeStyle = '#ff922b'; ctx.lineWidth = 1.4;
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(hx - 9, headY - 4);
         ctx.lineTo(hx - 16, headY - 13);
@@ -4693,16 +5107,128 @@
         ctx.lineTo(hx + 9, headY - 6);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#111'; ctx.lineWidth = 4.2;
+      } else if (vis.head === 'crown') {
+        ctx.fillStyle = '#ffd34d';
+        ctx.strokeStyle = '#7a4b00'; ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(-6, hy - 2); ctx.lineTo(6, hy - 2);
-        ctx.moveTo(-4, hy - 1); ctx.quadraticCurveTo(-14, hy + 4 + wave, -22, hy + 9 + wave);
-        ctx.stroke();
-        ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 1.4;
+        ctx.moveTo(hx - 8, headY - 9);
+        ctx.lineTo(hx - 9, headY - 18);
+        ctx.lineTo(hx - 3, headY - 13);
+        ctx.lineTo(hx + 1, headY - 20);
+        ctx.lineTo(hx + 5, headY - 13);
+        ctx.lineTo(hx + 9, headY - 17);
+        ctx.lineTo(hx + 8, headY - 9);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = acc;
+        ctx.beginPath(); ctx.arc(hx + 1, headY - 12, 2, 0, 7); ctx.fill();
+      } else if (vis.head === 'horns') {
+        ctx.fillStyle = acc;
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(-5, hy - 2); ctx.lineTo(5, hy - 2);
-        ctx.moveTo(-4, hy - 1); ctx.quadraticCurveTo(-14, hy + 4 + wave, -22, hy + 9 + wave);
-        ctx.stroke();
+        ctx.moveTo(hx - 2, headY - 9); ctx.quadraticCurveTo(hx - 6, headY - 20, hx - 14, headY - 21);
+        ctx.quadraticCurveTo(hx - 8, headY - 15, hx - 6, headY - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(hx + 3, headY - 9); ctx.quadraticCurveTo(hx + 9, headY - 19, hx + 15, headY - 18);
+        ctx.quadraticCurveTo(hx + 9, headY - 14, hx + 7, headY - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (vis.head === 'halo') {
+        ctx.strokeStyle = acc; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(hx, headY - 16 + Math.sin(FR * 0.16) * 1.5, 11, 3.2, 0, 0, 7); ctx.stroke();
+      } else if (vis.head === 'hat') {
+        ctx.fillStyle = '#d4a359';
+        ctx.strokeStyle = '#5c3d12'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(hx - 19, headY - 6);
+        ctx.lineTo(hx, headY - 19);
+        ctx.lineTo(hx + 19, headY - 6);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(hx - 8, headY - 9); ctx.lineTo(hx + 8, headY - 9); ctx.stroke();
+      } else if (vis.head === 'shades') {
+        ctx.fillStyle = '#0b0c12';
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(hx + 1, headY - 4.5); ctx.lineTo(hx + 11.5, headY - 5);
+        ctx.lineTo(hx + 10.5, headY + 0.5); ctx.lineTo(hx + 2, headY); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(hx + 4, headY - 3.5); ctx.lineTo(hx + 6.5, headY - 1); ctx.stroke();
+      } else if (vis.head === 'cat') {
+        for (const ox of [-5, 5]) {
+          ctx.fillStyle = col; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(hx + ox - 4, headY - 8);
+          ctx.lineTo(hx + ox, headY - 18);
+          ctx.lineTo(hx + ox + 4, headY - 8);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = acc;
+          ctx.beginPath();
+          ctx.moveTo(hx + ox - 2, headY - 9);
+          ctx.lineTo(hx + ox, headY - 15);
+          ctx.lineTo(hx + ox + 2, headY - 9);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // ===== 6. 手・腕装備 =====
+      ctx.save();
+      if (vis.hand === 'cannon') {
+        const adx = armF.e.x - armF.j.x, ady = armF.e.y - armF.j.y;
+        const aang = Math.atan2(ady, adx);
+        ctx.save();
+        ctx.translate(armF.e.x, armF.e.y);
+        ctx.rotate(aang);
+        ctx.fillStyle = '#252b40';
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.6;
+        ctx.fillRect(-10, -5, 14, 10);
+        ctx.strokeRect(-10, -5, 14, 10);
+        ctx.fillStyle = acc;
+        ctx.fillRect(2, -3, 3, 6);
+        ctx.restore();
+      } else if (vis.hand === 'glove') {
+        for (const hand of [armB.e, armF.e]) {
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = acc; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(hand.x, hand.y, 6.4, 0, 7); ctx.fill(); ctx.stroke();
+        }
+      } else if (vis.hand === 'wrap') {
+        for (const arm of [armB, armF]) {
+          const adx = arm.e.x - arm.j.x, ady = arm.e.y - arm.j.y;
+          const aang = Math.atan2(ady, adx);
+          ctx.save();
+          ctx.translate(arm.e.x, arm.e.y);
+          ctx.rotate(aang);
+          ctx.fillStyle = '#f1f3f5';
+          ctx.strokeStyle = acc; ctx.lineWidth = 1.3;
+          ctx.fillRect(-8, -3.5, 9, 7);
+          ctx.strokeRect(-8, -3.5, 9, 7);
+          ctx.restore();
+        }
+      } else if (vis.hand === 'claw') {
+        const adx = armF.e.x - armF.j.x, ady = armF.e.y - armF.j.y;
+        const aang = Math.atan2(ady, adx);
+        ctx.save();
+        ctx.translate(armF.e.x, armF.e.y);
+        ctx.rotate(aang);
+        ctx.strokeStyle = acc; ctx.lineWidth = 1.8;
+        for (const cy of [-4, 0, 4]) {
+          ctx.beginPath(); ctx.moveTo(-2, cy); ctx.lineTo(11, cy * 1.15); ctx.stroke();
+        }
+        ctx.restore();
+      } else if (vis.hand === 'blade') {
+        const adx = armF.e.x - armF.j.x, ady = armF.e.y - armF.j.y;
+        const aang = Math.atan2(ady, adx);
+        ctx.save();
+        ctx.translate(armF.e.x, armF.e.y);
+        ctx.rotate(aang);
+        ctx.fillStyle = rgbaStr(acc, 0.88);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-3, -3.5); ctx.lineTo(18, 0); ctx.lineTo(-3, 3.5); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -4713,7 +5239,7 @@
     const TUT_LESSONS = [
       {
         id: 'move_guard',
-        title: 'Lesson 1/7：前歩きとガードの基本',
+        title: 'Lesson 1/12：前歩きとガードの基本',
         cid: 0, ecid: 1,
         steps: [
           {
@@ -4730,7 +5256,7 @@
       },
       {
         id: 'high_low',
-        title: 'Lesson 2/7：中段と下段の2択（崩しの読み合い）',
+        title: 'Lesson 2/12：中段と下段の2択（崩しの読み合い）',
         cid: 0, ecid: 1,
         steps: [
           {
@@ -4747,7 +5273,7 @@
       },
       {
         id: 'throw_gb',
-        title: 'Lesson 3/7：投げとガードブレイク（鉄壁ガード破壊）',
+        title: 'Lesson 3/12：投げとガードブレイク（鉄壁ガード破壊）',
         cid: 1, ecid: 0,
         steps: [
           {
@@ -4757,14 +5283,14 @@
           },
           {
             goal: '② ガード中の相手に「→ + S（ガードブレイク）」をガードさせて破壊しよう！',
-            tip: '読み合い：GB(0.25本)はP技からキャンセルでき、2発までアーマーで耐えてガード破壊＆ゲージ-1！相手のGBも自分のGBで耐えて返せます！',
+            tip: '読み合い：GB(0.25本)は2発までアーマーで耐えつつガード破壊＆相手ゲージ-1！直撃なら1000ダメージ＋長ダウン！',
             need: 1, mode: 'guard_all', pGauge: 2, eGauge: 2, pX: 265, eX: 355
           }
         ]
       },
       {
         id: 'antiair',
-        title: 'Lesson 4/7：対空の読み合い（飛び込みを落とす）',
+        title: 'Lesson 4/12：対空の読み合い（飛び込みを落とす）',
         cid: 0, ecid: 1,
         steps: [
           {
@@ -4776,7 +5302,7 @@
       },
       {
         id: 'cancel_ex',
-        title: 'Lesson 5/7：小技キャンセルとEX技（火力アップ）',
+        title: 'Lesson 5/12：小技キャンセルとEX技（火力アップ）',
         cid: 3, ecid: 1,
         steps: [
           {
@@ -4793,7 +5319,7 @@
       },
       {
         id: 'defense',
-        title: 'Lesson 6/7：守りの切り札（バクステ＆無敵切り返し）',
+        title: 'Lesson 6/12：守りの切り札（バクステ＆無敵切り返し）',
         cid: 0, ecid: 1,
         steps: [
           {
@@ -4810,7 +5336,7 @@
       },
       {
         id: 'punish_super',
-        title: 'Lesson 7/7：パニッシュ（確反）と超必殺技',
+        title: 'Lesson 7/12：パニッシュ（確反）と超必殺技',
         cid: 1, ecid: 0,
         steps: [
           {
@@ -4824,11 +5350,96 @@
             need: 1, mode: 'idle', pGauge: 4, eGauge: 0, pX: 255, eX: 375
           }
         ]
+      },
+      {
+        id: 'gb_adv',
+        title: 'Lesson 8/12：GB応用（キャンセルGB＆GB返し）',
+        cid: 0, ecid: 1,
+        steps: [
+          {
+            goal: '① 相手にP技（↓+P や 5P）をガードさせ、すぐ「→ + S」へキャンセルしてガードブレイクを決めよう！',
+            tip: '読み合い：P技からキャンセルでGBを出すと相手が反応しにくく、ガードを割って一気にゲージも奪えます！',
+            need: 1, mode: 'guard_all', pGauge: 2, eGauge: 2, pX: 270, eX: 350
+          },
+          {
+            goal: '② 相手がGB（→+S）を撃ってきます！こちらも「→ + S」を合わせてアーマーで耐える「GB返し」を決めよう！',
+            tip: '読み合い：相手のGBが見えたら自分のGBで受け止めれば、アーマーで耐えてそのままパニッシュ反撃（1200ダメ）が確定します！',
+            need: 1, mode: 'gb_attack', pGauge: 2, eGauge: 4, pX: 255, eX: 365
+          }
+        ]
+      },
+      {
+        id: 'tech_jump',
+        title: 'Lesson 9/12：投げ抜けとジャンプ攻め（中段飛び込み）',
+        cid: 0, ecid: 1,
+        steps: [
+          {
+            goal: '① 相手が密着して投げてきます！掴まれた瞬間に「投げ」（または P+K）を押して投げ抜けしよう！',
+            tip: '読み合い：通常投げは掴まれた直後に10Fの投げ抜け猶予があります。相手の投げを読んだら落ち着いて抜けよう！',
+            need: 1, mode: 'throw_try', pGauge: 1, eGauge: 0, pX: 275, eX: 340
+          },
+          {
+            goal: '② しゃがみガードで固まる相手に「↗ジャンプ → 空中で P か K」を当てて崩そう！',
+            tip: '読み合い：ジャンプ攻撃はすべて中段＆下半身無敵！しゃがみガードを崩しつつそのまま地上コンボへ繋げます。',
+            need: 1, mode: 'guard_crouch', pGauge: 1, eGauge: 0, pX: 220, eX: 380
+          }
+        ]
+      },
+      {
+        id: 'charge_stock',
+        title: 'Lesson 10/12：タメ技と特殊キャラのストック戦術',
+        cid: 0, ecid: 1,
+        steps: [
+          {
+            goal: '① 弾キャラで「SP」を長押し（30F最大タメ）し、最強強度の「メガ・キャノン」を相手に当てよう！',
+            tip: '読み合い：メガ・キャノンは弾強度3で相手の飛び道具をかき消して進み、ガードされても大幅有利＋削りダメージ！',
+            need: 1, mode: 'idle', cid: 0, ecid: 1, pGauge: 1, eGauge: 0, pX: 190, eX: 430
+          },
+          {
+            goal: '② 特殊キャラで近づき「↓ + SP（エナジーソウ）」か「↓ + EX」を決めてブーメランストックを増やそう！',
+            tip: '読み合い：コマ投げヒットでゲージ強奪と同時に弾ストックが増加（通常+1 / EXは一気にMAX4）！背面の弾数を意識しよう。',
+            need: 1, mode: 'guard_all', cid: 2, ecid: 0, pGauge: 2, eGauge: 2, pStock: 0, pX: 270, eX: 350
+          }
+        ]
+      },
+      {
+        id: 'shura_tech',
+        title: 'Lesson 11/12：修羅キャラ実践（コマンド技＆旋風脚追撃）',
+        cid: 3, ecid: 1,
+        steps: [
+          {
+            goal: '① 波動(↓↘→+P)・昇龍(→↓↘+P)・竜巻(↓↙←+K)のいずれかをコマンド入力で出そう！',
+            tip: 'コツ：8角スティックの角に沿って回すとコマンドが出やすくなります！コマンド入力版は威力が1.2倍にアップ！',
+            need: 1, mode: 'idle', pGauge: 2, eGauge: 0, pX: 230, eX: 390
+          },
+          {
+            goal: '② 「← + SP（旋風脚）」で相手をきりもみ浮かせにし、落下中へ追撃して 2技コンボ を決めよう！',
+            tip: '読み合い：旋風脚は少し宙に浮きながら前進（下段すかし＆下半身弾無敵）。ヒット後は2Pや昇焔拳で追撃できます！',
+            need: 1, mode: 'idle', pGauge: 2, eGauge: 0, pX: 245, eX: 375
+          }
+        ]
+      },
+      {
+        id: 'combo_spar',
+        title: 'Lesson 12/12：連打キャンセル＆実戦スパーリング',
+        cid: 1, ecid: 0,
+        steps: [
+          {
+            goal: '① 肉弾キャラで密着から「↓+P 連打」または「↓+K → ←+P」の連打キャンセルで 2技コンボ を決めよう！',
+            tip: 'コツ：小技(2P)はヒット/ガード時に連打するだけで連続発動！肉弾の2Kは後ろPへ繋いでさらに必殺技キャンセル可能！',
+            need: 1, mode: 'idle', pGauge: 2, eGauge: 0, pX: 285, eX: 345
+          },
+          {
+            goal: '② 卒業試験！弱CPUを相手に、これまで学んだ技で合計 3000 ダメージを与えよう！',
+            tip: '実戦ポイント：中下段・投げ・対空・キャンセル・GBを織り交ぜて攻めよう！これでオンライン対戦の準備はバッチリ！',
+            need: 3000, mode: 'cpu_weak', pGauge: 2, eGauge: 1, pX: 200, eX: 440
+          }
+        ]
       }
     ];
 
     const TUT = {
-      active: 0, lessonIdx: 0, stepIdx: 0, count: 0, clearT: 0, timer: 0,
+      active: 0, lessonIdx: 0, stepIdx: 0, count: 0, clearT: 0, timer: 0, flag: 0,
       cleared: {}
     };
     try {
@@ -4857,8 +5468,10 @@
     function setupTutStep() {
       const l = TUT_LESSONS[TUT.lessonIdx], st = currentTutStep();
       if (!l || !st) return;
-      TUT.count = 0; TUT.clearT = 0; TUT.timer = 0;
-      cSel = [l.cid, l.ecid];
+      TUT.count = 0; TUT.clearT = 0; TUT.timer = 0; TUT.flag = 0;
+      const pCid = st.cid !== undefined ? st.cid : l.cid;
+      const eCid = st.ecid !== undefined ? st.ecid : l.ecid;
+      cSel = [pCid, eCid];
       setChars();
       for (const q of [P, E]) {
         const mh = CHARS[q.cid].maxHp || 10000;
@@ -4866,9 +5479,10 @@
           hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, n: '',
           stock: q.cid === 2 ? 2 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0,
           popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
-          armLeft: 0, armFlash: 0, cmdBonus: 0, dirHist: [], shunSeq: [], pend: []
+          armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
         });
       }
+      if (st.pStock !== undefined) P.stock = st.pStock;
       P.x = st.pX; E.x = st.eX;
       P.f = 1; E.f = -1;
       P.g = st.pGauge; E.g = st.eGauge;
@@ -4899,10 +5513,10 @@
         updateModeUI();
       }
     }
-    function advanceTutProgress() {
+    function advanceTutProgress(delta = 1) {
       const st = currentTutStep();
       if (!st || TUT.clearT > 0) return;
-      TUT.count++;
+      TUT.count = Math.min(st.need, TUT.count + delta);
       se('chg');
       if (TUT.count >= st.need) {
         TUT.clearT = 75;
@@ -4941,12 +5555,37 @@
         advanceTutProgress();
       } else if (l.id === 'punish_super' && TUT.stepIdx === 1 && evt === 'hit' && d.p === P && d.m && (d.m.k === 'SUP' || (d.fbSpec && d.fbSpec.beam))) {
         advanceTutProgress();
+      } else if (l.id === 'gb_adv' && TUT.stepIdx === 0 && evt === 'gb' && d.p === P && d.fromCancel) {
+        advanceTutProgress();
+      } else if (l.id === 'gb_adv' && TUT.stepIdx === 1 && evt === 'gb_counter' && d.o === P) {
+        advanceTutProgress();
+      } else if (l.id === 'tech_jump' && TUT.stepIdx === 0 && evt === 'tech' && d.p === P) {
+        advanceTutProgress();
+      } else if (l.id === 'tech_jump' && TUT.stepIdx === 1 && evt === 'hit' && d.p === P && d.m && d.m.air) {
+        advanceTutProgress();
+      } else if (l.id === 'charge_stock' && TUT.stepIdx === 0 && evt === 'hit' && d.p === P && d.fbSpec === FBS.z_mega) {
+        advanceTutProgress();
+      } else if (l.id === 'charge_stock' && TUT.stepIdx === 1 && evt === 'throw' && d.p === P && d.m && (d.m.hitStockAdd || d.m.hitStockMax)) {
+        advanceTutProgress();
+      } else if (l.id === 'shura_tech' && TUT.stepIdx === 0 && evt === 'cmd_special' && d.p === P) {
+        advanceTutProgress();
+      } else if (l.id === 'shura_tech' && TUT.stepIdx === 1 && evt === 'hit' && d.p === P) {
+        if (d.m && d.m.spinLaunch) TUT.flag = 1;
+        else if (TUT.flag && d.cmb >= 2) advanceTutProgress();
+      } else if (l.id === 'combo_spar' && TUT.stepIdx === 0) {
+        if (evt === 'rapid' && d.p === P) TUT.flag = 1;
+        else if (evt === 'hit' && d.p === P && TUT.flag && d.cmb >= 2) advanceTutProgress();
+      } else if (l.id === 'combo_spar' && TUT.stepIdx === 1) {
+        if (evt === 'hit' && d.p === P && d.dm > 0) advanceTutProgress(d.dm);
+        else if (evt === 'throw_dmg' && d.p === P && d.dmg > 0) advanceTutProgress(d.dmg);
       }
     }
     function tutorialDummyAI(c, p, i) {
       i.l = i.r = i.u = i.d = 0; i.pr = {}; i.h = {};
       const l = TUT_LESSONS[TUT.lessonIdx], st = currentTutStep();
       if (!l || !st) return;
+
+      if (c.s === 'i' && TUT.flag) TUT.flag = 0;
 
       // Step 1-1: 前歩きゲージチェック
       if (l.id === 'move_guard' && TUT.stepIdx === 0 && TUT.clearT === 0 && p.g >= 0.4) {
@@ -4955,7 +5594,7 @@
       // ゲージ不足で詰まないよう必要最低限を補充
       if (st.pGauge >= 2 && p.g < 1.2 && p.s === 'i') p.g = st.pGauge;
       if (l.id === 'punish_super' && TUT.stepIdx === 1 && p.g < 4 && p.s === 'i') { p.g = 4; p.supCd = 0; }
-      if (l.id === 'throw_gb' && TUT.stepIdx === 1 && c.g < 1.5 && c.s === 'i') c.g = 2;
+      if ((l.id === 'throw_gb' || l.id === 'gb_adv') && c.g < 1.5 && c.s === 'i') c.g = 3;
 
       if (TUT.clearT > 0) {
         TUT.clearT--;
@@ -5013,6 +5652,24 @@
         if (c.s === 'i' && TUT.timer % 68 === 0) { i.pr.P = 1; }
         return;
       }
+      if (st.mode === 'gb_attack') {
+        if (c.s === 'i') {
+          if (dist > 120) { i[fw] = 1; return; }
+          if (TUT.timer % 75 === 0) { i[fw] = 1; i.pr.SYS = 1; }
+        }
+        return;
+      }
+      if (st.mode === 'throw_try') {
+        if (c.s === 'i') {
+          if (dist > 64) { i[fw] = 1; return; }
+          if (TUT.timer % 54 === 0) { i.pr.T = 1; }
+        }
+        return;
+      }
+      if (st.mode === 'cpu_weak') {
+        cpuLogic(c, p, i, 2);
+        return;
+      }
     }
 
     function lb(x, y, a, l, b, m) {
@@ -5061,6 +5718,7 @@
       }
 
       const sx = po.ln, sy = po.sy, hy = po.hy;
+      drawTricksterStockOrbs(X, p, po, false);
       if (sp) {
         const mainImg = s === 'hs' ? sp.hit : s === 'gb' ? sp.gb : sp.base;
         const backImg = s === 'hs' ? sp.hit : s === 'gb' ? sp.gb : sp.dark;
@@ -5513,13 +6171,62 @@
         const mh = q.maxHp || 10000;
         const x = l ? 12 : W / 2 + 28, w = W / 2 - 40, f = Math.max(0, q.hp / mh) * w;
         const rf = Math.max(f, Math.min(w, Math.max(0, (q.rhp !== undefined ? q.rhp : q.hp) / mh) * w));
-        X.fillStyle = '#2a2d3a'; X.fillRect(x, 12, w, 14);
+        const isLow = q.hp > 0 && q.hp < mh * 0.3;
+
+        // 体力バー背景
+        X.fillStyle = '#1d202d'; X.fillRect(x, 12, w, 14);
+
+        // 受けたダメージの残像（残り体力と混ざらないよう、減った区間だけを暗い赤＋斜線で表示）
         if (rf > f) {
-          X.fillStyle = '#ff3b5c';
-          X.fillRect(l ? x : x + w - rf, 12, rf, 14);
+          const rx = l ? x + f : x + w - rf;
+          const rwSeg = rf - f;
+          X.save();
+          X.beginPath(); X.rect(rx, 12, rwSeg, 14); X.clip();
+          X.fillStyle = '#b5172a';
+          X.fillRect(rx, 12, rwSeg, 14);
+          X.strokeStyle = 'rgba(255,255,255,0.22)';
+          X.lineWidth = 2;
+          for (let sx = rx - 14; sx < rx + rwSeg + 14; sx += 7) {
+            X.beginPath(); X.moveTo(sx, 26); X.lineTo(sx + 10, 12); X.stroke();
+          }
+          X.restore();
         }
-        X.fillStyle = q.hp < mh * 0.3 ? '#ff5d5d' : '#ffd34d';
-        X.fillRect(l ? x : x + w - f, 12, f, 14);
+
+        // 残り体力バー（ピンチ時は赤ではなく明るい発光オレンジにし、赤ダメージ残像と明確に分離）
+        const fx = l ? x : x + w - f;
+        if (f > 0) {
+          if (isLow) {
+            const pulse = 0.5 + 0.5 * Math.sin(FR * 0.28);
+            X.fillStyle = pulse > 0.5 ? '#ffaa00' : '#ff8c1a';
+          } else {
+            X.fillStyle = '#ffd34d';
+          }
+          X.fillRect(fx, 12, f, 14);
+          X.fillStyle = 'rgba(255,255,255,0.28)';
+          X.fillRect(fx, 12, f, 4);
+        }
+
+        // 残り体力の先端にくっきり白い境界線（ダメージ中でも正確な残量が一目でわかる）
+        if (rf > f && f > 0) {
+          const edgeX = l ? x + f - 1.5 : x + w - f - 1;
+          X.fillStyle = '#ffffff';
+          X.fillRect(edgeX, 11, 2.5, 16);
+        }
+
+        // 30%ラインの控えめな目盛り＆ピンチ時の赤い警告外枠
+        const mark30 = l ? x + w * 0.3 : x + w * 0.7;
+        X.fillStyle = 'rgba(13,14,20,0.45)';
+        X.fillRect(mark30, 12, 1, 14);
+        if (isLow) {
+          const ga = 0.55 + 0.45 * Math.sin(FR * 0.28);
+          X.strokeStyle = `rgba(255,65,85,${ga.toFixed(2)})`;
+          X.lineWidth = 2;
+          X.strokeRect(x - 0.5, 11.5, w + 1, 15);
+        } else {
+          X.strokeStyle = '#3f455c';
+          X.lineWidth = 1;
+          X.strokeRect(x + 0.5, 12.5, w - 1, 13);
+        }
 
         X.fillStyle = '#2a2d3a'; X.fillRect(x, 30, w, 7);
         X.fillStyle = canSuper(q) ? '#ff77e9' : q.g >= 4 ? '#a78bfa' : '#4de0a0';
@@ -5896,14 +6603,44 @@
         if (NET.stalled) { acc = Math.min(acc, STEP_MS * 3); break }
         acc -= stepMs;
       }
-      pollPad(); X.save(); if (SHK > 0) { X.translate((Math.random() - .5) * SHK * .9, (Math.random() - .5) * SHK * .9); SHK *= .78; if (SHK < .4) SHK = 0 } draw(); drawExtra(); X.restore(); requestAnimationFrame(loop);
+      pollPad(); X.save(); if (SHK > 0) { X.translate((Math.random() - .5) * SHK * .9, (Math.random() - .5) * SHK * .9); SHK *= .78; if (SHK < .4) SHK = 0 } draw(); drawExtra(); X.restore(); if ($('visModal').classList.contains('open')) drawVisPreview(); requestAnimationFrame(loop);
     }
 
-    const d = $('d'), k = $('k'); let pid = null;
+    const d = $('d'), k = $('k');
+    const octNotches = [...document.querySelectorAll('#dOct .oct-notch')];
+    const OCT_DIRS = ['r', 'dr', 'd', 'dl', 'l', 'ul', 'u', 'ur'];
+    const OCT_COS8 = Math.cos(Math.PI / 8);
+    let pid = null;
+    function setOctHighlight(dirKey) {
+      for (const n of octNotches) n.classList.toggle('on', n.dataset.dir === dirKey);
+    }
     function setStick(cx, cy) {
-      const r = d.getBoundingClientRect(), dx = cx - r.left - r.width / 2, dy = cy - r.top - r.height / 2, m = 42, l = Math.min(m, Math.hypot(dx, dy)), a = Math.atan2(dy, dx), x = Math.cos(a) * l, y = Math.sin(a) * l;
-      k.style.transform = `translate(${x}px,${y}px)`;
-      LOC.l = x < -14; LOC.r = x > 14; LOC.u = y < -16; LOC.d = y > 16;
+      const r = d.getBoundingClientRect();
+      const dx = cx - r.left - r.width / 2, dy = cy - r.top - r.height / 2;
+      const dist = Math.hypot(dx, dy);
+      const a = Math.atan2(dy, dx);
+      // 8角形ガイド（8方向に角を持つアーケード式ゲート）の境界に沿ってノブをクランプ
+      const maxR = r.width * 0.34;
+      const step = Math.PI / 4;
+      const rel = ((a % step) + step) % step - Math.PI / 8;
+      const octLimit = maxR * OCT_COS8 / Math.cos(rel);
+      const l = Math.min(octLimit, dist);
+      const x = Math.cos(a) * l, y = Math.sin(a) * l;
+      k.style.setProperty('--sx', x.toFixed(1) + 'px');
+      k.style.setProperty('--sy', y.toFixed(1) + 'px');
+      const dead = r.width * 0.11;
+      if (dist < dead) {
+        LOC.l = LOC.r = LOC.u = LOC.d = 0;
+        setOctHighlight('');
+        return;
+      }
+      const sec = ((Math.round(a / step) % 8) + 8) % 8;
+      const dirKey = OCT_DIRS[sec];
+      LOC.r = (sec === 0 || sec === 1 || sec === 7) ? 1 : 0;
+      LOC.l = (sec === 3 || sec === 4 || sec === 5) ? 1 : 0;
+      LOC.d = (sec === 1 || sec === 2 || sec === 3) ? 1 : 0;
+      LOC.u = (sec === 5 || sec === 6 || sec === 7) ? 1 : 0;
+      setOctHighlight(dirKey);
     }
     d.addEventListener('pointerdown', e => {
       if (ph === 2 && !NET.active) { rw = [0, 0]; round(); return }
@@ -5911,7 +6648,15 @@
       pid = e.pointerId; d.setPointerCapture(pid); setStick(e.clientX, e.clientY);
     });
     d.addEventListener('pointermove', e => { if (e.pointerId === pid) setStick(e.clientX, e.clientY) });
-    const endStick = e => { if (e.pointerId === pid) { pid = null; k.style.transform = ''; LOC.l = LOC.r = LOC.u = LOC.d = 0 } };
+    const endStick = e => {
+      if (e.pointerId === pid) {
+        pid = null;
+        k.style.setProperty('--sx', '0px');
+        k.style.setProperty('--sy', '0px');
+        LOC.l = LOC.r = LOC.u = LOC.d = 0;
+        setOctHighlight('');
+      }
+    };
     d.addEventListener('pointerup', endStick); d.addEventListener('pointercancel', endStick);
     C.addEventListener('pointerdown', () => {
       if (ph === 2 && !NET.active) { rw = [0, 0]; round() }
@@ -6080,8 +6825,8 @@
         ['6SP / 2SP / 4SP', `${c.M.FS.n} / ${c.M.DS.n} / ${c.M.BS.n}`],
         ['EX（1本消費）', `${c.M.XN.n} / ${c.M.XF.n} / ${c.M.XD.n} / ${c.M.XB.n}（SP+P/Kでも可）`],
         ['ガードブレイク', `6+S（0.25本・<b>P技からキャンセル可</b>）：${c.M.GB.n}（ガード時：60Fブレイク＋<b>相手ゲージ1本減少</b> / ヒット時：<b>1000ダメージ＆長ダウン</b> / <b>アーマー2発・相手のGBを耐えて反撃可</b>）`],
-        ['無敵切り返し', `ガード硬直/ダウン中に 4+S（1本消費・完全無敵）`],
-        ['投げ / 抜け', `投げ(またはP+K) / 掴まれた瞬間に投げ or P+K`],
+        ['無敵切り返し', `ガード硬直中／ダウン起き上がり時に 4+S（1本消費・完全無敵）`],
+        ['投げ / 抜け', `投げ(またはP+K) / 掴まれた瞬間に投げ or P+K（パニッシュ時は投げ抜け不可）`],
         ['超必殺技（全消費）', `ゲージ満タン時に EX+SP / EX+S / 画面下ボタン（18秒CD）`]
       ];
       rows.push(['小技の連打キャンセル', `${c.M.DP.n}(2P)がヒット/ガードしたらP連打で連続発動`]);
@@ -6089,7 +6834,7 @@
       for (const k of Object.keys(c.M)) if (c.M[k].rapidTo) rows.push([`${k} → ${c.M[k].rapidTo.join('/')}キャンセル`, `${c.M[k].n}がヒット/ガードしたら、すぐに ${c.M[k].rapidTo.join('/')} を入力するとキャンセルして出る`]);
       if (c.id === 0) rows.push(['砲台特化', '画面端まで届く高速地上弾(5SP)と最強貫通力のメガ・キャノン(タメ5SP・強度3)、長い地上K牽制と広範囲対空で遠中距離を制圧']);
       if (c.id === 1) rows.push(['特殊派生', '4SP(ダッシュスルー)中 P:中段・K:下段']);
-      if (c.id === 2) rows.push(['特殊弾ストック', '5SPで弾をストック(最大4)。6SP/タメ5SP/6EXで消費して発射']);
+      if (c.id === 2) rows.push(['特殊弾ストック', '5SPで弾をストック(最大4)。さらに<b>2SP(エナジーソウ)ヒットで+1ストック、2EX(EXエナジーソウ)ヒットでストックMAX(4)</b>！6SP/タメ5SP/6EXで消費して発射']);
       if (c.id === 3) {
         rows.push(['特徴的な通常技', '5K：回転前進2連廻し蹴り / 4K：昇天脚(対空無敵あり) / 4P：剛烈双拳(発生遅め・高火力2連正拳突き・キャンセル可)']);
         rows.push(['旋風脚（4SP / 4EX）', '少し宙に浮きながら前進回転蹴り（下段すかし＆下半身弾無敵あり）。ヒット時はきりもみ回転で浮き、発生の早い技で追撃可能']);
@@ -6255,7 +7000,7 @@
         if (isHost) {
           updateModeUI('相手とつながりました！対戦を開始します...');
         } else {
-          sendNet({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: VIS_CFG.p1 });
+          sendNet({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: getVisSlot(1, NET.myCid) });
         }
       });
       conn.on('data', msg => {
@@ -6268,7 +7013,7 @@
           const dly = Math.max(NET.delay, Number(msg.dly) || 0);
           const mid = newMid();
           NET.p1Name = NET.myName; NET.p2Name = String(msg.name || '名無し').slice(0, 12);
-          NET_VIS.p1 = VIS_CFG.p1; NET_VIS.p2 = msg.vis || null;
+          NET_VIS.p1 = getVisSlot(1, NET.myCid); NET_VIS.p2 = msg.vis || null;
           sendNet({ t: 'start', c1: NET.myCid, c2: Number(msg.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, dly, mid, ver: GAME_VER });
           startNetMatch(1, NET.myCid, Number(msg.cid) || 0, dly, mid);
           return;
@@ -6276,18 +7021,20 @@
         if (msg.t === 'start' && !isHost) {
           if (msg.ver !== GAME_VER) { stopNetMatch('相手とゲームのバージョンが違います（自分: v' + GAME_VER + '）。両方の端末でページを再読込してください（キャッシュ削除）'); return }
           NET.p1Name = String(msg.n1 || '1P').slice(0, 12); NET.p2Name = String(msg.n2 || '2P').slice(0, 12);
-          NET_VIS.p1 = msg.v1 || null; NET_VIS.p2 = msg.v2 || VIS_CFG.p1;
+          NET_VIS.p1 = msg.v1 || null; NET_VIS.p2 = msg.v2 || getVisSlot(1, NET.myCid);
           startNetMatch(2, Number(msg.c1) || 0, Number(msg.c2) || 0, Number(msg.dly) || 1, Number(msg.mid) || 1);
           return;
         }
         if (msg.t === 'rematch_req') {
           NET.rematchPeer = 1;
           if (msg.cid !== undefined) NET.peerRematchCid = Number(msg.cid);
+          if (msg.vis) { if (NET.side === 1) NET_VIS.p2 = msg.vis; else NET_VIS.p1 = msg.vis; }
           if (NET.rematchSelf) {
             if (NET.side === 1) {
               const mid = newMid();
               const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
-              sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, dly: NET.delay, mid });
+              NET_VIS.p1 = getVisSlot(1, nc1);
+              sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
               startNetMatch(1, nc1, nc2, NET.delay, mid);
             }
           } else {
@@ -6296,6 +7043,8 @@
           return;
         }
         if (msg.t === 'rematch_go') {
+          if (msg.v1) NET_VIS.p1 = msg.v1;
+          if (msg.v2) NET_VIS.p2 = msg.v2;
           startNetMatch(NET.side, Number(msg.c1) || 0, Number(msg.c2) || 0, Number(msg.dly) || NET.delay, Number(msg.mid) || 1);
           return;
         }
@@ -6451,7 +7200,7 @@
           myRole = Number(m.role) || 1;
           if (myRole === 2) {
             startNetPing();
-            wrap.send({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: VIS_CFG.p1 });
+            wrap.send({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: getVisSlot(1, NET.myCid) });
           }
           return;
         }
@@ -6475,7 +7224,7 @@
           const dly = cableMode ? 0 : Math.max(NET.delay, Number(m.dly) || 0);
           const mid = newMid();
           NET.p1Name = NET.myName; NET.p2Name = String(m.name || '名無し').slice(0, 12);
-          NET_VIS.p1 = VIS_CFG.p1; NET_VIS.p2 = m.vis || null;
+          NET_VIS.p1 = getVisSlot(1, NET.myCid); NET_VIS.p2 = m.vis || null;
           wrap.send({ t: 'start', c1: NET.myCid, c2: Number(m.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, dly, mid, ver: GAME_VER });
           startNetMatch(1, NET.myCid, Number(m.cid) || 0, dly, mid);
           return;
@@ -6483,17 +7232,19 @@
         if (m.t === 'start' && myRole === 2) {
           if (m.ver !== GAME_VER) { stopNetMatch('相手とゲームのバージョンが違います（自分: v' + GAME_VER + '）。両方の端末でページを再読込してください（キャッシュ削除）'); return }
           NET.p1Name = String(m.n1 || '1P').slice(0, 12); NET.p2Name = String(m.n2 || '2P').slice(0, 12);
-          NET_VIS.p1 = m.v1 || null; NET_VIS.p2 = m.v2 || VIS_CFG.p1;
+          NET_VIS.p1 = m.v1 || null; NET_VIS.p2 = m.v2 || getVisSlot(1, NET.myCid);
           startNetMatch(2, Number(m.c1) || 0, Number(m.c2) || 0, Number(m.dly) || 0, Number(m.mid) || 1);
           return;
         }
         if (m.t === 'rematch_req') {
           NET.rematchPeer = 1;
           if (m.cid !== undefined) NET.peerRematchCid = Number(m.cid);
+          if (m.vis) { if (NET.side === 1) NET_VIS.p2 = m.vis; else NET_VIS.p1 = m.vis; }
           if (NET.rematchSelf && NET.side === 1) {
             const mid = newMid();
             const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
-            wrap.send({ t: 'rematch_go', c1: nc1, c2: nc2, dly: NET.delay, mid });
+            NET_VIS.p1 = getVisSlot(1, nc1);
+            wrap.send({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
             startNetMatch(1, nc1, nc2, NET.delay, mid);
           } else {
             msg = '相手が再戦を希望（画面タップで承諾）';
@@ -6501,6 +7252,8 @@
           return;
         }
         if (m.t === 'rematch_go') {
+          if (m.v1) NET_VIS.p1 = m.v1;
+          if (m.v2) NET_VIS.p2 = m.v2;
           startNetMatch(NET.side, Number(m.c1) || 0, Number(m.c2) || 0, Number(m.dly) || NET.delay, Number(m.mid) || 1);
           return;
         }
@@ -6590,12 +7343,14 @@
     function requestNetRematch() {
       if (!NET.active) return;
       NET.rematchSelf = 1;
-      sendNet({ t: 'rematch_req', cid: NET.myCid });
+      const myRemVis = getVisSlot(1, NET.myCid);
+      sendNet({ t: 'rematch_req', cid: NET.myCid, vis: myRemVis });
       if (NET.rematchPeer) {
         if (NET.side === 1) {
           const mid = newMid();
           const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
-          sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, dly: NET.delay, mid });
+          NET_VIS.p1 = myRemVis;
+          sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
           startNetMatch(1, nc1, nc2, NET.delay, mid);
         } else {
           msg = 'ホストの開始を待機中...';
@@ -6833,8 +7588,8 @@
     });
     $('bKeyCfgMatch').addEventListener('pointerdown', openKeyCfgModal);
 
-    // ===== 見た目・カラー設定モーダル制御 =====
-    let visEditSide = 1;
+    // ===== 見た目・装備・カラー設定モーダル制御 =====
+    let visEditSide = 1, visEditCid = 0;
     function drawVisPreview() {
       const cv = $('visPreview');
       if (!cv) return;
@@ -6843,29 +7598,52 @@
       cx.fillStyle = '#0d0e14';
       cx.fillRect(0, 0, cv.width, cv.height);
       cx.fillStyle = '#232738';
-      cx.fillRect(0, 108, cv.width, 22);
-      const cfg = visEditSide === 1 ? VIS_CFG.p1 : VIS_CFG.p2;
-      const cid = visEditSide === 1 ? cSel[0] : cSel[1];
-      const dummyP = mk(0, cid);
+      cx.fillRect(0, 110, cv.width, 22);
+      const cfg = getVisSlot(visEditSide, visEditCid);
+      const dummyP = mk(0, visEditCid);
       const po = getPose(dummyP);
-      const col = cfg.color || CHARS[cid].col;
+      const rVis = resolveVis(cfg, visEditCid, false);
       cx.save();
-      cx.translate(cv.width / 2, 108);
+      cx.translate(cv.width / 2, 110);
       cx.lineCap = 'round'; cx.lineJoin = 'round';
       cx.fillStyle = 'rgba(0,0,0,.4)';
       cx.beginPath(); cx.ellipse(0, 0, 26, 5, 0, 0, 7); cx.fill();
-      drawStyledStick(cx, dummyP, po, { style: cfg.style, color: col, mirrorRim: false }, col, true);
+      drawTricksterStockOrbs(cx, dummyP, po, true);
+      drawStyledStick(cx, dummyP, po, rVis, rVis.color, true);
       cx.restore();
-      cx.fillStyle = '#b8bfd8'; cx.font = 'bold 11.5px system-ui'; cx.textAlign = 'left';
-      const stNames = { classic: '標準', neon: 'ネオン', ink: '墨絵・筆', armor: 'メカ装甲' };
-      cx.fillText(`${visEditSide === 1 ? '1P' : '2P'}：${CHARS[cid].name} [${stNames[cfg.style] || '標準'}]`, 10, 18);
+      cx.fillStyle = '#b8bfd8'; cx.font = 'bold 11px system-ui'; cx.textAlign = 'left';
+      const stEntry = VIS_STYLES.find(x => x[0] === rVis.style);
+      cx.fillText(`${visEditSide === 1 ? '1P' : '2P'}：${CHARS[visEditCid].name} [${stEntry ? stEntry[1] : '標準'}]`, 10, 17);
+      if (visEditCid === 2) {
+        cx.fillStyle = '#e5b8ff'; cx.textAlign = 'right';
+        cx.fillText('背面ブーメラン(弾数表示)：標準搭載', cv.width - 10, 17);
+      }
+    }
+    function renderVisBtnRow(elId, items, curVal, onPick) {
+      const el = $(elId);
+      if (!el) return;
+      el.innerHTML = items.map(([k, lbl]) =>
+        `<button class="vbtn${curVal === k ? ' sel' : ''}" data-vk="${k}">${lbl}</button>`
+      ).join('');
+      el.querySelectorAll('.vbtn').forEach(b => {
+        b.addEventListener('pointerdown', () => onPick(b.dataset.vk));
+      });
     }
     function syncVisModal() {
-      const cfg = visEditSide === 1 ? VIS_CFG.p1 : VIS_CFG.p2;
-      const cid = visEditSide === 1 ? cSel[0] : cSel[1];
+      const cfg = getVisSlot(visEditSide, visEditCid);
+      const cid = visEditCid;
+      const d = CHAR_VIS_DEFAULTS[cid] || CHAR_VIS_DEFAULTS[0];
       const activeCol = cfg.color || CHARS[cid].col;
-      document.querySelectorAll('#visSideRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vside) === visEditSide));
-      document.querySelectorAll('#visStyleRow .obtn').forEach(b => b.classList.toggle('sel', b.dataset.vstyle === cfg.style));
+      const activeAcc = cfg.accCol || d.accCol;
+      document.querySelectorAll('#visSideRow .vbtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vside) === visEditSide));
+      document.querySelectorAll('#visCharRow .vbtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vcid) === cid));
+
+      renderVisBtnRow('visStyleRow', VIS_STYLES, cfg.style || 'classic', v => { cfg.style = v; saveVisCfg(); syncVisModal(); });
+      renderVisBtnRow('visHeadRow',  VIS_HEADS,  cfg.head  || 'auto',    v => { cfg.head  = v; saveVisCfg(); syncVisModal(); });
+      renderVisBtnRow('visBackRow',  VIS_BACKS,  cfg.back  || 'auto',    v => { cfg.back  = v; saveVisCfg(); syncVisModal(); });
+      renderVisBtnRow('visHandRow',  VIS_HANDS,  cfg.hand  || 'auto',    v => { cfg.hand  = v; saveVisCfg(); syncVisModal(); });
+      renderVisBtnRow('visAuraRow',  VIS_AURAS,  cfg.aura  || 'auto',    v => { cfg.aura  = v; saveVisCfg(); syncVisModal(); });
+
       $('visColorPicker').value = /^#[0-9a-f]{6}$/i.test(activeCol) ? activeCol : '#4aa3ff';
       const row = $('visColorRow');
       row.innerHTML = VIS_PRESETS.map(pr => {
@@ -6874,11 +7652,18 @@
         return `<button class="cswatch${isSel ? ' sel' : ''}" data-vcol="${pr.col}" title="${pr.name}" style="background:${bg}"></button>`;
       }).join('');
       row.querySelectorAll('.cswatch').forEach(b => {
-        b.addEventListener('pointerdown', () => {
-          cfg.color = b.dataset.vcol;
-          saveVisCfg();
-          syncVisModal();
-        });
+        b.addEventListener('pointerdown', () => { cfg.color = b.dataset.vcol; saveVisCfg(); syncVisModal(); });
+      });
+
+      $('visAccPicker').value = /^#[0-9a-f]{6}$/i.test(activeAcc) ? activeAcc : '#6fe3ff';
+      const aRow = $('visAccColorRow');
+      aRow.innerHTML = VIS_PRESETS.map(pr => {
+        const bg = pr.col || d.accCol;
+        const isSel = (cfg.accCol || '') === pr.col;
+        return `<button class="cswatch${isSel ? ' sel' : ''}" data-vacol="${pr.col}" title="${pr.name}" style="background:${bg}"></button>`;
+      }).join('');
+      aRow.querySelectorAll('.cswatch').forEach(b => {
+        b.addEventListener('pointerdown', () => { cfg.accCol = b.dataset.vacol; saveVisCfg(); syncVisModal(); });
       });
       drawVisPreview();
     }
@@ -6886,6 +7671,7 @@
       $('tb').classList.remove('open');
       $('trn').classList.remove('open');
       visEditSide = side;
+      visEditCid = side === 1 ? (NET.inLobby ? NET.myCid : cSel[0]) : cSel[1];
       syncVisModal();
       $('visModal').classList.add('open');
     }
@@ -6894,26 +7680,60 @@
     $('oOpenVisBtn').addEventListener('pointerdown', () => openVisModal(1));
     $('visCloseBtn').addEventListener('pointerdown', () => $('visModal').classList.remove('open'));
     $('visDoneBtn').addEventListener('pointerdown', () => $('visModal').classList.remove('open'));
-    document.querySelectorAll('#visSideRow .obtn').forEach(b => {
-      b.addEventListener('pointerdown', () => { visEditSide = Number(b.dataset.vside); syncVisModal(); });
-    });
-    document.querySelectorAll('#visStyleRow .obtn').forEach(b => {
+    document.querySelectorAll('#visSideRow .vbtn').forEach(b => {
       b.addEventListener('pointerdown', () => {
-        const cfg = visEditSide === 1 ? VIS_CFG.p1 : VIS_CFG.p2;
-        cfg.style = b.dataset.vstyle;
-        saveVisCfg();
+        visEditSide = Number(b.dataset.vside);
+        visEditCid = visEditSide === 1 ? cSel[0] : cSel[1];
+        syncVisModal();
+      });
+    });
+    document.querySelectorAll('#visCharRow .vbtn').forEach(b => {
+      b.addEventListener('pointerdown', () => {
+        visEditCid = Number(b.dataset.vcid);
         syncVisModal();
       });
     });
     $('visColorPicker').addEventListener('input', e => {
-      const cfg = visEditSide === 1 ? VIS_CFG.p1 : VIS_CFG.p2;
+      const cfg = getVisSlot(visEditSide, visEditCid);
       cfg.color = e.target.value;
       saveVisCfg();
       syncVisModal();
     });
     $('visDefaultColBtn').addEventListener('pointerdown', () => {
-      const cfg = visEditSide === 1 ? VIS_CFG.p1 : VIS_CFG.p2;
+      const cfg = getVisSlot(visEditSide, visEditCid);
       cfg.color = '';
+      saveVisCfg();
+      syncVisModal();
+    });
+    $('visAccPicker').addEventListener('input', e => {
+      const cfg = getVisSlot(visEditSide, visEditCid);
+      cfg.accCol = e.target.value;
+      saveVisCfg();
+      syncVisModal();
+    });
+    $('visDefaultAccBtn').addEventListener('pointerdown', () => {
+      const cfg = getVisSlot(visEditSide, visEditCid);
+      cfg.accCol = '';
+      saveVisCfg();
+      syncVisModal();
+    });
+    $('visRandomBtn').addEventListener('pointerdown', () => {
+      const cfg = getVisSlot(visEditSide, visEditCid);
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)][0];
+      const pickCol = () => VIS_PRESETS[Math.floor(Math.random() * VIS_PRESETS.length)].col;
+      cfg.style = pick(VIS_STYLES);
+      cfg.head = pick(VIS_HEADS.slice(1));
+      cfg.back = pick(VIS_BACKS.slice(1));
+      cfg.hand = pick(VIS_HANDS.slice(1));
+      cfg.aura = pick(VIS_AURAS.slice(1));
+      cfg.color = pickCol();
+      cfg.accCol = pickCol();
+      saveVisCfg();
+      syncVisModal();
+    });
+    $('visResetCharBtn').addEventListener('pointerdown', () => {
+      const cfg = getVisSlot(visEditSide, visEditCid);
+      Object.assign(cfg, mkVisDef());
       saveVisCfg();
       syncVisModal();
     });
@@ -7001,7 +7821,31 @@
     /* ======================= 変更内容（設定⚙ → 📝 変更内容） ======================= */
     const CHANGELOG = [
       {
-        v: GAME_VER, date: '2026/11/28', items: [
+        v: GAME_VER, date: '2026/11/29', items: [
+          '<b>パニッシュ通常投げを投げ抜け不可に修正</b>：相手の技の後隙に通常投げを決めた（パニッシュ成立）場合、投げ抜け猶予なしで即座に投げが確定するようにしました',
+          '<b>ダウン時の無敵切り返し（←+S）の発動タイミングを修正</b>：ダウンする攻撃を食らって吹き飛んでいる途中（ダウン前）に切り返しが暴発しないよう修正し、<b>ダウン終了後（起き上がり時）</b>に発動するようにしました（起き上がりモーション中の先行入力に対応）',
+          '<b>体力ゲージの数値表示を削除</b>：発光オレンジの低体力表示・暗い赤斜線のダメージ残像・白い境界線はそのままに、体力バー上の数値表示を取り除いてすっきりさせました',
+          '<b>肉弾キャラ（バランス調整）</b>：<b>デストロイサプレックス（↓+SP）</b>のダメージを <b>1500 → 2500</b> に上方修正しました',
+          '<b>修羅キャラ（バランス調整）</b>：<b>影歩（↓+SP）</b>の全体フレームを <b>24F → 34F</b>、移動速度を <b>7.5 → 5.5</b>、打撃・弾無敵を <b>18F → 8F</b> に下方修正しました。あわせて<b>旋風脚／EX旋風脚</b>の浮遊高さを引き上げました（通常 -18 → -45 / EX -20 → -70）'
+        ]
+      },
+      {
+        v: '4.3.0', date: '2026/11/29', items: [
+          '<b>仮想スティックを8角形ゲート化</b>：アーケード筐体の8角ガイド形状＆8方向ノッチ発光に対応し、斜め入力（しゃがみガード・コマンド入力）が直感的に出しやすくなりました',
+          '<b>ご意見・要望ボードを新設</b>（上部「💬 意見」／設定／ロビー）：プレイヤーがカテゴリ付きで意見・バグ報告・バランス要望を書き込み・閲覧できる掲示板を追加しました（サーバー共有＋オフライン時は端末保存）',
+          '<b>特殊キャラのコマンド投げ強化</b>：<b>エナジーソウ（↓+SP）ヒットでブーメランストック+1</b>、<b>EXエナジーソウ（↓+EX）ヒットでストック全充填（MAX 4）</b>されるようになりました',
+          '<b>チュートリアルを全7レッスン → 全12レッスンへ大幅拡充</b>：キャンセルGB＆GB返し、投げ抜け＆ジャンプ崩し、タメ技＆特殊ストック戦術、修羅コマンド＆旋風脚追撃、連打キャンセル＆実戦スパーリングを追加しました',
+          '<b>体力ゲージの視認性を大幅改善</b>：低体力（30%未満）の残り体力を<b>発光オレンジ＋赤い警告外枠</b>に変更し、ダメージ残像を<b>暗い赤＋斜線</b>＋残り体力先端の<b>白い境界線＆体力数値表示</b>にしたことで、ダメージ中やピンチ時でも残り体力が一目でわかるようになりました'
+        ]
+      },
+      {
+        v: '4.2.1', date: '2026/11/29', items: [
+          '<b>キャラ見た目・装備カスタマイズを大幅拡張</b>（上部「🎨 見た目」）：<b>頭・顔装備</b>（バイザー・鉢巻き・フード・トゲ髪・王冠・鬼の角・天使の輪・浪人笠・サングラス・ネコ耳）、<b>首・背中・腰装備</b>（マフラー・マント・黒帯・翼・スラスター・しっぽ）、<b>手・腕装備</b>（キャノン・グローブ・バンテージ・光クロー・光ブレード）、<b>オーラ</b>（炎・雷電・魔法陣・桜吹雪・漆黒）、<b>アニメ線画スタイル</b>、および<b>装備アクセントカラー</b>をキャラごとに個別保存できるようになりました（ランダム作成・リアルタイムプレビュー・オンライン再戦同期対応）',
+          '<b>特殊キャラの背面ブーメラン（弾ストック 0〜4個表示）を常時標準搭載</b>にしました。装備変更やスプライト適用時でも4スロットの回転ブーメランで残弾数を一目で確認できます（MAX 4個時は金色ハイライト）'
+        ]
+      },
+      {
+        v: '4.2.0', date: '2026/11/28', items: [
           '<b>ガードブレイク（全キャラ共通）大幅強化＆GB返し実装</b>：ヒットダメージを <b>1000</b> へ引き上げ、ダウン時間も大幅に延長しました。ガード時に<b>相手のゲージを1本減少</b>させるほか、<b>P技（5P/6P/2P/4P・肉弾タメP）からのキャンセル発動</b>と、<b>相手のGBを自分のGBのアーマーで耐えて逆に返す（GB返し）</b>に対応しました',
           '<b>弾キャラと修羅キャラの差別化を強化</b>：弾キャラは高速＆高回転の遠距離地上弾・最強強度(pwr:3)のメガ・キャノン・広い対空と長リーチK牽制を持つ「遠距離制圧・砲台」に特化。修羅キャラは焔波を中距離で消える短射程にする一方、高速歩き・空中機動・影歩・高火力コンボの「近中距離ラッシュ」に特化しました',
           '<b>修羅キャラの旋風脚／EX旋風脚</b>を<b>少し宙に浮きながら回転前進する挙動</b>へ変更しました（下段技をかわしつつ、しゃがみにも当たる低め判定＆下半身弾無敵を維持）',
@@ -7159,6 +8003,179 @@
     $('bcl').addEventListener('pointerdown', openChangelog);
     $('tOpenCl').addEventListener('pointerdown', openChangelog);
     $('clc').addEventListener('pointerdown', () => $('cl').classList.remove('open'));
+
+    /* ======================= ご意見・要望ボード ======================= */
+    const FB_LOCAL_KEY = 'fgt2d_feedback_local';
+    let fbCategory = '要望';
+    let fbCachedItems = [];
+    let fbUsingServer = false;
+
+    function getFeedbackApiUrl() {
+      let wsUrl = (netWsUrlInp && netWsUrlInp.value || '').trim();
+      try { if (!wsUrl) wsUrl = (new URLSearchParams(location.search).get('ws') || '').trim(); } catch (e) { }
+      if (!wsUrl) wsUrl = DEFAULT_NET_WS_URL;
+      if (wsUrl) {
+        const base = wsUrl.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/+$/, '');
+        return base + '/api/feedback';
+      }
+      if ((location.protocol === 'http:' || location.protocol === 'https:') && !location.hostname.endsWith('github.io')) {
+        return location.origin + '/api/feedback';
+      }
+      return '';
+    }
+    function loadLocalFeedback() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(FB_LOCAL_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+    function saveLocalFeedback(items) {
+      try { localStorage.setItem(FB_LOCAL_KEY, JSON.stringify(items.slice(0, 100))); } catch (e) { }
+    }
+    function formatFbDate(iso) {
+      try {
+        const dt = new Date(iso);
+        if (isNaN(dt.getTime())) return '';
+        const pad = n => String(n).padStart(2, '0');
+        return `${dt.getMonth() + 1}/${dt.getDate()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+      } catch (e) { return ''; }
+    }
+    function renderFbList(items) {
+      fbCachedItems = Array.isArray(items) ? items : [];
+      $('fbTotalCnt').textContent = String(fbCachedItems.length);
+      const listEl = $('fbList');
+      if (!fbCachedItems.length) {
+        listEl.innerHTML = '<div style="font-size:12px;color:#8d94ad;padding:10px 4px">まだ意見はありません。最初の意見を書き込んでみてください！</div>';
+        return;
+      }
+      listEl.innerHTML = fbCachedItems.map(it => {
+        const cls = it.cat === 'バグ報告' ? 'bug' : it.cat === 'バランス' ? 'bal' : it.cat === '感想' ? 'imp' : '';
+        const verTag = it.ver ? `v${escHtml(it.ver)}` : '';
+        const dtTxt = formatFbDate(it.createdAt);
+        return `<div class="fb-item">
+          <div class="fb-meta">
+            <span><span class="fb-cat ${cls}">${escHtml(it.cat || '要望')}</span><b>${escHtml(it.name || '名無し')}</b></span>
+            <span>${verTag}${verTag && dtTxt ? ' · ' : ''}${escHtml(dtTxt)}</span>
+          </div>
+          <div style="white-space:pre-wrap;color:#eceef6">${escHtml(it.text || '')}</div>
+        </div>`;
+      }).join('');
+    }
+    async function refreshFeedbackList() {
+      const url = getFeedbackApiUrl();
+      $('fbStatus').textContent = '';
+      if (url) {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok && Array.isArray(data.items)) {
+              fbUsingServer = true;
+              $('fbModeInfo').innerHTML = '🌐 <b>サーバー共有モード</b>：書き込んだ意見はサーバーに保存され、全員・開発者が確認できます。';
+              renderFbList(data.items);
+              return;
+            }
+          }
+        } catch (e) { }
+      }
+      fbUsingServer = false;
+      $('fbModeInfo').innerHTML = '📱 <b>ローカル保存モード</b>：現在サーバー未接続のため、この端末内に保存されます（サーバー経由で開くと全員と共有されます）。';
+      renderFbList(loadLocalFeedback());
+    }
+    function openFeedbackModal() {
+      for (const id of ['tb', 'trn', 'ml', 'cl']) $(id).classList.remove('open');
+      if (!$('fbNameInp').value && NET.myName && NET.myName !== '名無し') {
+        $('fbNameInp').value = NET.myName;
+      }
+      $('fbModal').classList.add('open');
+      refreshFeedbackList();
+    }
+    $('bFbBtn').addEventListener('pointerdown', e => { e.stopPropagation(); openFeedbackModal(); });
+    $('bfbMenu').addEventListener('pointerdown', openFeedbackModal);
+    $('tOpenFb').addEventListener('pointerdown', openFeedbackModal);
+    $('oOpenFbBtn').addEventListener('pointerdown', openFeedbackModal);
+    $('fbCloseBtn').addEventListener('pointerdown', () => $('fbModal').classList.remove('open'));
+    $('fbReloadBtn').addEventListener('pointerdown', refreshFeedbackList);
+
+    document.querySelectorAll('#fbCatRow .vbtn').forEach(b => {
+      b.addEventListener('pointerdown', () => {
+        fbCategory = b.dataset.fbcat;
+        document.querySelectorAll('#fbCatRow .vbtn').forEach(x => x.classList.toggle('sel', x.dataset.fbcat === fbCategory));
+      });
+    });
+    $('fbTextInp').addEventListener('input', () => {
+      $('fbCharCnt').textContent = `${$('fbTextInp').value.length} / 500文字`;
+    });
+    $('fbSendBtn').addEventListener('pointerdown', async () => {
+      const text = ($('fbTextInp').value || '').trim();
+      if (!text) {
+        $('fbStatus').style.color = '#ff6b6b';
+        $('fbStatus').textContent = '意見内容を入力してください。';
+        return;
+      }
+      const name = ($('fbNameInp').value || '').trim().slice(0, 16) || '名無し';
+      const payload = { name, cat: fbCategory, text: text.slice(0, 500), ver: GAME_VER };
+      const url = getFeedbackApiUrl();
+      $('fbStatus').style.color = '#ffd34d';
+      $('fbStatus').textContent = '送信中...';
+      if (url) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.ok && data && data.ok) {
+            $('fbTextInp').value = '';
+            $('fbCharCnt').textContent = '0 / 500文字';
+            $('fbStatus').style.color = '#38d9a9';
+            $('fbStatus').textContent = '✅ 送信しました！ご意見ありがとうございます！';
+            fbUsingServer = true;
+            renderFbList(data.items || []);
+            return;
+          } else {
+            $('fbStatus').style.color = '#ff6b6b';
+            $('fbStatus').textContent = (data && data.msg) || '送信に失敗しました。';
+            return;
+          }
+        } catch (e) { }
+      }
+      const localItems = loadLocalFeedback();
+      localItems.unshift({
+        id: Date.now().toString(36),
+        name: payload.name,
+        cat: payload.cat,
+        text: payload.text,
+        ver: GAME_VER,
+        createdAt: new Date().toISOString()
+      });
+      saveLocalFeedback(localItems);
+      $('fbTextInp').value = '';
+      $('fbCharCnt').textContent = '0 / 500文字';
+      $('fbStatus').style.color = '#38d9a9';
+      $('fbStatus').textContent = '✅ この端末に保存しました！';
+      renderFbList(localItems);
+    });
+    $('fbCopyBtn').addEventListener('pointerdown', async () => {
+      if (!fbCachedItems.length) {
+        $('fbStatus').style.color = '#ffd34d';
+        $('fbStatus').textContent = 'コピーする意見がありません。';
+        return;
+      }
+      const txt = fbCachedItems.map(it =>
+        `[${it.cat}] ${it.name} (v${it.ver || '?'} / ${formatFbDate(it.createdAt)})
+${it.text}`
+      ).join('---');
+      try {
+        await navigator.clipboard.writeText(txt);
+        $('fbStatus').style.color = '#38d9a9';
+        $('fbStatus').textContent = `📋 ${fbCachedItems.length}件の意見をクリップボードにコピーしました！`;
+      } catch (e) {
+        $('fbStatus').style.color = '#ff6b6b';
+        $('fbStatus').textContent = 'コピーできませんでした（ブラウザ権限をご確認ください）。';
+      }
+    });
 
     /* ======================= iOS：画面拡大の防止 ======================= */
     (function antiZoom() {

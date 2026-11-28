@@ -12,6 +12,29 @@ const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_FRAME_BYTES = 256 * 1024;
 const PING_INTERVAL_MS = 20000;
 const DEAD_AFTER_MS = 70000;
+const FEEDBACK_FILE = path.join(__dirname, 'feedback.json');
+const MAX_FEEDBACK_ITEMS = 200;
+const VALID_FB_CATS = new Set(['要望', 'バランス', 'バグ報告', '感想']);
+let feedbackItems = [];
+const feedbackCooldown = new Map();
+
+function loadFeedback() {
+  try {
+    if (fs.existsSync(FEEDBACK_FILE)) {
+      const raw = fs.readFileSync(FEEDBACK_FILE, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) feedbackItems = parsed.slice(0, MAX_FEEDBACK_ITEMS);
+    }
+  } catch (e) {
+    feedbackItems = [];
+  }
+}
+function saveFeedback() {
+  try {
+    fs.writeFileSync(FEEDBACK_FILE, JSON.stringify(feedbackItems, null, 2), 'utf8');
+  } catch (e) { }
+}
+loadFeedback();
 
 let quickWaiter = null;
 const rooms = new Map();
@@ -435,6 +458,76 @@ function handleMessage(client, rawText) {
 
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
+  if (urlPath === '/api/feedback') {
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Cache-Control': 'no-store'
+    };
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, corsHeaders);
+      res.end();
+      return;
+    }
+    if (req.method === 'GET') {
+      res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+      res.end(JSON.stringify({ ok: true, items: feedbackItems }));
+      return;
+    }
+    if (req.method === 'POST') {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+      const now = Date.now();
+      const lastPost = feedbackCooldown.get(ip) || 0;
+      if (now - lastPost < 5000) {
+        res.writeHead(429, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+        res.end(JSON.stringify({ ok: false, msg: '連続投稿は5秒空けてください' }));
+        return;
+      }
+      const chunks = [];
+      let totalLen = 0;
+      let tooBig = false;
+      req.on('data', chunk => {
+        totalLen += chunk.length;
+        if (totalLen > 4096) { tooBig = true; req.destroy(); return; }
+        chunks.push(chunk);
+      });
+      req.on('end', () => {
+        if (tooBig) return;
+        let data;
+        try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) {
+          res.writeHead(400, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+          res.end(JSON.stringify({ ok: false, msg: 'データ形式が不正です' }));
+          return;
+        }
+        const text = String((data && data.text) || '').trim().slice(0, 500);
+        if (!text) {
+          res.writeHead(400, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+          res.end(JSON.stringify({ ok: false, msg: '意見内容を入力してください' }));
+          return;
+        }
+        const name = String((data && data.name) || '名無し').trim().slice(0, 16) || '名無し';
+        const rawCat = String((data && data.cat) || '要望').trim();
+        const cat = VALID_FB_CATS.has(rawCat) ? rawCat : '要望';
+        const ver = String((data && data.ver) || '').trim().slice(0, 16);
+        const item = {
+          id: now.toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          name, cat, text, ver,
+          createdAt: new Date(now).toISOString()
+        };
+        feedbackCooldown.set(ip, now);
+        feedbackItems.unshift(item);
+        if (feedbackItems.length > MAX_FEEDBACK_ITEMS) feedbackItems.length = MAX_FEEDBACK_ITEMS;
+        saveFeedback();
+        res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+        res.end(JSON.stringify({ ok: true, item, items: feedbackItems }));
+      });
+      return;
+    }
+    res.writeHead(405, corsHeaders);
+    res.end();
+    return;
+  }
   if (urlPath === '/health') {
     const lobbyUsers = getLobbyUsers();
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
@@ -459,6 +552,38 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store'
+      });
+      res.end(data);
+    });
+    return;
+  }
+  // キャラクター画像などの静的ファイル配信（assets/ フォルダ内のみ許可）
+  if (urlPath.startsWith('/assets/')) {
+    const MIME = {
+      '.webp': 'image/webp',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.gif': 'image/gif',
+      '.svg': 'image/svg+xml'
+    };
+    let relPath;
+    try {
+      relPath = decodeURIComponent(urlPath.slice(1));
+    } catch (e) {
+      res.writeHead(400); res.end(); return;
+    }
+    const assetsDir = path.resolve(__dirname, 'assets');
+    const filePath = path.resolve(__dirname, relPath);
+    const ext = path.extname(filePath).toLowerCase();
+    if (!filePath.startsWith(assetsDir + path.sep) || !MIME[ext]) {
+      res.writeHead(403); res.end(); return;
+    }
+    fs.readFile(filePath, (err, data) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, {
+        'Content-Type': MIME[ext],
+        'Cache-Control': 'public, max-age=300'
       });
       res.end(data);
     });
