@@ -1,5 +1,6 @@
 // ws_server_2_3.js — 2D対戦格闘ゲーム用 HTTP + WebSocket ロビー・観戦・戦績対応サーバー
 // 外部ライブラリ不要（Node.js標準機能のみで動作）
+// 意見ボードの永続化：環境変数 GIST_ID / GIST_TOKEN が設定されている場合は GitHub Gist に保存、未設定時はローカル feedback.json に保存
 
 const http = require('http');
 const fs = require('fs');
@@ -13,12 +14,56 @@ const MAX_FRAME_BYTES = 256 * 1024;
 const PING_INTERVAL_MS = 20000;
 const DEAD_AFTER_MS = 70000;
 const FEEDBACK_FILE = path.join(__dirname, 'feedback.json');
+const GIST_FILENAME = 'feedback.json';
+const GIST_ID = (process.env.GIST_ID || '').trim();
+const GIST_TOKEN = (process.env.GIST_TOKEN || '').trim();
+const USE_GIST = !!(GIST_ID && GIST_TOKEN);
 const MAX_FEEDBACK_ITEMS = 200;
 const VALID_FB_CATS = new Set(['要望', 'バランス', 'バグ報告', '感想']);
 let feedbackItems = [];
+let gistLoaded = !USE_GIST;
+let gistWriteQueue = Promise.resolve();
 const feedbackCooldown = new Map();
 
-function loadFeedback() {
+function gistHeaders() {
+  return {
+    Authorization: `Bearer ${GIST_TOKEN}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'ws-fighting-game-server',
+    'Content-Type': 'application/json'
+  };
+}
+
+async function loadFeedback() {
+  if (USE_GIST) {
+    try {
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(GIST_ID)}`, {
+        headers: gistHeaders()
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const file = data && data.files && data.files[GIST_FILENAME];
+      let raw = '[]';
+      if (file) {
+        if (file.truncated && file.raw_url) {
+          const rawRes = await fetch(file.raw_url, { headers: gistHeaders() });
+          if (!rawRes.ok) throw new Error(`Raw HTTP ${rawRes.status}`);
+          raw = await rawRes.text();
+        } else {
+          raw = file.content || '[]';
+        }
+      }
+      const parsed = JSON.parse(raw);
+      feedbackItems = Array.isArray(parsed) ? parsed.slice(0, MAX_FEEDBACK_ITEMS) : [];
+      gistLoaded = true;
+      console.log(`[Feedback] GitHub Gistから ${feedbackItems.length} 件読み込みました`);
+      return;
+    } catch (e) {
+      console.error('[Feedback] GitHub Gist読み込みエラー:', e);
+      return;
+    }
+  }
   try {
     if (fs.existsSync(FEEDBACK_FILE)) {
       const raw = fs.readFileSync(FEEDBACK_FILE, 'utf8');
@@ -29,12 +74,48 @@ function loadFeedback() {
     feedbackItems = [];
   }
 }
-function saveFeedback() {
+
+async function saveFeedbackList(list) {
+  if (USE_GIST) {
+    const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(GIST_ID)}`, {
+      method: 'PATCH',
+      headers: gistHeaders(),
+      body: JSON.stringify({
+        files: {
+          [GIST_FILENAME]: {
+            content: JSON.stringify(list, null, 2)
+          }
+        }
+      })
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Gist保存失敗 (${res.status}): ${body}`);
+    }
+    return;
+  }
   try {
-    fs.writeFileSync(FEEDBACK_FILE, JSON.stringify(feedbackItems, null, 2), 'utf8');
+    fs.writeFileSync(FEEDBACK_FILE, JSON.stringify(list, null, 2), 'utf8');
   } catch (e) { }
 }
-loadFeedback();
+
+function appendFeedbackItem(item) {
+  const task = gistWriteQueue.then(async () => {
+    await feedbackReady;
+    if (USE_GIST && !gistLoaded) {
+      await loadFeedback();
+      if (!gistLoaded) throw new Error('Gistの初期読み込みに失敗しているため保存を中断しました');
+    }
+    const nextItems = [item, ...feedbackItems].slice(0, MAX_FEEDBACK_ITEMS);
+    await saveFeedbackList(nextItems);
+    feedbackItems = nextItems;
+    return feedbackItems;
+  });
+  gistWriteQueue = task.catch(() => { });
+  return task;
+}
+
+const feedbackReady = loadFeedback();
 
 let quickWaiter = null;
 const rooms = new Map();
@@ -471,8 +552,12 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (req.method === 'GET') {
-      res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
-      res.end(JSON.stringify({ ok: true, items: feedbackItems }));
+      (async () => {
+        await feedbackReady;
+        if (USE_GIST && !gistLoaded) await loadFeedback();
+        res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+        res.end(JSON.stringify({ ok: true, items: feedbackItems }));
+      })();
       return;
     }
     if (req.method === 'POST') {
@@ -492,7 +577,7 @@ const server = http.createServer((req, res) => {
         if (totalLen > 4096) { tooBig = true; req.destroy(); return; }
         chunks.push(chunk);
       });
-      req.on('end', () => {
+      req.on('end', async () => {
         if (tooBig) return;
         let data;
         try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) {
@@ -515,10 +600,15 @@ const server = http.createServer((req, res) => {
           name, cat, text, ver,
           createdAt: new Date(now).toISOString()
         };
+        try {
+          await appendFeedbackItem(item);
+        } catch (e) {
+          console.error('[Feedback] 保存エラー:', e);
+          res.writeHead(500, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+          res.end(JSON.stringify({ ok: false, msg: 'Gistへの保存に失敗しました' }));
+          return;
+        }
         feedbackCooldown.set(ip, now);
-        feedbackItems.unshift(item);
-        if (feedbackItems.length > MAX_FEEDBACK_ITEMS) feedbackItems.length = MAX_FEEDBACK_ITEMS;
-        saveFeedback();
         res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
         res.end(JSON.stringify({ ok: true, item, items: feedbackItems }));
       });
@@ -703,6 +793,7 @@ server.listen(PORT, '0.0.0.0', () => {
   const localHost = rawHost.endsWith('.local') ? rawHost : `${rawHost}.local`;
   console.log('======================================================');
   console.log(` 2D対戦格闘ゲーム ロビー・観戦サーバー起動完了 (ポート: ${PORT})`);
+  console.log(` 意見保存先: ${USE_GIST ? 'GitHub Gist' : 'ローカル feedback.json'}`);
   console.log('------------------------------------------------------');
   console.log(` 【PC側(1P) URL】   http://localhost:${PORT}/?auto=local`);
   console.log(` 【スマホ側(2P) URL】 http://${localHost}:${PORT}/?auto=local`);
