@@ -1283,7 +1283,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '4.3.1';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '4.3.3';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1505,10 +1505,14 @@
       revTop: 94, revBottom: 6,             // 無敵切り返し：高さ（上端/下端）
       aaPartInvParts: ['head', 'armF', 'armB'],   // 部位別の対空無敵(aaPartInv)で、空中の相手の攻撃が当たらなくなる部位
       legProjInvParts: ['legF', 'legB'],          // 下半身の弾無敵(legProjInv)で、飛び道具が当たらなくなる部位
-      antiAirBack: 0,                      // 対空P(antiAir:1)：背中側へ何px判定を出すか
-      antiAirTop: 118, antiAirBottom: 70,   // 対空P：判定の上端/下端（地面からの高さ px。頭上〜胸の高さ）
+      antiAirBack: 12,                     // 対空P(antiAir:1)：背中側へ何px判定を出すか
+      antiAirTop: 132, antiAirBottom: 56,   // 対空P：判定の上端/下端（地面からの高さ px。頭上〜腹の高さ）
       airKickMargin: 12,                    // ジャンプK：足の位置から上下に ±
-      airPunchHalf: 20                      // ジャンプP：手の高さから上下に ±
+      airPunchHalf: 20,                     // ジャンプP：手の高さから上下に ±
+      /* ---- 攻撃判定終了後のやられ判定残り（差し返し用・肉弾キャラ(id:1)は対象外） ---- */
+      whiffLingerFrames: 10,                // 攻撃判定終了後、最大何フレームまで伸びたやられ判定を残すか
+      whiffLingerRatio: .65,                // 技の後隙(硬直)の最大何割まで残すか（小技は短め・大技は長め）
+      whiffLingerReachRatio: .92            // 元の攻撃判定の先端の何割までやられ判定を残すか（1.0で先端と一致）
     };
 
     let IS_ROLLBACK = 0;
@@ -1639,29 +1643,29 @@
         id: 1, name: '肉弾キャラ', role: 'インファイター・一発逆転', spd: 6.75, col: '#ff6b6b',
         chKey: 'NP', chTo: 'NPM', superName: 'ファイナル・ブレイカー', gbName: 'ヘビーナックル',
         M: {
-          NP:  { n: 'スマッシュ',               s: 6,  a: 3,  t: 30, d: 1100, r: 1.55, h: 'h', g: -7,  v: 3,  c: 1 },
-          NPM: { n: 'ギガント・インパクト',     s: 1, a: 8,  t: 30, d: 3000, r: 2.35, h: 'h', g: 4,   v: 0,  chip: 300, c: 1 },   // ダウンしない(kd削除)
-          FP:  { n: '肘打ち(中段)',             s: 8, a: 3,  t: 36, d: 750,  r: 1.4,  h: 'm', g: -4,  v: 2,  c: 1 },
-          DP:  { n: 'ショートパンチ',           s: 4,  a: 2,  t: 10, d: 300,  r: 1.15, h: 'h', g: -2,   v: 6,  c: 1, rapid: 1 },
-          BP:  { n: 'ヘビーボディブロー',       s: 7,  a: 3,  t: 34, d: 900,  r: 1.3,  h: 'h', g: -4,  v: 3,  c: 1, noPush: 1 },
-          NK:  { n: 'ハイキック',               s: 6,  a: 3,  t: 38, d: 750,  r: 1.3,    h: 'h', g: 1,   v: 3, },
-          FK:  { n: '膝蹴り',                   s: 9,  a: 3,  t: 35, d: 950,  r: 1.5,  h: 'h', g: 1,   v: 3,  mv: 1.5},
-          DK:  { n: 'ローキック',               s: 5,  a: 3,  t: 18, d: 400,  r: 1,  h: 'l', g: -1,   v: 9, rapid: 1, rapidTo: ['BP']},   // rapidTo:['BP'] = ヒット/ガード後すぐ後ろPを押すとキャンセルして後ろPが出る
-          BK:  { n: 'バックスピンキック',       s: 9,  a: 3,  t: 38, d: 1050, r: 2,    h: 'h', g: 1,   v: 3,  mv: -1.5, },
-          JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 950,  r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
-          JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 600,  r: 1.55, backR: 1.4, h: 'm', g: -3, v: 3, air: 1 },
-          NS:  { n: 'ショルダータックル',       s: 22, a: 7,  t: 38, d: 1000, r: 0.1, h: 'h', g: 7,   v: 9,  mv: 19, mvAfterStart: 1, exC: 1 },
-          FS:  { n: 'サマーソルト',             s: 5,  a: 7,  t: 53, d: 1200, r: 1.25, h: 'h', g: -32, v: 0,  kd: 85, up: 1, aaInv: 8 },
-          DS:  { n: 'デストロイサプレックス',   s: 8,  a: 2,  t: 60, d: 2500, r: 1.8, th: 1, thType: 'suplex', cmd: 1, pushFar: 1, kd: 32 },
+          NP:  { n: 'スマッシュ',               s: 6,  a: 3,  t: 30, d: 1250, r: 1.55, h: 'h', g: -7,  v: 3,  c: 1 },
+          NPM: { n: 'ギガント・インパクト',     s: 1, a: 8,  t: 30, d: 3300, r: 2.35, h: 'h', g: 4,   v: 0,  chip: 300, c: 1 },   // ダウンしない(kd削除)
+          FP:  { n: '肘打ち(中段)',             s: 8, a: 3,  t: 36, d: 850,  r: 1.4,  h: 'm', g: -4,  v: 2,  c: 1 },
+          DP:  { n: 'ショートパンチ',           s: 4,  a: 2,  t: 10, d: 350,  r: 1.15, h: 'h', g: -2,   v: 6,  c: 1, rapid: 1 },
+          BP:  { n: 'ヘビーボディブロー',       s: 7,  a: 3,  t: 34, d: 1050, r: 1.3,  h: 'h', g: -4,  v: 3,  c: 1, noPush: 1 },
+          NK:  { n: 'ハイキック',               s: 6,  a: 3,  t: 38, d: 850,  r: 1.3,    h: 'h', g: 1,   v: 3, },
+          FK:  { n: '膝蹴り',                   s: 9,  a: 3,  t: 35, d: 1100, r: 1.5,  h: 'h', g: 1,   v: 3,  mv: 1.5},
+          DK:  { n: 'ローキック',               s: 5,  a: 3,  t: 18, d: 480,  r: 1,  h: 'l', g: -1,   v: 9, rapid: 1, rapidTo: ['BP']},   // rapidTo:['BP'] = ヒット/ガード後すぐ後ろPを押すとキャンセルして後ろPが出る
+          BK:  { n: 'バックスピンキック',       s: 9,  a: 3,  t: 38, d: 1200, r: 2,    h: 'h', g: 1,   v: 3,  mv: -1.5, },
+          JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 1050, r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
+          JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 700,  r: 1.55, backR: 1.4, h: 'm', g: -3, v: 3, air: 1 },
+          NS:  { n: 'ショルダータックル',       s: 22, a: 7,  t: 38, d: 1150, r: 0.1, h: 'h', g: 7,   v: 9,  mv: 19, mvAfterStart: 1, exC: 1 },
+          FS:  { n: 'サマーソルト',             s: 5,  a: 7,  t: 53, d: 1350, r: 1.25, h: 'h', g: -32, v: 0,  kd: 85, up: 1, aaInv: 8 },
+          DS:  { n: 'デストロイサプレックス',   s: 8,  a: 2,  t: 74, d: 2500, r: 1.8, th: 1, thType: 'suplex', cmd: 1, pushFar: 1, kd: 32 },
           BS:  { n: 'ダッシュステップ(高速ステップ)',   s: 5,  t: 13, mv: 10},
-          XN:  { n: 'EXショルダータックル',     s: 1, a: 18,  t: 20, d: 1300, r: 0.01,  h: 'h', g: 7,   v: 18, mv: 32, mvAfterStart: 1 },
-          XF:  { n: 'EXサマーソルト',           s: 3,  a: 7,  t: 51, d: 1430, r: 1.3,  h: 'h', g: -32, v: 0,  kd: 83, up: 1, inv: 12 },
-          XD:  { n: 'EXデストロイサプレックス', s: 5,  a: 2,  t: 64, d: 3300, r: 2.1,  th: 1, thType: 'suplex', cmd: 1, kd: 35 , pushFar: 1},
+          XN:  { n: 'EXショルダータックル',     s: 1, a: 18,  t: 20, d: 1500, r: 0.01,  h: 'h', g: 7,   v: 18, mv: 32, mvAfterStart: 1 },
+          XF:  { n: 'EXサマーソルト',           s: 3,  a: 7,  t: 51, d: 1600, r: 1.3,  h: 'h', g: -32, v: 0,  kd: 83, up: 1, inv: 12 },
+          XD:  { n: 'EXデストロイサプレックス', s: 5,  a: 2,  t: 76, d: 3300, r: 2.1,  th: 1, thType: 'suplex', cmd: 1, kd: 35 , pushFar: 1},
           XB:  { n: 'EXダッシュスルー',         s: 1,  a: 20, t: 20, mv: 9.4,  projInv: 22, dashDerive: { P: 'XBSP', K: 'XBSK' } },
-          XBSP:{ n: 'EXラッシュフック(中段)',   s: 5,  a: 3,  t: 24, d: 1040, r: 2.15, h: 'm', g: -4,  v: 9 },
-          XBSK:{ n: 'EXラッシュスライディング', s: 5,  a: 5,  t: 26, d: 1040, r: 1.8,  h: 'l', g: 5,  v: 0,  kd: 52, mv: 8, lowSlide: 1 },
+          XBSP:{ n: 'EXラッシュフック(中段)',   s: 5,  a: 3,  t: 24, d: 1200, r: 2.15, h: 'm', g: -4,  v: 9 },
+          XBSK:{ n: 'EXラッシュスライディング', s: 5,  a: 5,  t: 26, d: 1200, r: 1.8,  h: 'l', g: 5,  v: 0,  kd: 52, mv: 8, lowSlide: 1 },
           GB:  { n: 'ヘビーナックル(GB)',       s: 25, a: 3,  t: 52, d: 1000, r: 1.95, h: 'h', kd: 95,  gb: 60, mv: 2.2, armor: 2 },
-          SUP: { n: 'ファイナル・ブレイカー',   s: 5,  a: 10,  t: 65, d: 4000, r: 2.35, h: 'h', g: -45, v: 0,  kd: 75, inv: 16, mv: 12, superLock: 1 },
+          SUP: { n: 'ファイナル・ブレイカー',   s: 5,  a: 10,  t: 65, d: 4300, r: 2.35, h: 'h', g: -45, v: 0,  kd: 75, inv: 16, mv: 12, superLock: 1 },
           T:   { n: '投げ',                     s: 5,  a: 1,  t: 35, d: 1000, r: 1.05, th: 1, thType: 'slam', kd: 60 },
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
@@ -1673,7 +1677,7 @@
           NP:  { n: '大振りなぎ払い',             s: 16, a: 4,  t: 46, d: 1000, r: 1.8,  h: 'h', g: -9,  v: 2,  c: 1 },
           FP:  { n: 'ロングハンド(中段)',         s: 14, a: 3,  t: 38, d: 650,  r: 1.7,  h: 'm', g: -5,  v: 2,  c: 1 },
           DP:  { n: 'つっつきパンチ',             s: 5,  a: 2,  t: 15, d: 300,  r: 1.0,  h: 'h', g: -1,  v: 2,  c: 1, rapid: 1 },
-          BP:  { n: 'ハーフハート',             s: 12, a: 6,  t: 39, d: 700,  r: 0.5,  h: 'h', g: -4,  v: 3,  pushFar: 1, c: 1, antiAir: 1, aaPartInv: 19 },   // aaPartInv:19 = 出始め〜持続終了(19F)の間、頭と腕は空中の相手の攻撃が当たらない
+          BP:  { n: 'ハーフハート',             s: 8,  a: 6,  t: 35, d: 700,  r: 0.95, h: 'h', g: -4,  v: 3,  pushFar: 1, c: 1, antiAir: 1, aaPartInv: 15 },   // aaPartInv:15 = 出始め〜持続終了(15F)の間、頭と腕は空中の相手の攻撃が当たらない
    // antiAir:1 = 腕を振り上げて頭上にも当たる(最低限の対空)
           NK:  { n: 'フロントキック',             s: 9,  a: 3,  t: 33, d: 600,  r: 2.0,  h: 'h', g: 1,   v: 3,   },
           FK:  { n: '踏みつけ(中段)',             s: 13, a: 3,  t: 35, d: 700,  r: 1.5,  h: 'm', g: 1,   v: 3,  mv: 1.4,  },
@@ -1684,11 +1688,11 @@
           NS:  { n: 'ブーメランストック',         s: 7,  a: 0,  t: 34, stockAdd: 1 },
           NSM: { n: 'タメブーメラン(ゲージ削り)', s: 2,  a: 0,  t: 10, fb: 's_boom_chg', needStock: 1, exC: 1 },//これだけ特別
           FS:  { n: 'ブーメランスロー',           s: 7,  a: 0,  t: 14, fb: 's_boom', needStock: 1 },
-          DS:  { n: 'エナジーソウ(ゲージ強奪+弾1)', s: 8,  a: 2,  t: 44, d: 500, r: 1.5, th: 1, thType: 'drain', cmd: 1, steal: .75, hitStockAdd: 1, kd: 62, pushFar: 1 },
+          DS:  { n: 'エナジーソウ(ゲージ強奪+弾1)', s: 8,  a: 2,  t: 58, d: 500, r: 1.5, th: 1, thType: 'drain', cmd: 1, steal: .75, hitStockAdd: 1, kd: 62, pushFar: 1 },
           BS:  { n: 'シャドウスライド(弾抜け)',   s: 14,  a: 14, t: 48, d: 700,  r: 1.4,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
           XN:  { n: 'EXブーメランストック(全充填)', s: 5, a: 0, t: 16, stockMax: 1 },
           XF:  { n: 'EXブーメランスロー',         s: 6,  a: 0,  t: 12, fb: 's_boom_ex', needStock: 1 },
-          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX)', s: 5,  a: 2,  t: 44, d: 750, r: 1.1,  th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, pushFar: 1, kd: 65 },
+          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX)', s: 5,  a: 2,  t: 56, d: 750, r: 1.1,  th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, pushFar: 1, kd: 65 },
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
@@ -1716,11 +1720,11 @@
           AS:  { n: '空裂波',               s: 8,  a: 0,  t: 26, fb: 'a_air', air: 1 },
           FS:  { n: '昇焔拳',               s: 4,  a: 10, t: 54, d: 1350, r: 1.1,  h: 'h', g: -32, v: 0,  kd: 110, up: 1, aaInv: 11 },
           DS:  { n: '影歩(すり抜け)',       s: 1,  a: 0,  t: 34, mv: 5.5, strikeInv: 8, projInv: 8, crossupGuard: 1, ghost: 1 },
-          BS:  { n: '旋風脚',               s: 7,  a: 12, t: 31, d: 1150, r: 1.35, h: 'h', g: -10, v: 0,  kd: 85,  mv: 5.8, mvAfterStart: 1, exC: 1, spinKick: 1, floatY: -45, spinLaunch: 1, spinVy: -6.8, spinVx: 0.85, legProjInv: 21 },
+          BS:  { n: '旋風脚',               s: 11, a: 12, t: 50, d: 800, r: 0.3, h: 'h', g: -18, v: 0,  kd: 85,  mv: 18, mvAfterStart: 1, exC: 1, spinKick: 1, floatY: -45, spinLaunch: 1, spinVy: -6.8, spinVx: 0.85, legProjInv: 23 },
           XN:  { n: 'EX焔波',               s: 7,  a: 0,  t: 22, fb: 'a_ex' },
           XF:  { n: 'EX昇焔拳',             s: 3,  a: 10, t: 58, d: 1700, r: 1.15, h: 'h', g: -40, v: 0,  kd: 135, up: 1, inv: 14 },
           XD:  { n: 'EX影歩',               s: 1,  a: 0,  t: 20, mv: 10.5, inv: 18, crossupGuard: 1, ghost: 1 },
-          XB:  { n: 'EX旋風脚',             s: 5,  a: 14, t: 32, d: 1450, r: 1.5,  h: 'h', g: -6,  v: 0,  kd: 100, mv: 8.2, mvAfterStart: 1, spinKick: 1, floatY: -70, spinLaunch: 1, spinVy: -7.7, spinVx: 0.7, legProjInv: 23 },
+          XB:  { n: 'EX旋風脚',             s: 8,  a: 14, t: 42, d: 1300, r: 1.1,  h: 'h', g: -14, v: 0,  kd: 100, mv: 6.8, mvAfterStart: 1, spinKick: 1, floatY: -70, spinLaunch: 1, spinVy: -7.7, spinVx: 0.7, legProjInv: 22 },
           XAS: { n: 'EX空裂波',             s: 6,  a: 0,  t: 22, fb: 'a_air_ex', air: 1 },
           GB:  { n: '砕岩掌(GB)',           s: 26, a: 3,  t: 52, d: 1000, r: 1.6,  h: 'h', kd: 95,  gb: 60, mv: 1.6, armor: 2 },
           SUP: { n: '滅殺・天衝',           s: 5,  a: 14, t: 52, d: 3900, r: 1.25, th: 1, thType: 'shun', cmd: 1, inv: 16, mv: 14, mvAfterStart: 1, kd: 75 },
@@ -1745,7 +1749,7 @@
     const FBS = {
       z_norm:    { pwr: 1, d: 700,  h: 'h', g: 20, v: 26, spd: 10.2, rad: 10, col: '#ffb347', one: 1 },
       z_ex:      { pwr: 2, d: 1000,  h: 'h', g: 30, v: 32, kd: 70, spd: 30,   rad: 12, col: '#6fe3ff', twice: 1},
-      z_mega:    { pwr: 3, d: 1050, h: 'h', g: 50, v: 36, spd: 3.8,   rad: 22, col: '#ff7a45', one: 1, chip:150},
+      z_mega:    { pwr: 3, d: 1050, h: 'h', g: 50, v: 36, spd: 3.8,   rad: 22, col: '#ff7a45', one: 1, chip: 400 },
       z_air:     { pwr: 1, d: 700,  h: 'l', g: 15, v: 28, spd: 6,    vy: 5,   rad: 10, col: '#ffb347', one: 1 },
       z_air_ex:  { pwr: 2, d: 850,  h: 'm', g: 30, v: 50, spd: 7.5,  vy: 5.4, rad: 11, col: '#6fe3ff', twice: 1 },
       z_sup:     { pwr: 3, d: 3000, h: 'h', g: 30, v: 0,  kd: 48, spd: 28,   rad: 26, col: '#4aa3ff', beam: 1, chip: 100 },
@@ -1766,7 +1770,7 @@
       const mh = CHARS[cid].maxHp || 10000;
       return {
         x, y: 0, vy: 0, vx: 0, jx: 0, f: 1, hp: mh, rhp: mh, maxHp: mh, g: 0, s: 'i', t: 0, dnMax: 50, supCd: 0, m: null, fr: 0, cmb: 0,
-        cid, c: CHARS[cid].col, fb: 0, n: '', cr: 0, gd: 0, inL: 0, inR: 0, hit: 0, gw: 0, airUsed: 0,
+        cid, c: CHARS[cid].col, fb: 0, n: '', cr: 0, gd: 0, inL: 0, inR: 0, hit: 0, gw: 0, airUsed: 0, airFbUsed: 0,
         stock: cid === 2 ? 1 : 0, bkTap: 0, prevBk: 0, thWin: 0, thBy: null, thM: null, thDir: 1,
         thType: 'slam', thDur: 28, thTarget: null, thBaseX: 0,
         chaosQ: 0, chaosT: 0, chaosIdx: 0, pop: '', popT: 0, w: 0, cf: 0,
@@ -1857,7 +1861,7 @@
         s: p.s, t: p.t, dnMax: p.dnMax, supCd: p.supCd,
         mKey: p.m ? p.m.k : null, fr: p.fr, cmb: p.cmb,
         cid: p.cid, c: p.c, fb: p.fb, n: p.n, cr: p.cr, gd: p.gd,
-        inL: p.inL, inR: p.inR, hit: p.hit, gw: p.gw, airUsed: p.airUsed,
+        inL: p.inL, inR: p.inR, hit: p.hit, gw: p.gw, airUsed: p.airUsed, airFbUsed: p.airFbUsed || 0,
         stock: p.stock, bkTap: p.bkTap, prevBk: p.prevBk,
         thWin: p.thWin,
         thById: p.thBy === P ? 1 : p.thBy === E ? 2 : 0,
@@ -1884,11 +1888,12 @@
       p.m = st.mKey ? M[st.mKey] : null;
       p.fr = st.fr; p.cmb = st.cmb; p.cid = st.cid; p.c = st.c;
       p.fb = st.fb; p.n = st.n; p.cr = st.cr; p.gd = st.gd;
-      p.inL = st.inL; p.inR = st.inR; p.hit = st.hit; p.gw = st.gw; p.airUsed = st.airUsed;
+      p.inL = st.inL; p.inR = st.inR; p.hit = st.hit; p.gw = st.gw; p.airUsed = st.airUsed; p.airFbUsed = st.airFbUsed || 0;
       p.stock = st.stock; p.bkTap = st.bkTap; p.prevBk = st.prevBk;
       p.thWin = st.thWin;
       p.thBy = st.thById === 1 ? P : st.thById === 2 ? E : null;
-      p.thM = st.thMKey ? M[st.thMKey] : null;
+      const thMChar = (st.s === 'thAtk' || !p.thBy) ? CHARS[st.cid] : CHARS[p.thBy.cid];
+      p.thM = st.thMKey ? thMChar.M[st.thMKey] : null;
       p.thDir = st.thDir; p.thType = st.thType; p.thDur = st.thDur;
       p.thTarget = st.thTargetId === 1 ? P : st.thTargetId === 2 ? E : null;
       p.thBaseX = st.thBaseX;
@@ -2278,6 +2283,8 @@
       const topBarEl = document.getElementById('topBar');
       if (topBarEl) topBarEl.classList.toggle('match', !!(NET.active || LOCAL_VS.active));
 
+      const bhbBtn = document.getElementById('bhb');
+      if (bhbBtn) bhbBtn.style.display = (NET.spectate || NET.active || LOCAL_VS.active) ? 'none' : '';
       if (NET.spectate) {
         bMenu.textContent = '👁 観戦中';
         bMenu.classList.add('live');
@@ -2413,7 +2420,7 @@
     function round() {
       for (const q of [P, E]) {
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
-        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [] });
+        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [] });
       }
       P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; resetFM(); T = TUNE.roundFrames; HS = 0;
       const ro = document.getElementById('resOverlay'); if (ro) ro.classList.remove('open');
@@ -2426,7 +2433,7 @@
       for (const q of [P, E]) {
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
         Object.assign(q, {
-          hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, n: '',
+          hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
           stock: (cid === 2 ? (TRN.infStock ? 4 : 1) : 0),
           thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
           armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
@@ -2520,10 +2527,10 @@
     function executeThrowAnim(atk, def, m, dir) {
       const thType = m.thType || 'slam';
       const dur = thType === 'shun' ? TUNE.throwAnimShun : thType === 'suplex' ? TUNE.throwAnimSuplex : thType === 'drain' ? TUNE.throwAnimDrain : TUNE.throwAnimSlam;
-      atk.s = 'thAtk'; atk.fr = 0; atk.thDur = dur; atk.thType = thType; atk.thM = m; atk.thDir = dir; atk.thTarget = def;
+      atk.s = 'thAtk'; atk.fr = 0; atk.thDur = dur; atk.thType = thType; atk.thM = m; atk.thDir = dir; atk.thTarget = def; atk.thWin = 0; atk.thBy = null;
       atk.n = m.n; atk.y = 0; atk.vy = 0; atk.vx = 0;
-      def.s = 'thDef'; def.fr = 0; def.thDur = dur; def.thType = thType; def.thM = m; def.thDir = dir; def.thBy = atk; def.thWin = 0;
-      def.y = 0; def.vy = 0; def.vx = 0; def.airUsed = 0;
+      def.s = 'thDef'; def.fr = 0; def.thDur = dur; def.thType = thType; def.thM = m; def.thDir = dir; def.thBy = atk; def.thWin = 0; def.thTarget = null;
+      def.y = 0; def.vy = 0; def.vx = 0; def.airUsed = 0; def.airFbUsed = 0;
       def.x = atk.x + dir * 30;
       se('grab');
       onTutEvent('throw', { p: atk, o: def, m });
@@ -2540,8 +2547,9 @@
     function lerpVal(a, b, t) { return a + (b - a) * t }
     function lerpArr(a, b, t) { return [lerpVal(a[0], b[0], t), lerpVal(a[1], b[1], t)] }
 
-    function getPose(p) {
+    function getPose(p, frOverride) {
       const m = p.m, s = p.s, w = dsin(FR * .35) * p.w;
+      const pfr = frOverride !== undefined ? frOverride : p.fr;
       let hh = 38, ln = 0, eo = 0, aF = [40, 120], aB = [20, 110], lF = [22, 8], lB = [-22, -8], extF = 0, extK = 0, extB = 0;
       let isWindup = false, wup = 0, tilt = 0, pivY = 42;
 
@@ -2658,7 +2666,7 @@
       }
 
       if (s === 'atk' && !(m && m.th && p.hit)) {
-        const k = p.fr, t0 = m.s, t1 = m.s + (m.a || 0);   // ※持続aが無い技(ダッシュステップ等)でもNaNにならないように
+        const k = pfr, t0 = m.s, t1 = m.s + (m.a || 0);   // ※持続aが無い技(ダッシュステップ等)でもNaNにならないように
         isWindup = k < t0;
         wup = isWindup ? dsin((k / Math.max(1, t0)) * Math.PI * .5) : 0;
         const e = isWindup ? 0 : k < t1 ? 1 : Math.max(0, 1 - (k - t1) / Math.max(1, m.t - t1));
@@ -2684,7 +2692,7 @@
           }
         } else if (m.spinKick) {
           hh = 38 - 8 * q;
-          const spAng = dsin(p.fr * 1.15) * (isWindup ? 0.25 * wup : q);
+          const spAng = dsin(pfr * 1.15) * (isWindup ? 0.25 * wup : q);
           ln = spAng * 5;
           lF = [76 * spAng + 22 * (1 - q), 70 * spAng + 8 * (1 - q)];
           lB = [-76 * spAng - 22 * (1 - q), -70 * spAng - 8 * (1 - q)];
@@ -2978,9 +2986,9 @@
         // （通常弾下端G-35・ブーメラン下端G-34はくぐり抜け、タメ弾下端G-30・タメブーメラン下端G-29は当たる）
        if (p.m.lowSlide) {
           const xFront = p.x + p.f * HB.slideFront, xBack = p.x - p.f * HB.slideBack;
-          return [
+          return appendWhiffLingerBoxes(p, [
             { x1: Math.min(xFront, xBack), y1: y - HB.slideTop, x2: Math.max(xFront, xBack), y2: y - 2, part: 'body' }
-          ];
+          ]);
         }
       }
       // 通常時：ポーズ(getPose)の関節位置を基準に、頭・胴・腕・脚の箱を作る
@@ -2998,24 +3006,39 @@
           segBox(po.hip, po.footB, HB.legB, 'legB')
         );
       }
-      return boxes;
-      // ジャンプ攻撃中（p.m.air）は下半身（脚）を無敵にする（単なるジャンプ中 p.s === 'air' はそのまま）
-      if (!(p.s === 'atk' && p.m && p.m.air)) {
-        boxes.push(
-          segBox(po.hip, po.footF, HB.legF, 'legF'),
-          segBox(po.hip, po.footB, HB.legB, 'legB')
-        );
+      return appendWhiffLingerBoxes(p, boxes);
+    }
+
+    // 攻撃判定が終了した後、一定フレームだけ伸びたやられ判定を残す（差し返し用・肉弾キャラ(id:1)は除外）
+    function appendWhiffLingerBoxes(p, boxes) {
+      if (p.cid === 1 || p.s !== 'atk' || !p.m) return boxes;
+      const m = p.m;
+      if (m.th || m.rev || m.air || m.up || m.d === undefined) return boxes;
+      const hasHit2 = !!(m.hit2 && m.hit2.a > 0);
+      const actEnd = hasHit2 ? (m.hit2.s + m.hit2.a) : (m.s + (m.a || 0));
+      if (actEnd <= m.s || p.fr < actEnd) return boxes;
+      const recFrames = Math.max(0, m.t - actEnd);
+      const lingerDur = Math.min(HB.whiffLingerFrames, Math.max(0, Math.round(recFrames * HB.whiffLingerRatio)));
+      if (lingerDur <= 0 || p.fr >= actEnd + lingerDur) return boxes;
+
+      const lastM = hasHit2 ? Object.assign({}, m, m.hit2) : m;
+      const actPo = getPose(p, actEnd - 1);
+      const hBoxes = getHitboxes(p, lastM, actPo);
+      for (const hb of hBoxes) {
+        const xFrontOrig = p.f > 0 ? hb.x2 : hb.x1;
+        const reachDx = (xFrontOrig - p.x) * p.f;
+        if (reachDx <= CW * 0.5) continue;
+        const xTip = p.x + p.f * Math.max(CW * 0.5, reachDx * HB.whiffLingerReachRatio);
+        const xRoot = p.f > 0 ? Math.min(hb.x1, p.x) : Math.max(hb.x2, p.x);
+        boxes.push({
+          x1: Math.min(xRoot, xTip),
+          y1: hb.y1,
+          x2: Math.max(xRoot, xTip),
+          y2: hb.y2,
+          part: 'linger'
+        });
       }
       return boxes;
-      // 通常時：ポーズ(getPose)の関節位置を基準に、頭・胴・腕・脚の箱を作る
-      return [
-        ptBox(po.head, HB.headW, HB.headH, 'head'),
-        segBox(po.shoulder, po.hip, HB.torso, 'torso'),
-        segBox(po.shoulder, po.handF, HB.armF, 'armF'),
-        segBox(po.shoulder, po.handB, HB.armB, 'armB'),
-        segBox(po.hip, po.footF, HB.legF, 'legF'),
-        segBox(po.hip, po.footB, HB.legB, 'legB')
-      ];
     }
 
     function getPushbox(p) {
@@ -3027,8 +3050,8 @@
 
     // 攻撃判定：「技が当たる箱」のリスト。
     //   横の長さ = リーチ r（技データ）で決まる / 縦の位置 = 手足のポーズ(getPose) / 縦の太さ = HB の数値
-    function getHitboxes(p, m) {
-      const po = getPose(p), y = G + p.y;
+    function getHitboxes(p, m, poOverride) {
+      const po = poOverride || getPose(p), y = G + p.y;
       const xFront = p.x + p.f * (CW + m.r * CW + HB.reachBase);        // 技の先端（前側）
       const xBack = p.x - p.f * (CW / 2 + (m.backR || 0) * CW);        // 後ろ側（backR があれば伸びる）
       if (m.th) {   // 投げ判定
@@ -3249,21 +3272,25 @@
         if (p.g >= 1) p.g -= 1;
         p.wakeupBuf = null;
         p.justWoke = 0;
-        p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; go(p, M.REV); pop(p, '切り返し！'); se('tech'); onTutEvent('rev', { p });
+        p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; go(p, M.REV); pop(p, '切り返し！'); se('tech'); onTutEvent('rev', { p });
         // ★【調整】切り返しの暗転：画面を暗くしてゲームを一瞬止める（文字は出さない。cutTxt を空にすると暗転のみになる）
         if (TUNE.revCutFrames > 0) { cutT = TUNE.revCutFrames; cutTxt = ''; cutCol = '#fff' }
         return;
       }
-      if (p.s === 'air' && !p.airUsed) {
-        if (i.pr.X && p.g >= 1 && M.XAS) {
-          const isCmd = !!(C0.hasCmd && isCmdQCF(p));
-          p.airUsed = 1; p.g -= 1; go(p, M.XAS, isCmd ? 1 : 0); return;
+      if (p.s === 'air') {
+        if (!p.airFbUsed) {
+          if (i.pr.X && p.g >= 1 && M.XAS) {
+            const isCmd = !!(C0.hasCmd && isCmdQCF(p));
+            p.airFbUsed = 1; p.g -= 1; go(p, M.XAS, isCmd ? 1 : 0); return;
+          }
+          if (i.pr.S && M.AS && !hasActiveZonerFb(p)) { p.airFbUsed = 1; go(p, M.AS, 0); return }
+          if (C0.hasCmd && i.pr.P && M.AS && isCmdQCF(p) && !hasActiveZonerFb(p)) { p.airFbUsed = 1; go(p, M.AS, 1); return }
         }
-        if (i.pr.S && M.AS && !hasActiveZonerFb(p)) { p.airUsed = 1; go(p, M.AS, 0); return }
-        if (C0.hasCmd && i.pr.P && M.AS && isCmdQCF(p) && !hasActiveZonerFb(p)) { p.airUsed = 1; go(p, M.AS, 1); return }
-        if (i.d && i.pr.K && M.JDK) { p.airUsed = 1; go(p, M.JDK); return }
-        if (i.pr.P && M.JP) { p.airUsed = 1; go(p, M.JP); return }
-        if (i.pr.K && M.JK) { p.airUsed = 1; go(p, M.JK); return }
+        if (!p.airUsed) {
+          if (i.d && i.pr.K && M.JDK) { p.airUsed = 1; go(p, M.JDK); return }
+          if (i.pr.P && M.JP) { p.airUsed = 1; go(p, M.JP); return }
+          if (i.pr.K && M.JK) { p.airUsed = 1; go(p, M.JK); return }
+        }
         return;
       }
       // 滅殺・天衝コマンド（P・P・→・K）は空振りパンチからも発動可能にする
@@ -3360,7 +3387,7 @@
           go(p, M[key]); return;
         }
       }
-      if (i.u) { p.s = 'js'; p.t = TUNE.jumpPreFrames; p.jx = fw ? 1 : bk ? -1 : 0; p.airUsed = 0; return }
+      if (i.u) { p.s = 'js'; p.t = TUNE.jumpPreFrames; p.jx = fw ? 1 : bk ? -1 : 0; p.airUsed = 0; p.airFbUsed = 0; return }
       if (!i.d && (fw || bk)) {
         p.w = fw ? 1 : -1;
         const spd = fw ? C0.spd : C0.spd * TUNE.walkBackRatio;
@@ -3482,7 +3509,7 @@
           resolveInput(p, i);
           if (p.s !== 'air') break;
           p.x += p.vx; p.vy += TUNE.jumpGravity; p.y += p.vy;
-          if (p.y >= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.s = 'i'; syncGuardState(p, o, i) }
+          if (p.y >= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i) }
           break;
         case 'bstep':
           p.fr++;
@@ -3583,7 +3610,7 @@
             } else {
               p.x += p.vx; p.vy += TUNE.jumpGravity; p.y += p.vy;
             }
-            if (p.y >= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.s = 'i'; syncGuardState(p, o, i); break }
+            if (p.y >= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i); break }
           }
           if (m.mv) {
             if (m.mvAfterStart) {
@@ -3691,7 +3718,7 @@
 
     // 【フェーズ2】打撃・投げ判定（両者の行動・無敵・ガード姿勢が確定した後に評価）
     function stepCombat(p, o) {
-      if (p.s !== 'atk' || !p.m) return;
+      if (p.thWin > 0 || p.s !== 'atk' || !p.m) return;
       const m = p.m;
       if (m.d !== undefined && p.fr >= m.s && p.fr < m.s + m.a && !(p.hit & 1)) {
         tryHit(p, o, m, 0);
@@ -3710,8 +3737,8 @@
         case 'atk': {
           const m = p.m;
           if (m && p.fr >= m.t) {
-            if (m.air && p.y < 0) { p.s = 'air' }
-            else { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.s = 'i'; syncGuardState(p, o, i) }
+            if ((m.air || m.hop) && p.y < 0) { p.s = 'air'; p.vx = 0; }
+            else { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i) }
           }
           break;
         }
@@ -3763,6 +3790,11 @@
         if (o.y < 0 || o.s === 'js' || o.s === 'air' || o.s === 'dn' || o.s === 'hs' || (!isShun && o.s === 'bs')) return;   // ヒット硬直(hs)中は投げ不可（滅殺・天衝はガード中も掴める）
         const hitThrow = hBoxes.some(hb => dBoxes.some(db => rectsOverlap(hb, db)));
         if (!hitThrow) return;
+        // 通常投げと相手のコマ投げが同フレームでかち合った場合はコマ投げを優先（1P/2Pの処理順による有利不利を防止）
+        if (!m.cmd && o.s === 'atk' && o.m && o.m.th && o.m.cmd && o.fr >= o.m.s && o.fr < o.m.s + o.m.a) {
+          const oBoxes = getHitboxes(o, o.m), pBoxes = getHurtboxes(p);
+          if (oBoxes.some(hb => pBoxes.some(db => rectsOverlap(hb, db)))) return;
+        }
         p.hit = 1;
         o.pun = isPunishable(o);   // 投げが入った瞬間に、相手が後隙ならパニッシュ確定
         o.cd = 0;
@@ -3771,6 +3803,7 @@
           if (o.pun && !m.cmd) pop(o, 'パニッシュ投げ！(抜け不可)');
           executeThrowAnim(p, o, m, p.f);
         } else {
+          o.s = 'i'; o.m = null; o.fr = 0; o.hit = 0; o.t = 0; o.cr = 0; o.vx = 0; o.vy = 0; o.y = 0;
           o.thWin = TUNE.throwWindow;
           o.thBy = p; o.thM = m; o.thDir = p.f;
           o.x = p.x + p.f * TUNE.throwPull;
@@ -3792,7 +3825,7 @@
         p.hit = 1;
         o.s = 'bs'; o.t = 18;
         // 空中で食らっても宙に浮いたままにせず、地面に戻す（きりもみ中・ジャンプ中なども同様）
-        o.y = 0; o.vy = 0; o.vx = 0; o.cr = 0; o.airUsed = 0; o.spinHits = 0; o.spinStun = 0;
+        o.y = 0; o.vy = 0; o.vx = 0; o.cr = 0; o.airUsed = 0; o.airFbUsed = 0; o.spinHits = 0; o.spinStun = 0;
         pushApart(p, o, SEP.revSelf, SEP.revFoe);
         se('tech');
         return;
@@ -3908,6 +3941,7 @@
       o.g = Math.min(4, o.g + dm / TUNE.gaugePerDamage);
       onTutEvent('hit', { p, o, m, dm, wasAir, pun: o.pun, cmb: o.cmb, fbSpec });
       o.airUsed = 0;
+      o.airFbUsed = 0;
       const heavyHit = dm >= TUNE.heavyDmg || m.kd;
       se(heavyHit ? 'heavy' : 'hit'); HS = Math.max(HS, heavyHit ? TUNE.hitstopHeavy : TUNE.hitstopLight); if (heavyHit) SHK = TUNE.shakeHeavy;
 
@@ -5476,7 +5510,7 @@
       for (const q of [P, E]) {
         const mh = CHARS[q.cid].maxHp || 10000;
         Object.assign(q, {
-          hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, n: '',
+          hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
           stock: q.cid === 2 ? 2 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0,
           popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
           armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
@@ -5754,7 +5788,7 @@
       if (s === 'gb') { X.strokeStyle = '#ff5d5d'; X.lineWidth = 3; X.beginPath(); X.moveTo(14, sy - 18); X.lineTo(24, sy + 6); X.lineTo(12, sy + 26); X.stroke() }
       X.restore();
 
-      if (HB_VIS && s !== 'dn') {
+      if (showHb() && s !== 'dn') {
         X.save();
         X.fillStyle = '#fff';
         X.beginPath(); X.arc(po.handF.x, po.handF.y, 2.8, 0, 7); X.fill();
@@ -5822,8 +5856,9 @@
       }
     }
 
+    const showHb = () => HB_VIS && !NET.active && !NET.spectate && !LOCAL_VS.active;
     function drawBoxes(p) {
-      if (!HB_VIS) return;
+      if (!showHb()) return;
       const fullInv = isInv(p, 0) && isInv(p, 1);
       const projInvOnly = !fullInv && isInv(p, 1);
       const aaInvOnly = !fullInv && p.s === 'atk' && p.m.aaInv && p.fr <= p.m.aaInv;
@@ -5871,6 +5906,10 @@
           } else if (b.part === 'torso' || b.part === 'body') {
             X.fillStyle = 'rgba(60,145,255,.22)';
             X.strokeStyle = '#4aa3ff';
+          } else if (b.part === 'linger') {
+            X.fillStyle = 'rgba(255,212,59,.22)';
+            X.strokeStyle = '#ffd43b';
+            X.setLineDash([4, 2]);
           } else {
             X.fillStyle = 'rgba(77,224,160,.18)';
             X.strokeStyle = '#4de0a0';
@@ -6117,7 +6156,7 @@
           X.fillRect(bx, G - 68, bw, 36);
           X.fillStyle = '#fff';
           X.fillRect(bx, G - 56, bw, 12);
-          if (HB_VIS) {
+          if (showHb()) {
             X.strokeStyle = '#ff415a'; X.lineWidth = 2;
             X.strokeRect(bx, G - 68, bw, 36);
           }
@@ -6134,7 +6173,7 @@
             X.fillRect(-d.rad, -4, d.rad * 2, 8); X.fillRect(-4, -d.rad, 8, d.rad * 2);
           }
           X.restore();
-          if (HB_VIS) {
+          if (showHb()) {
             X.strokeStyle = '#ff415a'; X.lineWidth = 1.5;
             X.beginPath(); X.arc(b.x, G + b.y, d.rad, 0, 7); X.stroke();
           }
@@ -6151,7 +6190,7 @@
           } else {
             X.beginPath(); X.arc(b.x, G + b.y, d.rad, 0, 7); X.fill();
           }
-          if (HB_VIS) {
+          if (showHb()) {
             X.strokeStyle = '#ff415a'; X.lineWidth = 1.5;
             X.beginPath(); X.arc(b.x, G + b.y, d.rad, 0, 7); X.stroke();
           }
@@ -7821,7 +7860,24 @@
     /* ======================= 変更内容（設定⚙ → 📝 変更内容） ======================= */
     const CHANGELOG = [
       {
-        v: GAME_VER, date: '2026/11/29', items: [
+        v: GAME_VER, date: '2026/11/30', items: [
+          '<b>攻撃判定終了後のやられ判定残り（差し返し用）を実装</b>：弾キャラ・特殊キャラ・修羅キャラの地上打撃技について、攻撃判定が終了した直後の硬直中（最大10F／硬直の最大65%）に伸びたやられ判定が少し残るようにし、牽制の空振りへ差し返ししやすくしました。トレーニングモードの判定表示では黄色の点線枠で確認できます。これは試験的導入なので廃止する可能性があります'
+          
+        ]
+      },
+      {
+        v: '4.3.2', date: '2026/11/30', items: [
+          '<b>コマンド投げかち合い時の反転不具合を修正</b>：相手の通常投げと自分のコマンド投げがかち合った際、相手が自分のコマンド投げを決めた扱いになってゲージ等を奪われる不具合を修正しました',
+          '<b>オンライン対戦・ローカル対戦中の当たり判定表示を無効化</b>：実戦モードでは攻撃・やられ・飛び道具の判定枠を表示しないようにしました（トレーニングモードでは従来どおり表示切り替え可能）',
+          '<b>空中飛び道具後の空中攻撃に対応</b>：弾キャラの「エア・シューター／EXエア・シューター」および修羅キャラの「空裂波／EX空裂波」を発射した後、着地前に空中P・空中K・天墜脚を出せるようにしました',
+          '<b>特殊キャラ（バランス調整）</b>：<b>ハーフハート（4P）</b>の発生を <b>12F → 8F</b> に高速化し、攻撃判定を上下・前後へ拡大しました。あわせて<b>エナジーソウ／EXエナジーソウ（↓+SP / ↓+EX）</b>の外した時の後隙を増加しました（全体 44F → 58F / 56F）',
+          '<b>肉弾キャラ（バランス調整）</b>：全打撃技のダメージを上方修正し、<b>デストロイサプレックス／EXデストロイサプレックス（↓+SP / ↓+EX）</b>の外した時の後隙を増加しました（全体 60F→74F / 64F→76F）',
+          '<b>弾キャラ（バランス調整）</b>：最大タメ弾<b>メガ・キャノン</b>ガード時の削りダメージを <b>150 → 400</b> に増加しました',
+          '<b>修羅キャラ（バランス調整）</b>：<b>旋風脚／EX旋風脚（4SP / 4EX）</b>を下方修正しました（発生 7F→11F / 5F→8F、リーチ・前進距離減少、硬直増加・ガード時 -10F→-18F / -6F→-14F）'
+        ]
+      },
+      {
+        v: '4.3.1', date: '2026/11/29', items: [
           '<b>パニッシュ通常投げを投げ抜け不可に修正</b>：相手の技の後隙に通常投げを決めた（パニッシュ成立）場合、投げ抜け猶予なしで即座に投げが確定するようにしました',
           '<b>ダウン時の無敵切り返し（←+S）の発動タイミングを修正</b>：ダウンする攻撃を食らって吹き飛んでいる途中（ダウン前）に切り返しが暴発しないよう修正し、<b>ダウン終了後（起き上がり時）</b>に発動するようにしました（起き上がりモーション中の先行入力に対応）',
           '<b>体力ゲージの数値表示を削除</b>：発光オレンジの低体力表示・暗い赤斜線のダメージ残像・白い境界線はそのままに、体力バー上の数値表示を取り除いてすっきりさせました',
