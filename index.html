@@ -1380,7 +1380,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '4.4.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '4.4.2';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1458,9 +1458,11 @@
       blockPushDef: 15,            // ガードされた時、防御側が押される距離
       blockPushAtk: 13,            // ガードされた時、攻撃側が下がる距離（技に noPush:1 があると下がらない）
 
-      /* --- ヒットストップ(当たった瞬間の一瞬の停止)と画面揺れ --- */
+      /* --- ヒットストップ / ガードストップ(当たった・ガードした瞬間の一瞬の停止)と画面揺れ --- */
       hitstopLight: 6,            // 軽い攻撃のヒットストップ(フレーム)
       hitstopHeavy: 10,            // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技）
+      blockstopLight: 6,          // 軽い攻撃をガードした時のガードストップ(フレーム)
+      blockstopHeavy: 10,         // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技 or ビーム）をガードした時のガードストップ
       heavyDmg: 1000,             // 「重い攻撃」とみなすダメージ
       shakeHeavy: 4,              // 重い攻撃の画面揺れの強さ
       gbHitstop: 12,              // ガードブレイク成立時のヒットストップ
@@ -1725,11 +1727,11 @@
           NSM: { n: 'メガ・キャノン',       s: 1,  a: 0,  t: 12,  fb: 'z_mega',  },
           FS:  { n: 'ライジングアッパー',   s: 5,  a: 10, t: 55, d: 1000, r: 1.25, h: 'h', g: -30, v: 0,  kd: 110, up: 1, aaInv: 12 },
           DS:  { n: 'エア・シューター',     s: 15, a: 0,  t: 30, fb: 'z_air', hop: 1,  },
-          BS:  { n: 'エナジーナックル',     s: 13, a: 3,  t: 29, d: 1000, r: 1.2, h: 'm', g: 5,   v: 10, lowWindup: 1,  },
+          BS:  { n: 'エナジーナックル',     s: 13, a: 3,  t: 29, d: 1000, r: 1.2, h: 'm', g: 5,   v: 10, chip: 800, lowWindup: 1,  },
           XN:  { n: 'EX地上弾',             s: 5,  a: 0,  t: 16, fb: 'z_ex' },
           XF:  { n: 'EXライジングアッパー', s: 3,  a: 10, t: 60, d: 1300, r: 1.25, h: 'h', g: -44, v: 0,  kd: 140, up: 1, inv: 14 },
           XD:  { n: 'EXエア・シューター',   s: 9,  a: 0,  t: 25, fb: 'z_air_ex', hop: 1 },
-          XB:  { n: 'EXエナジーナックル',   s: 9,  a: 3,  t: 22, d: 1300, r: 1.85, h: 'm', g: 11,  v: 22, lowWindup: 1 },
+          XB:  { n: 'EXエナジーナックル',   s: 9,  a: 3,  t: 22, d: 1300, r: 1.85, h: 'm', g: 11,  v: 22, chip: 1040, lowWindup: 1 },
           GB:  { n: 'ショックブロー(GB)',   s: 28, a: 3,  t: 54, d: 1000, r: 1.5,  h: 'h', kd: 95,  gb: 60, armor: 2 },
           SUP: { n: 'ギガ・ブラスター',     s: 7, a: 0,  t: 50, fb: 'z_sup', inv: 14 },
           T:   { n: '投げ',                 s: 5,  a: 1,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 50 },
@@ -1785,11 +1787,11 @@
           NS:  { n: 'ブーメランストック',         s: 7,  a: 0,  t: 34, stockAdd: 1 },
           NSM: { n: 'タメブーメラン(ゲージ削り)', s: 2,  a: 0,  t: 10, fb: 's_boom_chg', needStock: 1, exC: 1 },//これだけ特別
           FS:  { n: 'ブーメランスロー',           s: 7,  a: 0,  t: 14, fb: 's_boom', needStock: 1 },
-          DS:  { n: 'エナジーソウ(ゲージ強奪+弾1)', s: 8,  a: 2,  t: 58, d: 500, r: 1.5, th: 1, thType: 'drain', cmd: 1, steal: .75, hitStockAdd: 1, kd: 62, pushFar: 1 },
+          DS:  { n: 'エナジーソウ(強奪+弾1/Lv+1)', s: 8,  a: 2,  t: 58, d: 500, r: 1.5, th: 1, thType: 'drain', cmd: 1, steal: .75, hitStockAdd: 1, hitLvAdd: 1, kd: 62, pushFar: 1 },
           BS:  { n: 'シャドウスライド(弾抜け)',   s: 14,  a: 14, t: 48, d: 700,  r: 1.4,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
           XN:  { n: 'EXブーメランストック(全充填)', s: 5, a: 0, t: 16, stockMax: 1 },
           XF:  { n: 'EXブーメランスロー',         s: 6,  a: 0,  t: 12, fb: 's_boom_ex', needStock: 1 },
-          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX)', s: 5,  a: 2,  t: 56, d: 750, r: 1.1,  th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, pushFar: 1, kd: 65 },
+          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX/Lv+2)', s: 5,  a: 2,  t: 56, d: 750, r: 1.1,  th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 2, pushFar: 1, kd: 65 },
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
@@ -1844,17 +1846,17 @@
          gDrain: ガードされた時に相手のゲージを減らす量   chip: ガードされても削れるダメージ
     */
     const FBS = {
-      z_norm:    { pwr: 1, d: 700,  h: 'h', g: 20, v: 32, spd: 10.2, rad: 10, col: '#ffb347', one: 1 },
-      z_ex:      { pwr: 2, d: 1000,  h: 'h', g: 30, v: 32, kd: 70, spd: 30,   rad: 12, col: '#6fe3ff', twice: 1},
-      z_mega:    { pwr: 3, d: 1050, h: 'h', g: 50, v: 36, spd: 3.8,   rad: 22, col: '#ff7a45', one: 1, chip: 400 },
-      z_air:     { pwr: 1, d: 700,  h: 'l', g: 15, v: 28, spd: 6,    vy: 5,   rad: 10, col: '#ffb347', one: 1 },
-      z_air_ex:  { pwr: 2, d: 850,  h: 'm', g: 30, v: 50, spd: 7.5,  vy: 5.4, rad: 11, col: '#6fe3ff', twice: 1 },
-      z_sup:     { pwr: 3, d: 3000, h: 'h', g: 30, v: 0,  kd: 48, spd: 28,   rad: 26, col: '#4aa3ff', beam: 1, chip: 500 },
-      s_boom:    { pwr: 1, d: 550,  h: 'h', g: 16, v: 22, spd: 3,    retSpd: 4.2, maxLife: 74, rad: 11, col: '#c07aff', boom: 1, gDrain: .1, chip: 0 },
-      s_boom_ex: { pwr: 2, d: 750,  h: 'h', g: 18, v: 24, spd: 5.8,  retSpd: 5.0, maxLife: 74, rad: 14, col: '#ff77e9', boom: 1, gDrain: .2, chip: 0 },
-      s_boom_chg:{ pwr: 2, d: 800,  h: 'h', g: 24, v: 28, spd: 5.2,  retSpd: 4.5, maxLife: 74, rad: 16, col: '#ffe250', boom: 1, gDrain: .35, chip: 0 },
-      s_chaos_m: { pwr: 1, d: 800,  h: 'm', g: 14, v: 18, spd: 6.4,  rad: 12, col: '#ff6b9d', chip: 0 },
-      s_chaos_l: { pwr: 1, d: 800,  h: 'l', g: 14, v: 18, spd: 6.4,  rad: 12, col: '#5ce1e6', chip: 0 },
+      z_norm:    { pwr: 1, d: 700,  h: 'h', g: 20, v: 32, spd: 10.2, rad: 10, col: '#ffb347', one: 1, chip: 350 },
+      z_ex:      { pwr: 2, d: 1000, h: 'h', g: 30, v: 32, kd: 70, spd: 30,   rad: 12, col: '#6fe3ff', twice: 1, chip: 250 },
+      z_mega:    { pwr: 3, d: 1050, h: 'h', g: 50, v: 36, spd: 3.8,   rad: 22, col: '#ff7a45', one: 1, chip: 525 },
+      z_air:     { pwr: 1, d: 700,  h: 'l', g: 15, v: 28, spd: 6,    vy: 5,   rad: 10, col: '#ffb347', one: 1, chip: 350 },
+      z_air_ex:  { pwr: 2, d: 850,  h: 'm', g: 30, v: 50, spd: 7.5,  vy: 5.4, rad: 11, col: '#6fe3ff', twice: 1, chip: 425 },
+      z_sup:     { pwr: 3, d: 3000, h: 'h', g: 30, v: 0,  kd: 48, spd: 28,   rad: 26, col: '#4aa3ff', beam: 1, chip: 750 },
+      s_boom:    { pwr: 0, useLvPwr: 1, d: 550,  h: 'h', g: 16, v: 22, spd: 3,    retSpd: 4.2, maxLife: 74, rad: 11, col: '#c07aff', boom: 1, gDrain: .1, chip: 0 },
+      s_boom_ex: { pwr: 0, useLvPwr: 1, d: 750,  h: 'h', g: 18, v: 24, spd: 5.8,  retSpd: 5.0, maxLife: 74, rad: 14, col: '#ff77e9', boom: 1, gDrain: .2, chip: 0 },
+      s_boom_chg:{ pwr: 0, useLvPwr: 1, d: 800,  h: 'h', g: 24, v: 28, spd: 5.2,  retSpd: 4.5, maxLife: 74, rad: 16, col: '#ffe250', boom: 1, gDrain: .35, chip: 0 },
+      s_chaos_m: { pwr: 0, useLvPwr: 1, d: 800,  h: 'm', g: 14, v: 18, spd: 6.4,  rad: 12, col: '#ff6b9d', chip: 0 },
+      s_chaos_l: { pwr: 0, useLvPwr: 1, d: 800,  h: 'l', g: 14, v: 18, spd: 6.4,  rad: 12, col: '#5ce1e6', chip: 0 },
       a_norm:    { pwr: 1, d: 800,  h: 'h', g: 16, v: 29, spd: 8.5,  rad: 10, col: '#ff922b', one: 1, maxDist: 300 },
       a_flame:   { pwr: 2, d: 1300, h: 'h', g: 30, v: 0,  kd: 80, spd: 10.5, rad: 15, col: '#ff4d4d', one: 1, chip: 100 },
       a_ex:      { pwr: 2, d: 1100, h: 'h', g: 26, v: 30, kd: 70, spd: 13,   rad: 12, col: '#ffd34d', twice: 1, maxDist: 380 },
@@ -1868,7 +1870,7 @@
       return {
         x, y: 0, vy: 0, vx: 0, jx: 0, f: 1, hp: mh, rhp: mh, maxHp: mh, g: 0, s: 'i', t: 0, dnMax: 50, supCd: 0, m: null, fr: 0, cmb: 0,
         cid, c: CHARS[cid].col, fb: 0, n: '', cr: 0, gd: 0, inL: 0, inR: 0, hit: 0, gw: 0, airUsed: 0, airFbUsed: 0,
-        stock: cid === 2 ? 1 : 0, bkTap: 0, prevBk: 0, thWin: 0, thBy: null, thM: null, thDir: 1,
+        stock: cid === 2 ? 1 : 0, boomLv: 0, bkTap: 0, prevBk: 0, thWin: 0, thBy: null, thM: null, thDir: 1,
         thType: 'slam', thDur: 28, thTarget: null, thBaseX: 0,
         chaosQ: 0, chaosT: 0, chaosIdx: 0, pop: '', popT: 0, w: 0, cf: 0,
         cd: 0, dn: 0, cs: 0, pun: false, lsid: 0, cmbSids: [], mid: 0, twT: 0, twK: '', twSid: 0, chaosSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
@@ -2022,7 +2024,7 @@
         mKey: p.m ? p.m.k : null, fr: p.fr, cmb: p.cmb,
         cid: p.cid, c: p.c, fb: p.fb, n: p.n, cr: p.cr, gd: p.gd,
         inL: p.inL, inR: p.inR, hit: p.hit, gw: p.gw, airUsed: p.airUsed, airFbUsed: p.airFbUsed || 0,
-        stock: p.stock, bkTap: p.bkTap, prevBk: p.prevBk,
+        stock: p.stock, boomLv: p.boomLv || 0, bkTap: p.bkTap, prevBk: p.prevBk,
         thWin: p.thWin,
         thById: p.thBy === P ? 1 : p.thBy === E ? 2 : 0,
         thMKey: p.thM ? p.thM.k : null,
@@ -2049,7 +2051,7 @@
       p.fr = st.fr; p.cmb = st.cmb; p.cid = st.cid; p.c = st.c;
       p.fb = st.fb; p.n = st.n; p.cr = st.cr; p.gd = st.gd;
       p.inL = st.inL; p.inR = st.inR; p.hit = st.hit; p.gw = st.gw; p.airUsed = st.airUsed; p.airFbUsed = st.airFbUsed || 0;
-      p.stock = st.stock; p.bkTap = st.bkTap; p.prevBk = st.prevBk;
+      p.stock = st.stock; p.boomLv = st.boomLv || 0; p.bkTap = st.bkTap; p.prevBk = st.prevBk;
       p.thWin = st.thWin;
       p.thBy = st.thById === 1 ? P : st.thById === 2 ? E : null;
       const thMChar = (st.s === 'thAtk' || !p.thBy) ? CHARS[st.cid] : CHARS[p.thBy.cid];
@@ -2093,7 +2095,7 @@
           kind: b.kind, x: b.x, y: b.y, px: b.px, py: b.py,
           vx: b.vx, vy: b.vy, dir: b.dir, life: b.life, ret: b.ret,
           hits: b.hits, wait: b.wait, spd: b.spd || 0,
-          hitLock: b.hitLock || 0, sid: b.sid || 0, dead: b.dead || 0, dist: b.dist || 0, cmdBonus: b.cmdBonus || 0
+          hitLock: b.hitLock || 0, sid: b.sid || 0, dead: b.dead || 0, dist: b.dist || 0, cmdBonus: b.cmdBonus || 0, pwr: b.pwr
         })),
         sparks: sparks.map(s => ({ x: s.x, y: s.y, col: s.col, t: s.t })),
         I: cloneInpObj(I),
@@ -2123,7 +2125,7 @@
         kind: b.kind, x: b.x, y: b.y, px: b.px, py: b.py,
         vx: b.vx, vy: b.vy, dir: b.dir, life: b.life, ret: b.ret,
         hits: b.hits, wait: b.wait, spd: b.spd,
-        hitLock: b.hitLock, sid: b.sid, dead: b.dead, dist: b.dist || 0, cmdBonus: b.cmdBonus || 0
+        hitLock: b.hitLock, sid: b.sid, dead: b.dead, dist: b.dist || 0, cmdBonus: b.cmdBonus || 0, pwr: b.pwr
       }));
       sparks = snap.sparks.map(s => ({ x: s.x, y: s.y, col: s.col, t: s.t }));
       restoreInpObj(I, snap.I);
@@ -2602,7 +2604,7 @@
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
         Object.assign(q, {
           hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
-          stock: (cid === 2 ? (TRN.infStock ? 4 : 1) : 0),
+          stock: (cid === 2 ? (TRN.infStock ? 4 : 1) : 0), boomLv: 0,
           thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
           armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
         });
@@ -3584,9 +3586,10 @@
       if (p.cid !== 2 && d.one && !d.boom && p.fb) return 0;   // 特殊キャラの飛び道具は種類を問わず画面上に何個でも出せる
       const sx = p.x + p.f * TUNE.fbSpawnX, sy = d.vy ? (p.y - TUNE.fbSpawnYAirType) : (p.y - TUNE.fbSpawnY);
       const fbSid = sidOverride || p.mid || ++SID;
+      const fbPwr = d.useLvPwr ? Math.min(3, Math.max(0, p.boomLv || 0)) : (d.pwr !== undefined ? d.pwr : 1);
       const f = {
         o: p, kind, x: sx, y: sy, px: sx, py: sy,
-        vx: p.f * d.spd, vy: d.vy || 0, dir: p.f, life: 0, ret: 0, hits: 0, wait: 0, sid: fbSid, cmdBonus: p.cmdBonus ? 1 : 0
+        vx: p.f * d.spd, vy: d.vy || 0, dir: p.f, life: 0, ret: 0, hits: 0, wait: 0, sid: fbSid, cmdBonus: p.cmdBonus ? 1 : 0, pwr: fbPwr
       };
       fbs.push(f);
       if (d.one && !d.boom) p.fb = 1;
@@ -3610,7 +3613,8 @@
       fbs.push({
         o: p, target: o, kind: pt.mid ? 's_chaos_m' : 's_chaos_l',
         x: sx, y: sy, px: sx, py: sy, vx: 0, vy: 0, dir: sx < o.x ? 1 : -1,
-        life: 0, ret: 0, hits: 0, wait: TUNE.chaosWait, sid: p.chaosSid || ++SID, spd: FBS.s_chaos_m.spd
+        life: 0, ret: 0, hits: 0, wait: TUNE.chaosWait, sid: p.chaosSid || ++SID, spd: FBS.s_chaos_m.spd,
+        pwr: Math.min(3, Math.max(0, p.boomLv || 0))
       });
       se('chg');
     }
@@ -3730,12 +3734,17 @@
               }
               if (p.cid === 2 && m.hitStockMax) {
                 p.stock = 4;
-                drainPop = drainPop ? '強奪＆ストックMAX!' : 'ストックMAX!';
+                drainPop = drainPop ? '強奪＆弾MAX' : '弾MAX';
                 se('chg');
               } else if (p.cid === 2 && m.hitStockAdd) {
                 p.stock = Math.min(4, p.stock + m.hitStockAdd);
-                drainPop = drainPop ? `強奪＆弾+${m.hitStockAdd}(${p.stock}/4)` : `ストック ${p.stock}/4`;
+                drainPop = drainPop ? `強奪＆弾+${m.hitStockAdd}` : `弾+${m.hitStockAdd}`;
                 se('chg');
+              }
+              if (p.cid === 2 && m.hitLvAdd) {
+                p.boomLv = Math.min(3, (p.boomLv || 0) + m.hitLvAdd);
+                const lvTxt = p.boomLv >= 3 ? '弾Lv3(MAX)!' : `弾Lv${p.boomLv}!`;
+                drainPop = drainPop ? `${drainPop} ${lvTxt}` : lvTxt;
               }
               if (drainPop) pop(p, drainPop);
               onTutEvent('throw_dmg', { p, o: def, dmg, m });
@@ -4030,7 +4039,19 @@
           pop(o, 'ゲージ減少！');
         }
         const chip = (fbSpec && fbSpec.chip) || m.chip || 0;
-        if (chip > 0 && o.hp > chip) o.hp -= chip;
+        if (chip > 0) {
+          o.hp -= chip;
+          if (o.hp <= 0 && (NET.active || LOCAL_VS.active)) {
+            o.hp = 0;
+            pop(o, '削りK.O.!');
+            startDown(o, TUNE.kdDefaultFrames, dir * TUNE.kdPush, TUNE.kdLaunchGround);
+            HS = Math.max(HS, TUNE.hitstopHeavy);
+            SHK = Math.max(SHK, TUNE.shakeHeavy);
+            se('heavy');
+            onTutEvent('guard', { p, o, m });
+            return;
+          }
+        }
         if (o.s !== 'gb') { o.s = 'bs'; o.t = Math.max(2, rem + m.g) }
         if (m.crossupGuard && Math.abs(o.x - p.x) < 120) {
           // 近距離でシャドウスライドをガードさせた場合：瞬間移動(ワープ)はせず、そのまま滑って相手の体を通り抜ける。
@@ -4039,6 +4060,8 @@
           o.x += dir * (m.lightPush ? 5 : TUNE.blockPushDef);
           if (p.s === 'atk' && !m.noPush && !m.lightPush && !m.air) p.x -= p.f * TUNE.blockPushAtk;
         }
+        const heavyBlock = (m.d || 0) >= TUNE.heavyDmg || !!m.kd || !!(fbSpec && fbSpec.beam);
+        HS = Math.max(HS, heavyBlock ? TUNE.blockstopHeavy : TUNE.blockstopLight);
         se('blk');
         onTutEvent('guard', { p, o, m });
         return;
@@ -4451,8 +4474,8 @@
           const hitNow = dhyp(b.x - b2.x, b.y - b2.y) < rSum;
           const hitMid = dhyp(mx1 - mx2, my1 - my2) < rSum;
           if (hitNow || hitMid) {
-            const p1 = d1.pwr || 1;
-            const p2 = d2.pwr || 1;
+            const p1 = b.pwr !== undefined ? b.pwr : (d1.pwr !== undefined ? d1.pwr : 1);
+            const p2 = b2.pwr !== undefined ? b2.pwr : (d2.pwr !== undefined ? d2.pwr : 1);
             if (p1 < p2) {
               if (!d1.beam) { b.dead = 1; if (d1.one && !d1.boom) b.o.fb = 0 }
             } else if (p2 < p1) {
@@ -5694,7 +5717,7 @@
         const mh = CHARS[q.cid].maxHp || 10000;
         Object.assign(q, {
           hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
-          stock: q.cid === 2 ? 2 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0,
+          stock: q.cid === 2 ? 2 : 0, boomLv: 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0,
           popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
           armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
         });
@@ -6481,7 +6504,7 @@
           const dumLbl = ['立ち', 'しゃがみ', 'ジャンプ', 'CPU弱', 'CPU強', 'REC再生'][TRN.dummy];
           sub += ' [' + dumLbl + ']';
         }
-        if (q.cid === 2) sub += ' [弾:' + q.stock + '/4]';
+        if (q.cid === 2) sub += ' [弾:' + q.stock + '/4 Lv:' + (q.boomLv || 0) + ']';
         if (canSuper(q)) sub += ' ★超必殺OK';
         else if (q.supCd > 0) sub += ' [超必殺CD:' + Math.ceil(q.supCd * STEP_MS / 1000) + 's]';
         X.fillStyle = canSuper(q) ? '#ff9ef2' : '#b8bfd8';
@@ -6874,7 +6897,7 @@
       setOctHighlight(dirKey);
     }
     d.addEventListener('pointerdown', e => {
-      if (ph === 2 && !NET.active) { rw = [0, 0]; round(); return }
+      if (ph === 2 && !NET.active) { rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round(); return }
       if (ph === 2 && NET.active) { requestNetRematch(); return }
       pid = e.pointerId; d.setPointerCapture(pid); setStick(e.clientX, e.clientY);
     });
@@ -6890,7 +6913,7 @@
     };
     d.addEventListener('pointerup', endStick); d.addEventListener('pointercancel', endStick);
     C.addEventListener('pointerdown', () => {
-      if (ph === 2 && !NET.active) { rw = [0, 0]; round() }
+      if (ph === 2 && !NET.active) { rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round() }
       else if (ph === 2 && NET.active) { requestNetRematch() }
     });
 
@@ -7063,9 +7086,9 @@
       rows.push(['小技の連打キャンセル', `${c.M.DP.n}(2P)がヒット/ガードしたらP連打で連続発動`]);
       rows.push(['EXキャンセル', 'P技（5P/6P/2P/4P）がヒット/ガードした時にEXボタン']);
       for (const k of Object.keys(c.M)) if (c.M[k].rapidTo) rows.push([`${k} → ${c.M[k].rapidTo.join('/')}キャンセル`, `${c.M[k].n}がヒット/ガードしたら、すぐに ${c.M[k].rapidTo.join('/')} を入力するとキャンセルして出る`]);
-      if (c.id === 0) rows.push(['砲台特化', '画面端まで届く高速地上弾(5SP)と最強貫通力のメガ・キャノン(タメ5SP・強度3)、長い地上K牽制と広範囲対空で遠中距離を制圧']);
+      if (c.id === 0) rows.push(['砲台特化＆高削り', '全ての弾がガード時に<b>ヒット時の50%の削りダメージ</b>を発生（地上弾350 / EX弾500 / メガ525 / エア350 / EXエア425 / 超必殺1500）。さらに<b>エナジーナックル／EX版もガード時に80%の削りダメージ</b>（800 / 1040）を発生（<b>削りK.O.あり</b>）']);
       if (c.id === 1) rows.push(['特殊派生', '4SP(ダッシュスルー)中 P:中段・K:下段']);
-      if (c.id === 2) rows.push(['特殊弾ストック', '5SPで弾をストック(最大4)。さらに<b>2SP(エナジーソウ)ヒットで+1ストック、2EX(EXエナジーソウ)ヒットでストックMAX(4)</b>！6SP/タメ5SP/6EXで消費して発射']);
+      if (c.id === 2) rows.push(['特殊弾ストック＆弾レベル', '5SPで弾ストック(最大4)。全ての弾（タメ・EX・カオス弾含む）は初期<b>弾Lv0</b>（通常弾にも消される強度0）。<b>2SP(エナジーソウ)成功で弾+1＆弾Lv+1</b>、<b>2EX成功で弾MAX＆弾Lv+2</b>（上限Lv3／<b>ラウンド間引き継ぎあり</b>）。ダメージ・ゲージ削り・硬直は不変']);
       if (c.id === 3) {
         rows.push(['特徴的な通常技', '5K：回転前進2連廻し蹴り / 4K：昇天脚(対空無敵あり) / 4P：剛烈双拳(発生遅め・高火力2連正拳突き・キャンセル可)']);
         rows.push(['旋風脚（4SP / 4EX）', '少し宙に浮きながら前進回転蹴り（下段すかし＆下半身弾無敵あり）。ヒット時はきりもみ回転で浮き、発生の早い技で追撃可能']);
@@ -7076,7 +7099,7 @@
         rows.push(['基礎体力', '9000（他キャラは10000）']);
       }
       $('mlt').textContent = `技表：${c.name}（${c.role}）`;
-      $('mlb').innerHTML = `<table><tr><th>コマンド</th><th>技名・効果</th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><div style="font-size:12px;color:#b8bfd8;line-height:1.6">・相手の背後へ飛んだ弾は「相手側（右）」へレバーを入れるとガード可能。<br>・コンボ補正（技数ごとに減少）：1技目100% → 2技目80% → 3技目60% → 4技目40% → 5技目20% → 6技目で強制ダウン（0%）。<br>・キーボード：WASD/矢印移動, J=P, K=K, L=SP, U=投げ, I=EX, O=S, H=超必殺, R=リセット</div>`;
+      $('mlb').innerHTML = `<table><tr><th>コマンド</th><th>技名・効果</th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><div style="font-size:12px;color:#b8bfd8;line-height:1.6">・相手の背後へ飛んだ弾は「相手側（右）」へレバーを入れるとガード可能。削りダメージ付きの技で体力が0になると<b>削りK.O.</b>になります。<br>・コンボ補正（技数ごとに減少）：1技目100% → 2技目80% → 3技目60% → 4技目40% → 5技目20% → 6技目で強制ダウン（0%）。<br>・キーボード：WASD/矢印移動, J=P, K=K, L=SP, U=投げ, I=EX, O=S, H=超必殺, R=リセット</div>`;
     }
     $('bml').addEventListener('pointerdown', () => { renderMoveList(); $('ml').classList.add('open'); $('tb').classList.remove('open') });
     $('mlc').addEventListener('pointerdown', () => $('ml').classList.remove('open'));
@@ -7693,7 +7716,7 @@
       const packP = q => ({
         x: Math.round(q.x), y: Math.round(q.y), f: q.f, hp: q.hp, rhp: q.rhp, maxHp: q.maxHp || 10000, armFlash: q.armFlash || 0, g: q.g,
         s: q.s, t: q.t, dnMax: q.dnMax, fr: q.fr, cid: q.cid, c: q.c, n: q.n,
-        cr: q.cr, stock: q.stock, pop: q.pop, popT: q.popT, cd: q.cd, dn: q.dn, cs: q.cs, pun: q.pun,
+        cr: q.cr, stock: q.stock, boomLv: q.boomLv || 0, pop: q.pop, popT: q.popT, cd: q.cd, dn: q.dn, cs: q.cs, pun: q.pun,
         exGlow: q.exGlow, mKey: q.m ? q.m.k : null, thType: q.thType, thDur: q.thDur, thWin: q.thWin, w: q.w, cf: q.cf
       });
       const st = {
@@ -7817,7 +7840,7 @@
       e.stopPropagation();
       $('resOverlay').classList.remove('open');
       if (NET.active) requestNetRematch();
-      else if (LOCAL_VS.active) { rw = [0, 0]; round(); }
+      else if (LOCAL_VS.active) { rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round(); }
     });
     $('resLobbyBtn').addEventListener('pointerdown', e => {
       e.stopPropagation();
@@ -8163,6 +8186,18 @@
     const CHANGELOG = [
       {
         v: GAME_VER, date: '2026/12/01', items: [
+          '<b>システム変更（削りK.O.あり）</b>：ガード時の削りダメージで残り体力が0になった際、体力1で止まらずそのまま<b>削りK.O.</b>になるように変更しました（弾キャラの全飛び道具・エナジーナックル系、肉弾のギガント・インパクト、修羅の業炎波など削りダメージを持つ全ての技が対象）'
+        ]
+      },
+      {
+        v: '4.4.1', date: '2026/12/01', items: [
+          '<b>システム変更（ガードストップ導入）</b>：技をガードした際にもヒット時と同じく一瞬画面が停止する（軽6F／重10F）ようにし、ガード後の反撃や無敵切り返しを狙いやすくしました（硬直差は従来どおり変化しません）',
+          '<b>特殊キャラ（仕様変更・弾レベルシステム）</b>：全ての飛び道具（通常・タメ・EXブーメラン、カオス弾含む）の初期強度を<b>Lv0</b>（地上弾・焔波などにも消される）に変更しました。<b>エナジーソウ（↓+SP）成功で弾Lv+1</b>、<b>EX版（↓+EX）成功で弾Lv+2</b>（上限Lv3／ダメージ・ゲージ削り・硬直は変化なし／ゲージ強奪＆ストック補充はそのまま／<b>ラウンド間引き継ぎあり</b>）',
+          '<b>弾キャラ（強化・削りダメージ追加）</b>：全ての飛び道具に<b>ヒット時ダメージの50%の削りダメージ</b>を付与しました（地上弾350 / EX地上弾500 / メガ・キャノン525 / エア350 / EXエア425 / ギガ・ブラスター1500）。さらに弾のエネルギーを纏う<b>エナジーナックル／EX版にもガード時80%の削りダメージ</b>（800 / 1040）を付与しました'
+        ]
+      },
+      {
+        v: '4.4.0', date: '2026/12/01', items: [
           '<b>キャラ別レートシステム（Elo）を導入</b>：弾・肉弾・特殊・修羅の4キャラごとに独立したレート（初期1500・下限1000）と階級（ブロンズ〜マスター）、勝敗・連勝数を自動記録し、GitHub Gist（<code>ratings.json</code>）へ永続保存します',
           '<b>申し込み時の「ランク戦／カジュアル戦」選択に対応</b>：ロビーの相手ごとに「🏆 ランク戦（レート変動あり）」または「☕ カジュアル戦（レート変動なし）」を選んで申し込めるようになりました。通知モーダル・試合中HUD・観戦画面・リザルト画面でもルールとレート変動を確認できます',
           '<b>キャラ別ランキング画面（🏆 ランク）＆引き継ぎコードを追加</b>：キャラごとのトップ50ランキングと自分の最高レート・勝率を確認でき、ロビーの詳細メニューから引き継ぎコードをコピー／貼り付けすることでPC⇔スマホ間で同じレートを共有できます'
