@@ -1,6 +1,7 @@
-// ws_server_2_3.js — 2D対戦格闘ゲーム用 HTTP + WebSocket ロビー・観戦・戦績対応サーバー
+// ws_server_2_3_8.js — 2D対戦格闘ゲーム用 HTTP + WebSocket ロビー・観戦・キャラ別レート対応サーバー
 // 外部ライブラリ不要（Node.js標準機能のみで動作）
-// 意見ボードの永続化：環境変数 GIST_ID / GIST_TOKEN が設定されている場合は GitHub Gist に保存、未設定時はローカル feedback.json に保存
+// 永続化：環境変数 GIST_ID / GIST_TOKEN が設定されている場合は GitHub Gist（feedback.json / ratings.json）に保存、
+//         未設定時はローカルの feedback.json / ratings.json に保存
 
 const http = require('http');
 const fs = require('fs');
@@ -13,17 +14,76 @@ const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_FRAME_BYTES = 256 * 1024;
 const PING_INTERVAL_MS = 20000;
 const DEAD_AFTER_MS = 70000;
+
 const FEEDBACK_FILE = path.join(__dirname, 'feedback.json');
+const RATINGS_FILE = path.join(__dirname, 'ratings.json');
 const GIST_FILENAME = 'feedback.json';
+const GIST_RATINGS_FILENAME = 'ratings.json';
 const GIST_ID = (process.env.GIST_ID || '').trim();
 const GIST_TOKEN = (process.env.GIST_TOKEN || '').trim();
 const USE_GIST = !!(GIST_ID && GIST_TOKEN);
+
 const MAX_FEEDBACK_ITEMS = 200;
 const VALID_FB_CATS = new Set(['要望', 'バランス', 'バグ報告', '感想']);
+
+const NUM_CHARS = 4;
+const INIT_RATE = 1500;
+const MIN_RATE = 1000;
+const K_PLACEMENT = 40;   // 各キャラ最初の10戦（仮レート期間）
+const K_STANDARD = 28;    // 11戦目以降
+
 let feedbackItems = [];
+let ratingsStore = { ver: 1, players: {} };
 let gistLoaded = !USE_GIST;
 let gistWriteQueue = Promise.resolve();
 const feedbackCooldown = new Map();
+
+function clampCid(v) {
+  const n = Number(v) | 0;
+  return (n >= 0 && n < NUM_CHARS) ? n : 0;
+}
+
+function mkCharStat(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const rate = Math.max(MIN_RATE, Math.round(Number(r.rate) || INIT_RATE));
+  const maxRate = Math.max(rate, Math.round(Number(r.maxRate) || rate));
+  return {
+    rate,
+    maxRate,
+    wins: Math.max(0, Number(r.wins) | 0),
+    losses: Math.max(0, Number(r.losses) | 0),
+    streak: Math.max(0, Number(r.streak) | 0)
+  };
+}
+
+function normalizePlayerRecord(raw, fallbackName, fallbackSec) {
+  const rec = raw && typeof raw === 'object' ? raw : {};
+  const chars = {};
+  const rawChars = rec.chars && typeof rec.chars === 'object' ? rec.chars : {};
+  for (let c = 0; c < NUM_CHARS; c++) {
+    chars[String(c)] = mkCharStat(rawChars[String(c)]);
+  }
+  return {
+    sec: String(rec.sec || fallbackSec || '').slice(0, 64),
+    name: String(rec.name || fallbackName || '名無し').trim().slice(0, 12) || '名無し',
+    updatedAt: String(rec.updatedAt || new Date().toISOString()),
+    chars
+  };
+}
+
+function getRankInfo(rate) {
+  const r = Number(rate) || INIT_RATE;
+  if (r >= 2000) return { name: 'マスター', col: '#ff5d73' };
+  if (r >= 1850) return { name: 'ダイヤ', col: '#c07aff' };
+  if (r >= 1700) return { name: 'プラチナ', col: '#6fe3ff' };
+  if (r >= 1550) return { name: 'ゴールド', col: '#ffd34d' };
+  if (r >= 1400) return { name: 'シルバー', col: '#ced4da' };
+  return { name: 'ブロンズ', col: '#cd7f32' };
+}
+
+function sanitizeId(v, maxLen) {
+  return String(v || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, maxLen);
+}
 
 function gistHeaders() {
   return {
@@ -35,7 +95,17 @@ function gistHeaders() {
   };
 }
 
-async function loadFeedback() {
+async function readGistFileContent(fileObj) {
+  if (!fileObj) return null;
+  if (fileObj.truncated && fileObj.raw_url) {
+    const rawRes = await fetch(fileObj.raw_url, { headers: gistHeaders() });
+    if (!rawRes.ok) throw new Error(`Raw HTTP ${rawRes.status}`);
+    return await rawRes.text();
+  }
+  return fileObj.content || '';
+}
+
+async function loadAllData() {
   if (USE_GIST) {
     try {
       const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(GIST_ID)}`, {
@@ -43,71 +113,109 @@ async function loadFeedback() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      const file = data && data.files && data.files[GIST_FILENAME];
-      let raw = '[]';
-      if (file) {
-        if (file.truncated && file.raw_url) {
-          const rawRes = await fetch(file.raw_url, { headers: gistHeaders() });
-          if (!rawRes.ok) throw new Error(`Raw HTTP ${rawRes.status}`);
-          raw = await rawRes.text();
-        } else {
-          raw = file.content || '[]';
+      const files = (data && data.files) || {};
+
+      // feedback.json
+      try {
+        const fbRaw = await readGistFileContent(files[GIST_FILENAME]);
+        if (fbRaw !== null) {
+          const parsed = JSON.parse(fbRaw || '[]');
+          feedbackItems = Array.isArray(parsed) ? parsed.slice(0, MAX_FEEDBACK_ITEMS) : [];
         }
+      } catch (e) {
+        console.error('[Feedback] Gist解析エラー:', e);
       }
-      const parsed = JSON.parse(raw);
-      feedbackItems = Array.isArray(parsed) ? parsed.slice(0, MAX_FEEDBACK_ITEMS) : [];
+
+      // ratings.json（未作成なら初期状態でOK）
+      try {
+        const rtRaw = await readGistFileContent(files[GIST_RATINGS_FILENAME]);
+        if (rtRaw !== null && rtRaw.trim()) {
+          const parsed = JSON.parse(rtRaw);
+          const rawPlayers = (parsed && parsed.players && typeof parsed.players === 'object') ? parsed.players : {};
+          const players = {};
+          for (const pid of Object.keys(rawPlayers)) {
+            const cleanPid = sanitizeId(pid, 32);
+            if (!cleanPid) continue;
+            players[cleanPid] = normalizePlayerRecord(rawPlayers[pid]);
+          }
+          ratingsStore = { ver: 1, players };
+        } else {
+          ratingsStore = { ver: 1, players: {} };
+        }
+      } catch (e) {
+        console.error('[Ratings] Gist解析エラー:', e);
+        ratingsStore = { ver: 1, players: {} };
+      }
+
       gistLoaded = true;
-      console.log(`[Feedback] GitHub Gistから ${feedbackItems.length} 件読み込みました`);
+      console.log(`[Gist] 読み込み完了: 意見 ${feedbackItems.length} 件 / レート登録 ${Object.keys(ratingsStore.players).length} 人`);
       return;
     } catch (e) {
-      console.error('[Feedback] GitHub Gist読み込みエラー:', e);
+      console.error('[Gist] 読み込みエラー:', e);
       return;
     }
   }
+
+  // ローカルファイル読み込み
   try {
     if (fs.existsSync(FEEDBACK_FILE)) {
-      const raw = fs.readFileSync(FEEDBACK_FILE, 'utf8');
-      const parsed = JSON.parse(raw);
+      const parsed = JSON.parse(fs.readFileSync(FEEDBACK_FILE, 'utf8'));
       if (Array.isArray(parsed)) feedbackItems = parsed.slice(0, MAX_FEEDBACK_ITEMS);
     }
   } catch (e) {
     feedbackItems = [];
   }
+  try {
+    if (fs.existsSync(RATINGS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(RATINGS_FILE, 'utf8'));
+      const rawPlayers = (parsed && parsed.players && typeof parsed.players === 'object') ? parsed.players : {};
+      const players = {};
+      for (const pid of Object.keys(rawPlayers)) {
+        const cleanPid = sanitizeId(pid, 32);
+        if (!cleanPid) continue;
+        players[cleanPid] = normalizePlayerRecord(rawPlayers[pid]);
+      }
+      ratingsStore = { ver: 1, players };
+    }
+  } catch (e) {
+    ratingsStore = { ver: 1, players: {} };
+  }
 }
 
-async function saveFeedbackList(list) {
+async function saveGistFile(filename, localFile, contentObj) {
+  const jsonText = JSON.stringify(contentObj, null, 2);
   if (USE_GIST) {
     const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(GIST_ID)}`, {
       method: 'PATCH',
       headers: gistHeaders(),
       body: JSON.stringify({
         files: {
-          [GIST_FILENAME]: {
-            content: JSON.stringify(list, null, 2)
-          }
+          [filename]: { content: jsonText }
         }
       })
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      throw new Error(`Gist保存失敗 (${res.status}): ${body}`);
+      throw new Error(`Gist保存失敗 (${filename}: ${res.status}): ${body}`);
     }
     return;
   }
   try {
-    fs.writeFileSync(FEEDBACK_FILE, JSON.stringify(list, null, 2), 'utf8');
-  } catch (e) { }
+    fs.writeFileSync(localFile, jsonText, 'utf8');
+  } catch (e) {
+    console.error(`[LocalSave] ${filename} 保存エラー:`, e);
+  }
 }
 
 function appendFeedbackItem(item) {
   const task = gistWriteQueue.then(async () => {
-    await feedbackReady;
+    await dataReady;
     if (USE_GIST && !gistLoaded) {
-      await loadFeedback();
+      await loadAllData();
       if (!gistLoaded) throw new Error('Gistの初期読み込みに失敗しているため保存を中断しました');
     }
     const nextItems = [item, ...feedbackItems].slice(0, MAX_FEEDBACK_ITEMS);
-    await saveFeedbackList(nextItems);
+    await saveGistFile(GIST_FILENAME, FEEDBACK_FILE, nextItems);
     feedbackItems = nextItems;
     return feedbackItems;
   });
@@ -115,7 +223,148 @@ function appendFeedbackItem(item) {
   return task;
 }
 
-const feedbackReady = loadFeedback();
+function persistRatingsStore() {
+  const task = gistWriteQueue.then(async () => {
+    await dataReady;
+    if (USE_GIST && !gistLoaded) {
+      await loadAllData();
+      if (!gistLoaded) throw new Error('Gistの初期読み込みに失敗しているためレート保存を中断しました');
+    }
+    await saveGistFile(GIST_RATINGS_FILENAME, RATINGS_FILE, ratingsStore);
+  });
+  gistWriteQueue = task.catch(err => {
+    console.error('[Ratings] 保存エラー:', err);
+  });
+  return task;
+}
+
+const dataReady = loadAllData();
+
+function ensureClientAuth(client, pidRaw, secRaw, name) {
+  const pid = sanitizeId(pidRaw, 32);
+  const sec = sanitizeId(secRaw, 64);
+  const cleanName = String(name || client.name || '名無し').trim().slice(0, 12) || '名無し';
+  client.name = cleanName;
+
+  if (!pid || !sec) {
+    // 旧クライアント・ID未指定時はゲスト扱い（レート変動は記録しない）
+    client.pid = '';
+    client.sec = '';
+    client.authed = false;
+    return null;
+  }
+
+  const existing = ratingsStore.players[pid];
+  if (existing) {
+    if (existing.sec && existing.sec !== sec) {
+      // なりすまし防止：別シークレットでの既存ID使用は拒否
+      client.pid = '';
+      client.sec = '';
+      client.authed = false;
+      sendJson(client, { t: 'lobby_err', msg: 'プレイヤーIDの認証に失敗しました（引き継ぎコードを確認してください）' });
+      return null;
+    }
+    if (!existing.sec) existing.sec = sec;
+    existing.name = cleanName;
+    existing.updatedAt = new Date().toISOString();
+    client.pid = pid;
+    client.sec = sec;
+    client.authed = true;
+    return existing;
+  }
+
+  // 新規プレイヤー（メモリ上に用意。初回ランク戦完了時にGistへ永続化）
+  const rec = normalizePlayerRecord({ sec, name: cleanName }, cleanName, sec);
+  ratingsStore.players[pid] = rec;
+  client.pid = pid;
+  client.sec = sec;
+  client.authed = true;
+  return rec;
+}
+
+function getPlayerCharStats(client, cidOverride) {
+  const cid = clampCid(cidOverride !== undefined ? cidOverride : client.cid);
+  const rec = (client && client.authed && client.pid) ? ratingsStore.players[client.pid] : null;
+  const cs = rec && rec.chars && rec.chars[String(cid)] ? rec.chars[String(cid)] : mkCharStat(null);
+  return {
+    cid,
+    rate: cs.rate,
+    maxRate: cs.maxRate,
+    wins: cs.wins,
+    losses: cs.losses,
+    streak: cs.streak
+  };
+}
+
+function getAllCharStatsForClient(client) {
+  const out = {};
+  for (let c = 0; c < NUM_CHARS; c++) {
+    out[String(c)] = getPlayerCharStats(client, c);
+  }
+  return out;
+}
+
+function sendProfileSync(client) {
+  if (!client || client.closed || !client.authed || !client.pid) return;
+  sendJson(client, {
+    t: 'profile_sync',
+    pid: client.pid,
+    name: client.name,
+    chars: getAllCharStatsForClient(client)
+  });
+}
+
+function calcCharElo(statA, statB, winnerIsA) {
+  const rA = statA.rate;
+  const rB = statB.rate;
+  const eA = 1 / (1 + Math.pow(10, (rB - rA) / 400));
+  const eB = 1 - eA;
+  const gamesA = statA.wins + statA.losses;
+  const gamesB = statB.wins + statB.losses;
+  const kA = gamesA < 10 ? K_PLACEMENT : K_STANDARD;
+  const kB = gamesB < 10 ? K_PLACEMENT : K_STANDARD;
+
+  let dA, dB;
+  if (winnerIsA) {
+    dA = Math.max(1, Math.round(kA * (1 - eA)));
+    dB = -Math.max(1, Math.round(kB * eB));
+  } else {
+    dA = -Math.max(1, Math.round(kA * eA));
+    dB = Math.max(1, Math.round(kB * (1 - eB)));
+  }
+
+  const nextA = Math.max(MIN_RATE, rA + dA);
+  const nextB = Math.max(MIN_RATE, rB + dB);
+  return {
+    prevA: rA, nextA, deltaA: nextA - rA,
+    prevB: rB, nextB, deltaB: nextB - rB
+  };
+}
+
+function buildRankingList(cid, selfPid) {
+  const cKey = String(clampCid(cid));
+  const rows = [];
+  for (const pid of Object.keys(ratingsStore.players)) {
+    const rec = ratingsStore.players[pid];
+    if (!rec || !rec.chars || !rec.chars[cKey]) continue;
+    const cs = rec.chars[cKey];
+    const total = (cs.wins | 0) + (cs.losses | 0);
+    if (total <= 0) continue;
+    rows.push({
+      isSelf: !!(selfPid && pid === selfPid),
+      name: rec.name || '名無し',
+      cid: Number(cKey),
+      rate: cs.rate,
+      maxRate: cs.maxRate,
+      wins: cs.wins,
+      losses: cs.losses,
+      streak: cs.streak,
+      updatedAt: rec.updatedAt || ''
+    });
+  }
+  rows.sort((a, b) => (b.rate - a.rate) || (b.wins - a.wins) || (a.losses - b.losses));
+  return rows.slice(0, 50).map((r, i) => Object.assign({ rank: i + 1 }, r));
+}
 
 let quickWaiter = null;
 const rooms = new Map();
@@ -175,13 +424,18 @@ function getLobbyUsers() {
       let status = 'waiting';
       if (c.partner) status = 'playing';
       else if (c.pendingTo || c.pendingFrom) status = 'pending';
+      const cs = getPlayerCharStats(c, c.cid);
       list.push({
         id: c.id,
         name: c.name || '名無し',
         cid: c.cid | 0,
         status,
-        wins: c.wins | 0,
-        streak: c.streak | 0,
+        rate: cs.rate,
+        maxRate: cs.maxRate,
+        wins: cs.wins,
+        losses: cs.losses,
+        streak: cs.streak,
+        ranked: !!(c.match && c.match.ranked),
         matchId: c.match ? c.match.id : 0
       });
     }
@@ -202,16 +456,20 @@ function clearPending(client) {
   if (client.pendingTo) {
     const t = client.pendingTo;
     client.pendingTo = null;
+    client.pendingRanked = false;
     if (t.pendingFrom === client) {
       t.pendingFrom = null;
+      t.pendingRanked = false;
       sendJson(t, { t: 'challenge_canceled', name: client.name });
     }
   }
   if (client.pendingFrom) {
     const f = client.pendingFrom;
     client.pendingFrom = null;
+    client.pendingRanked = false;
     if (f.pendingTo === client) {
       f.pendingTo = null;
+      f.pendingRanked = false;
       sendJson(f, { t: 'challenge_declined', name: client.name });
     }
   }
@@ -274,7 +532,7 @@ function cleanupClient(client) {
   broadcastLobby();
 }
 
-function pairClients(p1, p2) {
+function pairClients(p1, p2, ranked) {
   clearPending(p1);
   clearPending(p2);
   leaveSpectate(p1);
@@ -286,20 +544,33 @@ function pairClients(p1, p2) {
   p2.inLobby = false;
   totalMatches++;
 
-  const match = { id: nextMatchId++, p1, p2, spectators: new Set() };
+  const isRanked = !!ranked;
+  const match = {
+    id: nextMatchId++,
+    p1,
+    p2,
+    ranked: isRanked,
+    c1: clampCid(p1.cid),
+    c2: clampCid(p2.cid),
+    currentMid: 0,
+    reports: new Map(),
+    settledMids: new Set(),
+    spectators: new Set()
+  };
   p1.match = match;
   p2.match = match;
   matches.set(match.id, match);
 
+  const p1Stats = getPlayerCharStats(p1, match.c1);
+  const p2Stats = getPlayerCharStats(p2, match.c2);
+
   sendJson(p1, {
-    t: 'joined', role: 1, matchId: match.id,
-    p1Stats: { wins: p1.wins, streak: p1.streak },
-    p2Stats: { wins: p2.wins, streak: p2.streak }
+    t: 'joined', role: 1, matchId: match.id, ranked: isRanked,
+    p1Stats, p2Stats
   });
   sendJson(p2, {
-    t: 'joined', role: 2, matchId: match.id,
-    p1Stats: { wins: p1.wins, streak: p1.streak },
-    p2Stats: { wins: p2.wins, streak: p2.streak }
+    t: 'joined', role: 2, matchId: match.id, ranked: isRanked,
+    p1Stats, p2Stats
   });
   sendJson(p1, { t: 'peer_joined' });
   broadcastLobby();
@@ -310,6 +581,133 @@ function findClientById(id) {
     if (c.id === id && !c.closed && !c.socket.destroyed) return c;
   }
   return null;
+}
+
+function broadcastMatchStats(match, payload) {
+  if (!match) return;
+  if (match.p1 && !match.p1.closed) sendJson(match.p1, payload);
+  if (match.p2 && !match.p2.closed) sendJson(match.p2, payload);
+  for (const sp of match.spectators) {
+    if (!sp.closed) sendJson(sp, payload);
+  }
+}
+
+function settleMatchResult(match, mid, winnerSide, c1, c2) {
+  if (!match || match.settledMids.has(mid)) return;
+  match.settledMids.add(mid);
+
+  const p1 = match.p1;
+  const p2 = match.p2;
+  const char1 = clampCid(c1);
+  const char2 = clampCid(c2);
+
+  if (!match.ranked) {
+    const p1Stats = Object.assign(getPlayerCharStats(p1, char1), { prevRate: getPlayerCharStats(p1, char1).rate, delta: 0 });
+    const p2Stats = Object.assign(getPlayerCharStats(p2, char2), { prevRate: getPlayerCharStats(p2, char2).rate, delta: 0 });
+    broadcastMatchStats(match, {
+      t: 'stats_update',
+      settled: true,
+      ranked: false,
+      mid,
+      c1: char1,
+      c2: char2,
+      p1Stats,
+      p2Stats,
+      rateMsg: 'カジュアル戦（レート変動なし）'
+    });
+    return;
+  }
+
+  if (!p1 || !p2 || !p1.authed || !p2.authed || !p1.pid || !p2.pid) {
+    const p1Stats = Object.assign(getPlayerCharStats(p1, char1), { delta: 0 });
+    const p2Stats = Object.assign(getPlayerCharStats(p2, char2), { delta: 0 });
+    broadcastMatchStats(match, {
+      t: 'stats_update',
+      settled: true,
+      ranked: true,
+      mid,
+      c1: char1,
+      c2: char2,
+      p1Stats,
+      p2Stats,
+      rateMsg: 'ゲスト接続のためレート変動なし'
+    });
+    return;
+  }
+
+  if (p1.pid === p2.pid) {
+    const p1Stats = Object.assign(getPlayerCharStats(p1, char1), { delta: 0 });
+    const p2Stats = Object.assign(getPlayerCharStats(p2, char2), { delta: 0 });
+    broadcastMatchStats(match, {
+      t: 'stats_update',
+      settled: true,
+      ranked: true,
+      mid,
+      c1: char1,
+      c2: char2,
+      p1Stats,
+      p2Stats,
+      rateMsg: '同一プレイヤーID同士のためレート変動なし'
+    });
+    return;
+  }
+
+  const rec1 = ratingsStore.players[p1.pid];
+  const rec2 = ratingsStore.players[p2.pid];
+  if (!rec1 || !rec2) return;
+
+  const s1 = rec1.chars[String(char1)] || (rec1.chars[String(char1)] = mkCharStat(null));
+  const s2 = rec2.chars[String(char2)] || (rec2.chars[String(char2)] = mkCharStat(null));
+
+  const winnerIsP1 = (winnerSide === 0);
+  const elo = calcCharElo(s1, s2, winnerIsP1);
+
+  s1.rate = elo.nextA;
+  s1.maxRate = Math.max(s1.maxRate, s1.rate);
+  s2.rate = elo.nextB;
+  s2.maxRate = Math.max(s2.maxRate, s2.rate);
+
+  if (winnerIsP1) {
+    s1.wins++;
+    s1.streak++;
+    s2.losses++;
+    s2.streak = 0;
+  } else {
+    s2.wins++;
+    s2.streak++;
+    s1.losses++;
+    s1.streak = 0;
+  }
+
+  const nowIso = new Date().toISOString();
+  rec1.name = p1.name;
+  rec1.updatedAt = nowIso;
+  rec2.name = p2.name;
+  rec2.updatedAt = nowIso;
+
+  const p1Stats = {
+    cid: char1, rate: s1.rate, prevRate: elo.prevA, delta: elo.deltaA,
+    maxRate: s1.maxRate, wins: s1.wins, losses: s1.losses, streak: s1.streak
+  };
+  const p2Stats = {
+    cid: char2, rate: s2.rate, prevRate: elo.prevB, delta: elo.deltaB,
+    maxRate: s2.maxRate, wins: s2.wins, losses: s2.losses, streak: s2.streak
+  };
+
+  broadcastMatchStats(match, {
+    t: 'stats_update',
+    settled: true,
+    ranked: true,
+    mid,
+    c1: char1,
+    c2: char2,
+    p1Stats,
+    p2Stats
+  });
+
+  sendProfileSync(p1);
+  sendProfileSync(p2);
+  persistRatingsStore();
 }
 
 function handleMessage(client, rawText) {
@@ -330,7 +728,9 @@ function handleMessage(client, rawText) {
       !rawText.startsWith('{"t":"quick"') &&
       !rawText.startsWith('{"t":"join"') &&
       !rawText.startsWith('{"t":"lobby_') &&
-      !rawText.startsWith('{"t":"match_result"')
+      !rawText.startsWith('{"t":"match_result"') &&
+      !rawText.startsWith('{"t":"start"') &&
+      !rawText.startsWith('{"t":"rematch_go"')
     ) {
       sendText(client.partner, rawText);
       return;
@@ -345,6 +745,34 @@ function handleMessage(client, rawText) {
   }
   if (!msg || typeof msg !== 'object') return;
 
+  // 試合開始・再戦開始（使用キャラc1/c2・試合ID midをサーバー側で同期し、キャラ別レートを即時配信）
+  if ((msg.t === 'start' || msg.t === 'rematch_go') && client.partner && !client.partner.closed) {
+    if (client.match && client.match.p1 === client) {
+      const c1 = clampCid(msg.c1);
+      const c2 = clampCid(msg.c2);
+      client.cid = c1;
+      if (client.match.p2) client.match.p2.cid = c2;
+      client.match.c1 = c1;
+      client.match.c2 = c2;
+      client.match.currentMid = Number(msg.mid) || 0;
+      sendText(client.partner, rawText);
+      broadcastMatchStats(client.match, {
+        t: 'stats_update',
+        settled: false,
+        ranked: !!client.match.ranked,
+        mid: client.match.currentMid,
+        c1,
+        c2,
+        p1Stats: getPlayerCharStats(client.match.p1, c1),
+        p2Stats: getPlayerCharStats(client.match.p2, c2)
+      });
+      broadcastLobby();
+      return;
+    }
+    sendText(client.partner, rawText);
+    return;
+  }
+
   // ロビー入室
   if (msg.t === 'lobby_join') {
     clearPending(client);
@@ -358,9 +786,10 @@ function handleMessage(client, rawText) {
       p.partner = null;
       sendJson(p, { t: 'peer_left' });
     }
-    client.name = String(msg.name || '名無し').trim().slice(0, 12) || '名無し';
-    client.cid = Number(msg.cid) || 0;
+    client.cid = clampCid(msg.cid);
+    ensureClientAuth(client, msg.pid, msg.sec, msg.name);
     client.inLobby = true;
+    sendProfileSync(client);
     broadcastLobby();
     return;
   }
@@ -369,15 +798,18 @@ function handleMessage(client, rawText) {
   if (msg.t === 'lobby_update') {
     if (msg.name !== undefined) {
       client.name = String(msg.name || '名無し').trim().slice(0, 12) || '名無し';
+      if (client.authed && client.pid && ratingsStore.players[client.pid]) {
+        ratingsStore.players[client.pid].name = client.name;
+      }
     }
     if (msg.cid !== undefined) {
-      client.cid = Number(msg.cid) || 0;
+      client.cid = clampCid(msg.cid);
     }
     broadcastLobby();
     return;
   }
 
-  // ロビーで相手を選んで対戦申し込み（承諾待ちへ）
+  // ロビーで相手を選んで対戦申し込み（ランク戦 / カジュアル戦を選択可能）
   if (msg.t === 'lobby_challenge') {
     if (client.partner || client.pendingTo || client.pendingFrom) return;
     const targetId = Number(msg.targetId);
@@ -391,19 +823,26 @@ function handleMessage(client, rawText) {
       client.name = String(msg.name || '名無し').trim().slice(0, 12) || '名無し';
     }
     if (msg.cid !== undefined) {
-      client.cid = Number(msg.cid) || 0;
+      client.cid = clampCid(msg.cid);
     }
+    const ranked = msg.ranked !== false;
+    const cs = getPlayerCharStats(client, client.cid);
     client.pendingTo = target;
+    client.pendingRanked = ranked;
     target.pendingFrom = client;
+    target.pendingRanked = ranked;
     sendJson(target, {
       t: 'challenge_recv',
       fromId: client.id,
       name: client.name,
       cid: client.cid,
-      wins: client.wins,
-      streak: client.streak
+      rate: cs.rate,
+      wins: cs.wins,
+      losses: cs.losses,
+      streak: cs.streak,
+      ranked
     });
-    sendJson(client, { t: 'challenge_sent', targetId: target.id, name: target.name });
+    sendJson(client, { t: 'challenge_sent', targetId: target.id, name: target.name, ranked });
     broadcastLobby();
     return;
   }
@@ -412,11 +851,16 @@ function handleMessage(client, rawText) {
   if (msg.t === 'lobby_challenge_res') {
     const challenger = client.pendingFrom;
     if (!challenger) return;
+    const ranked = !!client.pendingRanked;
     client.pendingFrom = null;
-    if (challenger.pendingTo === client) challenger.pendingTo = null;
+    client.pendingRanked = false;
+    if (challenger.pendingTo === client) {
+      challenger.pendingTo = null;
+      challenger.pendingRanked = false;
+    }
     if (msg.accept && !challenger.closed && challenger.inLobby && !challenger.partner) {
       // 申し込まれた側(client)を1P、申し込んだ側(challenger)を2Pとして対戦開始
-      pairClients(client, challenger);
+      pairClients(client, challenger, ranked);
     } else {
       if (!challenger.closed) {
         sendJson(challenger, { t: 'challenge_declined', name: client.name });
@@ -448,11 +892,14 @@ function handleMessage(client, rawText) {
     client.inLobby = false;
     client.spectating = match;
     match.spectators.add(client);
+    const p1s = getPlayerCharStats(match.p1, match.c1);
+    const p2s = getPlayerCharStats(match.p2, match.c2);
     sendJson(client, {
       t: 'spectate_joined',
       matchId: match.id,
-      p1: { name: match.p1.name, cid: match.p1.cid, wins: match.p1.wins, streak: match.p1.streak },
-      p2: { name: match.p2.name, cid: match.p2.cid, wins: match.p2.wins, streak: match.p2.streak }
+      ranked: !!match.ranked,
+      p1: Object.assign({ name: match.p1.name }, p1s),
+      p2: Object.assign({ name: match.p2.name }, p2s)
     });
     sendJson(match.p1, { t: 'spec_count', count: match.spectators.size });
     broadcastLobby();
@@ -467,41 +914,62 @@ function handleMessage(client, rawText) {
     return;
   }
 
-  // 試合決着時の戦績・連勝数更新（1Pから報告）
-  if (msg.t === 'match_result' && client.match && client.match.p1 === client) {
+  // 試合決着時の戦績・キャラ別レート更新（1P・2P両者の報告一致で確定）
+  if (msg.t === 'match_result' && client.match && (client.match.p1 === client || client.match.p2 === client)) {
     const m = client.match;
+    const mid = Number(msg.mid) || m.currentMid || 0;
     const w = Number(msg.winnerSide);
-    if (w === 0) {
-      m.p1.wins++;
-      m.p1.streak++;
-      if (m.p2) m.p2.streak = 0;
-    } else if (w === 1 && m.p2) {
-      m.p2.wins++;
-      m.p2.streak++;
-      m.p1.streak = 0;
+    if ((w !== 0 && w !== 1) || m.settledMids.has(mid)) return;
+
+    const c1 = msg.c1 !== undefined ? clampCid(msg.c1) : m.c1;
+    const c2 = msg.c2 !== undefined ? clampCid(msg.c2) : m.c2;
+
+    let rep = m.reports.get(mid);
+    if (!rep) {
+      rep = { p1: undefined, p2: undefined, c1, c2 };
+      m.reports.set(mid, rep);
     }
-    const statPayload = {
-      t: 'stats_update',
-      p1Stats: { wins: m.p1.wins, streak: m.p1.streak },
-      p2Stats: m.p2 ? { wins: m.p2.wins, streak: m.p2.streak } : { wins: 0, streak: 0 }
-    };
-    sendJson(m.p1, statPayload);
-    if (m.p2 && !m.p2.closed) sendJson(m.p2, statPayload);
-    for (const sp of m.spectators) {
-      if (!sp.closed) sendJson(sp, statPayload);
+    if (client === m.p1) {
+      rep.p1 = w;
+      rep.c1 = c1;
+      rep.c2 = c2;
+    } else {
+      rep.p2 = w;
+    }
+
+    if (rep.p1 !== undefined && rep.p2 !== undefined) {
+      m.reports.delete(mid);
+      if (rep.p1 === rep.p2) {
+        settleMatchResult(m, mid, rep.p1, rep.c1, rep.c2);
+      } else {
+        m.settledMids.add(mid);
+        const p1Stats = Object.assign(getPlayerCharStats(m.p1, rep.c1), { delta: 0 });
+        const p2Stats = Object.assign(getPlayerCharStats(m.p2, rep.c2), { delta: 0 });
+        broadcastMatchStats(m, {
+          t: 'stats_update',
+          settled: true,
+          ranked: !!m.ranked,
+          mid,
+          c1: rep.c1,
+          c2: rep.c2,
+          p1Stats,
+          p2Stats,
+          rateMsg: '通信結果が一致しなかったためレート変動なし'
+        });
+      }
     }
     return;
   }
 
-  // 番号なし自動マッチング（互換用）
+  // 番号なし自動マッチング（オフラインType-C直結用：カジュアル扱い）
   if (msg.t === 'quick') {
-    client.name = String(msg.name || '名無し').trim().slice(0, 12) || '名無し';
-    client.cid = Number(msg.cid) || 0;
+    client.cid = clampCid(msg.cid);
+    ensureClientAuth(client, msg.pid, msg.sec, msg.name);
     if (quickWaiter === client) return;
     if (quickWaiter && !quickWaiter.closed && !quickWaiter.socket.destroyed) {
       const host = quickWaiter;
       quickWaiter = null;
-      pairClients(host, client);
+      pairClients(host, client, false);
     } else {
       quickWaiter = client;
       sendJson(client, { t: 'waiting' });
@@ -509,7 +977,7 @@ function handleMessage(client, rawText) {
     return;
   }
 
-  // ルーム指定マッチング（互換用）
+  // ルーム指定マッチング（互換用：カジュアル扱い）
   if (msg.t === 'join') {
     const room = String(msg.room || '0000');
     client.room = room;
@@ -517,14 +985,14 @@ function handleMessage(client, rawText) {
     if (!r) {
       r = { p1: client, p2: null };
       rooms.set(room, r);
-      sendJson(client, { t: 'joined', role: 1 });
+      sendJson(client, { t: 'joined', role: 1, ranked: false });
     } else if (!r.p1) {
       r.p1 = client;
-      sendJson(client, { t: 'joined', role: 1 });
-      if (r.p2) pairClients(r.p1, r.p2);
+      sendJson(client, { t: 'joined', role: 1, ranked: false });
+      if (r.p2) pairClients(r.p1, r.p2, false);
     } else if (!r.p2 && r.p1 !== client) {
       r.p2 = client;
-      pairClients(r.p1, r.p2);
+      pairClients(r.p1, r.p2, false);
     } else {
       sendJson(client, { t: 'err', msg: 'ルームが満員です' });
     }
@@ -538,14 +1006,74 @@ function handleMessage(client, rawText) {
 }
 
 const server = http.createServer((req, res) => {
-  const urlPath = (req.url || '/').split('?')[0];
+  const reqUrl = new URL(req.url || '/', 'http://localhost');
+  const urlPath = reqUrl.pathname;
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Cache-Control': 'no-store'
+  };
+
+  if (urlPath === '/api/ranking') {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, corsHeaders); res.end(); return;
+    }
+    if (req.method === 'GET') {
+      (async () => {
+        await dataReady;
+        if (USE_GIST && !gistLoaded) await loadAllData();
+        const cid = clampCid(reqUrl.searchParams.get('cid'));
+        const pid = sanitizeId(reqUrl.searchParams.get('pid'), 32);
+        const list = buildRankingList(cid, pid);
+        let myProfile = null;
+        if (pid && ratingsStore.players[pid]) {
+          const rec = ratingsStore.players[pid];
+          myProfile = { name: rec.name, chars: rec.chars };
+        }
+        res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+        res.end(JSON.stringify({ ok: true, cid, list, myProfile, storage: USE_GIST ? 'gist' : 'local' }));
+      })();
+      return;
+    }
+    res.writeHead(405, corsHeaders); res.end(); return;
+  }
+
+  if (urlPath === '/api/profile') {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, corsHeaders); res.end(); return;
+    }
+    if (req.method === 'GET') {
+      (async () => {
+        await dataReady;
+        if (USE_GIST && !gistLoaded) await loadAllData();
+        const pid = sanitizeId(reqUrl.searchParams.get('pid'), 32);
+        const sec = sanitizeId(reqUrl.searchParams.get('sec'), 64);
+        if (!pid || !sec) {
+          res.writeHead(400, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+          res.end(JSON.stringify({ ok: false, msg: '引き継ぎコードの形式が正しくありません' }));
+          return;
+        }
+        const rec = ratingsStore.players[pid];
+        if (!rec) {
+          res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+          res.end(JSON.stringify({ ok: true, found: false, chars: normalizePlayerRecord(null).chars }));
+          return;
+        }
+        if (rec.sec && rec.sec !== sec) {
+          res.writeHead(403, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+          res.end(JSON.stringify({ ok: false, msg: '引き継ぎコードが一致しません' }));
+          return;
+        }
+        res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
+        res.end(JSON.stringify({ ok: true, found: true, name: rec.name, chars: rec.chars }));
+      })();
+      return;
+    }
+    res.writeHead(405, corsHeaders); res.end(); return;
+  }
+
   if (urlPath === '/api/feedback') {
-    const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Cache-Control': 'no-store'
-    };
     if (req.method === 'OPTIONS') {
       res.writeHead(204, corsHeaders);
       res.end();
@@ -553,8 +1081,8 @@ const server = http.createServer((req, res) => {
     }
     if (req.method === 'GET') {
       (async () => {
-        await feedbackReady;
-        if (USE_GIST && !gistLoaded) await loadFeedback();
+        await dataReady;
+        if (USE_GIST && !gistLoaded) await loadAllData();
         res.writeHead(200, Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, corsHeaders));
         res.end(JSON.stringify({ ok: true, items: feedbackItems }));
       })();
@@ -618,6 +1146,7 @@ const server = http.createServer((req, res) => {
     res.end();
     return;
   }
+
   if (urlPath === '/health') {
     const lobbyUsers = getLobbyUsers();
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
@@ -627,6 +1156,7 @@ const server = http.createServer((req, res) => {
       waiting: lobbyUsers.filter(u => u.status === 'waiting').length + (quickWaiter ? 1 : 0),
       lobby: lobbyUsers,
       matches: totalMatches,
+      ratedPlayers: Object.keys(ratingsStore.players).length,
       uptimeSec: Math.round(process.uptime())
     }));
     return;
@@ -636,7 +1166,7 @@ const server = http.createServer((req, res) => {
     fs.readFile(htmlPath, (err, data) => {
       if (err) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('index.html が見つかりません。ws_server_2_3.js と同じフォルダに index.html を置いてください。');
+        res.end('index.html が見つかりません。サーバーファイルと同じフォルダに index.html を置いてください。');
         return;
       }
       res.writeHead(200, {
@@ -703,13 +1233,15 @@ server.on('upgrade', (req, socket) => {
 
   const client = {
     id: nextClientId++,
+    pid: '',
+    sec: '',
+    authed: false,
     name: '名無し',
     cid: 0,
-    wins: 0,
-    streak: 0,
     inLobby: false,
     pendingTo: null,
     pendingFrom: null,
+    pendingRanked: false,
     match: null,
     spectating: null,
     socket,
@@ -792,8 +1324,8 @@ server.listen(PORT, '0.0.0.0', () => {
   const rawHost = os.hostname();
   const localHost = rawHost.endsWith('.local') ? rawHost : `${rawHost}.local`;
   console.log('======================================================');
-  console.log(` 2D対戦格闘ゲーム ロビー・観戦サーバー起動完了 (ポート: ${PORT})`);
-  console.log(` 意見保存先: ${USE_GIST ? 'GitHub Gist' : 'ローカル feedback.json'}`);
+  console.log(` 2D対戦格闘ゲーム ロビー・観戦・レートサーバー起動完了 (ポート: ${PORT})`);
+  console.log(` 保存先: ${USE_GIST ? 'GitHub Gist (feedback.json / ratings.json)' : 'ローカル feedback.json / ratings.json'}`);
   console.log('------------------------------------------------------');
   console.log(` 【PC側(1P) URL】   http://localhost:${PORT}/?auto=local`);
   console.log(` 【スマホ側(2P) URL】 http://${localHost}:${PORT}/?auto=local`);
