@@ -666,6 +666,19 @@
       border: 1px solid currentColor;
       background: rgba(0, 0, 0, .35);
     }
+    .title-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: bold;
+      margin-left: 4px;
+      background: rgba(255, 255, 255, .08);
+      border: 1px solid rgba(255, 255, 255, .3);
+    }
+    .vbtn.locked, .cswatch.locked {
+      opacity: .42;
+    }
     .mode-pill {
       display: inline-block;
       padding: 3px 9px;
@@ -1251,6 +1264,7 @@
         </div>
       </div>
       <canvas id="visPreview" width="420" height="132"></canvas>
+      <div id="visUnlockInfo" style="font-size:11px;color:#ffd34d;margin-bottom:6px;background:#131622;border:1px solid #353b52;border-radius:8px;padding:5px 8px;line-height:1.45"></div>
 
       <div class="vsec">描写スタイル</div>
       <div class="orow" id="visStyleRow"></div>
@@ -1409,7 +1423,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '4.4.4';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '4.5.1';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1556,6 +1570,7 @@
       throwAnimSuplex: 55,        // サプレックス系
       throwAnimDrain: 60,         // ゲージ強奪系
       throwAnimShun: 68,          // 滅殺・天衝（超必殺コマ投げ）
+      throwAnimWallAa: 46,        // 弾キャラ対空ヒット時のズーム＋吹き飛ばし＋壁激突演出
       throwTechStun: 30,          // 投げ抜け成功後、両者の硬直フレーム
       throwHitstop: 8, throwShake: 9,   // 投げ決着時のヒットストップ / 画面揺れ
 
@@ -1754,11 +1769,11 @@
           JK:  { n: 'ジャンプK',            s: 7,  a: 6,  t: 28, d: 550,  r: 1.45, backR: 1.35, h: 'm', g: -3, v: 3, air: 1 },
           NS:  { n: '地上弾',               s: 10, a: 0,  t: 42, fb: 'z_norm', },
           NSM: { n: 'メガ・キャノン',       s: 1,  a: 0,  t: 12,  fb: 'z_mega',  },
-          FS:  { n: 'ライジングアッパー',   s: 5,  a: 10, t: 55, d: 1000, r: 1.25, h: 'h', g: -30, v: 0,  kd: 110, up: 1, aaInv: 12 },
+          FS:  { n: 'ライジングアッパー',   s: 5,  a: 10, t: 55, d: 1000, r: 1.25, h: 'h', g: -30, v: 0,  kd: 135, up: 1, aaInv: 12, wallBounceAa: 1 },
           DS:  { n: 'エア・シューター',     s: 15, a: 0,  t: 30, fb: 'z_air', hop: 1,  },
           BS:  { n: 'エナジーナックル',     s: 13, a: 3,  t: 29, d: 1000, r: 1.2, h: 'm', g: 5,   v: 10, chip: 800, lowWindup: 1,  },
           XN:  { n: 'EX地上弾',             s: 5,  a: 0,  t: 16, fb: 'z_ex' },
-          XF:  { n: 'EXライジングアッパー', s: 3,  a: 10, t: 60, d: 1300, r: 1.25, h: 'h', g: -44, v: 0,  kd: 140, up: 1, inv: 14 },
+          XF:  { n: 'EXライジングアッパー', s: 3,  a: 10, t: 60, d: 1300, r: 1.25, h: 'h', g: -44, v: 0,  kd: 165, up: 1, inv: 14, wallBounceAa: 1 },
           XD:  { n: 'EXエア・シューター',   s: 9,  a: 0,  t: 25, fb: 'z_air_ex', hop: 1 },
           XB:  { n: 'EXエナジーナックル',   s: 9,  a: 3,  t: 22, d: 1300, r: 1.85, h: 'm', g: 11,  v: 22, chip: 1040, lowWindup: 1 },
           GB:  { n: 'ショックブロー(GB)',   s: 28, a: 3,  t: 54, d: 1000, r: 1.5,  h: 'h', kd: 95,  gb: 60, armor: 2 },
@@ -1776,17 +1791,17 @@
           FP:  { n: '肘打ち(中段)',             s: 8, a: 3,  t: 36, d: 850,  r: 1.4,  h: 'm', g: -4,  v: 2,  c: 1 },
           DP:  { n: 'ショートパンチ',           s: 4,  a: 2,  t: 10, d: 350,  r: 1.15, h: 'h', g: -2,   v: 6,  c: 1, rapid: 1 },
           BP:  { n: 'ヘビーボディブロー',       s: 7,  a: 3,  t: 34, d: 1050, r: 1.3,  h: 'h', g: -4,  v: 3,  c: 1, noPush: 1 },
-          NK:  { n: 'ハイキック',               s: 6,  a: 3,  t: 38, d: 850,  r: 1.3,    h: 'h', g: 1,   v: 3, },
-          FK:  { n: '膝蹴り',                   s: 9,  a: 3,  t: 35, d: 1100, r: 1.5,  h: 'h', g: 1,   v: 3,  mv: 1.5},
-          DK:  { n: 'ローキック',               s: 5,  a: 3,  t: 18, d: 480,  r: 1,  h: 'l', g: -1,   v: 9, rapid: 1, rapidTo: ['BP']},   // rapidTo:['BP'] = ヒット/ガード後すぐ後ろPを押すとキャンセルして後ろPが出る
-          BK:  { n: 'バックスピンキック',       s: 9,  a: 3,  t: 38, d: 1200, r: 2,    h: 'h', g: 1,   v: 3,  mv: -1.5, },
+          NK:  { n: 'ハイキック',               s: 6,  a: 3,  t: 33, d: 850,  r: 1.3,    h: 'h', g: 1,   v: 3, },
+          FK:  { n: '膝蹴り',                   s: 9,  a: 3,  t: 31, d: 1100, r: 1.5,  h: 'h', g: 1,   v: 3,  mv: 1.5},
+          DK:  { n: 'ローキック',               s: 5,  a: 3,  t: 16, d: 480,  r: 1,  h: 'l', g: -1,   v: 9, rapid: 1, rapidTo: ['BP']},   // rapidTo:['BP'] = ヒット/ガード後すぐ後ろPを押すとキャンセルして後ろPが出る
+          BK:  { n: 'バックスピンキック',       s: 9,  a: 3,  t: 33, d: 1200, r: 2,    h: 'h', g: 1,   v: 3,  mv: -1.5, },
           JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 1050, r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
           JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 700,  r: 1.55, backR: 1.4, h: 'm', g: -3, v: 3, air: 1 },
           NS:  { n: 'ショルダータックル',       s: 22, a: 7,  t: 38, d: 1150, r: 0.1, h: 'h', g: 7,   v: 9,  mv: 19, mvAfterStart: 1, exC: 1 },
           FS:  { n: 'サマーソルト',             s: 5,  a: 7,  t: 53, d: 1350, r: 1.25, h: 'h', g: -32, v: 0,  kd: 85, up: 1, aaInv: 8 },
           DS:  { n: 'デストロイサプレックス',   s: 8,  a: 2,  t: 74, d: 2500, r: 1.8, th: 1, thType: 'suplex', cmd: 1, pushFar: 1, kd: 32 },
           BS:  { n: 'ダッシュステップ(高速ステップ)',   s: 5,  t: 13, mv: 10},
-          XN:  { n: 'EXショルダータックル',     s: 1, a: 18,  t: 20, d: 1500, r: 0.01,  h: 'h', g: 7,   v: 18, mv: 32, mvAfterStart: 1 },
+          XN:  { n: 'EXショルダータックル',     s: 10, a: 12,  t: 25, d: 1500, r: 0.01,  h: 'h', g: 7,   v: 18, mv: 32, mvAfterStart: 1 },
           XF:  { n: 'EXサマーソルト',           s: 3,  a: 7,  t: 51, d: 1600, r: 1.3,  h: 'h', g: -32, v: 0,  kd: 83, up: 1, inv: 12 },
           XD:  { n: 'EXデストロイサプレックス', s: 5,  a: 2,  t: 76, d: 3300, r: 2.1,  th: 1, thType: 'suplex', cmd: 1, kd: 35 , pushFar: 1},
           XB:  { n: 'EXダッシュスルー',         s: 1,  a: 20, t: 20, mv: 9.4,  projInv: 22, dashDerive: { P: 'XBSP', K: 'XBSK' } },
@@ -1799,7 +1814,7 @@
         }
       },
       {
-        id: 2, name: '特殊キャラ', role: '弾キラー・ハメ特化', spd: 1.75, col: '#c07aff',
+        id: 2, name: '特殊キャラ', role: '弾キラー・ハメ特化', spd: 2.2, col: '#c07aff',
         chKey: 'NS', chTo: 'NSM', superName: 'カオス・ジェネレーター', gbName: 'ロングブレイカー',
         M: {
           NP:  { n: '大振りなぎ払い',             s: 16, a: 4,  t: 46, d: 1000, r: 1.8,  h: 'h', g: -9,  v: 2,  c: 1 },
@@ -1820,7 +1835,7 @@
           BS:  { n: 'シャドウスライド(弾抜け)',   s: 14,  a: 14, t: 48, d: 700,  r: 1.4,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
           XN:  { n: 'EXブーメランストック(全充填)', s: 5, a: 0, t: 16, stockMax: 1 },
           XF:  { n: 'EXブーメランスロー',         s: 6,  a: 0,  t: 12, fb: 's_boom_ex', needStock: 1 },
-          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX/Lv+2)', s: 5,  a: 2,  t: 56, d: 750, r: 1.1,  th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 2, pushFar: 1, kd: 65 },
+          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX/Lv+2)', s: 5,  a: 20,  t: 56, d: 750, r: 1.15, th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 2, pushFar: 1, kd: 65, mv: 10, mvEnd: 7, armor: 2, armorStart: 1, upperArmor: 1 ,mvAfterStart: 1},
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
@@ -1836,10 +1851,10 @@
           FP:  { n: '兜割り(中段)',         s: 12, a: 3,  t: 36, d: 900,  r: 1.35, h: 'm', g: -3,  v: 3,  c: 1 },
           DP:  { n: '疾風突き',             s: 4,  a: 2,  t: 12, d: 380,  r: 1.05, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1 },
           BP:  { n: '剛烈双拳(2連正拳)',    s: 15, a: 3,  t: 44, d: 1050, r: 1.45, h: 'h', g: -5,  v: 6,  c: 1, mv: 2.0, mvEnd: 24, lightPush: 1, doublePunch: 1, hit2: { s: 24, a: 4, d: 1350, r: 1.65, h: 'h', g: -4, v: 5 } },
-          NK:  { n: '双旋廻し蹴り(2連)',    s: 7,  a: 3,  t: 36, d: 500,  r: 1.55, h: 'h', g: 0,   v: 6,  mv: 2.1, mvEnd: 20, lightPush: 1, spinDoubleKick: 1, hit2: { s: 16, a: 3, d: 650, r: 1.75, h: 'h', g: 1, v: 4 } },
-          FK:  { n: '踏み込み蹴り',         s: 10, a: 3,  t: 34, d: 1050, r: 1.65, h: 'h', g: 0,   v: 3,  mv: 1.8 },
-          DK:  { n: '薙ぎ払い',             s: 8,  a: 3,  t: 36, d: 800,  r: 1.6,  h: 'l', g: -6,  v: 0,  kd: 95 },
-          BK:  { n: '昇天脚(対空)',         s: 8,  a: 5,  t: 31, d: 1000, r: 1.15, h: 'h', g: -4,  v: 3,  antiAir: 1, aaPartInv: 15, highAntiAirKick: 1 },
+          NK:  { n: '双旋廻し蹴り(2連)',    s: 6,  a: 3,  t: 31, d: 500,  r: 1.75, h: 'h', g: -1,  v: 5,  mv: 2.4, mvEnd: 20, lightPush: 1, spinDoubleKick: 1, hit2: { s: 15, a: 3, d: 650, r: 1.95, h: 'h', g: -1, v: 9, lightPush: 1 } },
+          FK:  { n: '踏み込み蹴り',         s: 8,  a: 3,  t: 30, d: 1050, r: 1.9,  h: 'h', g: 0,   v: 4,  mv: 2.2 },
+          DK:  { n: '薙ぎ払い',             s: 7,  a: 3,  t: 33, d: 800,  r: 1.75, h: 'l', g: -6,  v: 0,  kd: 95 },
+          BK:  { n: '昇天脚(対空)',         s: 8,  a: 5,  t: 29, d: 1000, r: 1.25, h: 'h', g: -4,  v: 3,  antiAir: 1, aaPartInv: 15, highAntiAirKick: 1 },
           JP:  { n: 'ジャンプP',            s: 5,  a: 4,  t: 24, d: 1000, r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
           JK:  { n: 'ジャンプK',            s: 6,  a: 6,  t: 28, d: 800,  r: 1.5,  backR: 1.35, h: 'm', g: -3, v: 3, air: 1 },
           JDK: { n: '天墜脚(急降下)',       s: 6,  a: 18, t: 28, d: 950,  r: 1.2,  h: 'm', g: 2,   v: 6,  air: 1, dive: 1 },
@@ -1900,7 +1915,7 @@
         x, y: 0, vy: 0, vx: 0, jx: 0, f: 1, hp: mh, rhp: mh, maxHp: mh, g: 0, s: 'i', t: 0, dnMax: 50, supCd: 0, m: null, fr: 0, cmb: 0,
         cid, c: CHARS[cid].col, fb: 0, n: '', cr: 0, gd: 0, inL: 0, inR: 0, hit: 0, gw: 0, airUsed: 0, airFbUsed: 0,
         stock: cid === 2 ? 1 : 0, boomLv: 0, bkTap: 0, prevBk: 0, thWin: 0, thBy: null, thM: null, thDir: 1,
-        thType: 'slam', thDur: 28, thTarget: null, thBaseX: 0,
+        thType: 'slam', thDur: 28, thTarget: null, thBaseX: 0, thStartX: 0, thStartY: 0, thEndX: 0, fbFired: 0,
         chaosQ: 0, chaosT: 0, chaosIdx: 0, pop: '', popT: 0, w: 0, cf: 0,
         cd: 0, dn: 0, cs: 0, pun: false, lsid: 0, cmbSids: [], mid: 0, twT: 0, twK: '', twSid: 0, chaosSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
         armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
@@ -2021,6 +2036,57 @@
       2: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
       3: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 }
     };
+    const RANK_META = { localMatches: 0, localWins: 0 };
+    try {
+      const rm = JSON.parse(localStorage.getItem('fgt2d_rank_meta') || 'null');
+      if (rm && typeof rm === 'object') {
+        RANK_META.localMatches = Number(rm.localMatches) | 0;
+        RANK_META.localWins = Number(rm.localWins) | 0;
+      }
+    } catch (e) { }
+    function saveRankMeta() {
+      try { localStorage.setItem('fgt2d_rank_meta', JSON.stringify(RANK_META)); } catch (e) { }
+    }
+    function getRankedSummary() {
+      let sW = 0, sL = 0, maxR = 1500;
+      for (let c = 0; c < 4; c++) {
+        const st = MY_CHAR_RATES[c];
+        if (!st) continue;
+        sW += (st.wins | 0);
+        sL += (st.losses | 0);
+        if ((st.maxRate || 1500) > maxR) maxR = st.maxRate;
+      }
+      return {
+        matches: Math.max(sW + sL, RANK_META.localMatches),
+        wins: Math.max(sW, RANK_META.localWins),
+        maxRate: maxR
+      };
+    }
+    function getTitleForStats(st) {
+      const w = (st && (st.wins | 0)) || 0;
+      const l = (st && (st.losses | 0)) || 0;
+      const m = w + l;
+      const r = (st && Number(st.rate)) || 1500;
+      const sk = (st && (st.streak | 0)) || 0;
+      if (r >= 2000 && w >= 30) return { name: '頂点のレジェンド', col: '#ff5d73' };
+      if (r >= 1850 || w >= 50) return { name: '不敗の覇者', col: '#c07aff' };
+      if (w >= 30 || m >= 50) return { name: '百戦錬磨の猛者', col: '#ffd34d' };
+      if (sk >= 5) return { name: '疾風の連勝王', col: '#ff922b' };
+      if (w >= 15 || m >= 25) return { name: '歴戦のファイター', col: '#6fe3ff' };
+      if (w >= 5 || m >= 10) return { name: '新進の挑戦者', col: '#38d9a9' };
+      if (m >= 1) return { name: '初陣の格闘家', col: '#ced4da' };
+      return { name: '新米ファイター', col: '#9ba3be' };
+    }
+    function getRankRewardUnlockCount(prevM, nextM) {
+      const milestones = [
+        [1, '限定カラー「🏆 チャンピオンゴールド」'],
+        [5, '限定頭装備「🏆 勝利の月桂冠」'],
+        [15, '限定背中装備「🏆 覇王マント」'],
+        [30, '限定オーラ「🏆 覇者の極光」'],
+        [50, '限定スタイル「🏆 プリズム神話」＆「🏆 プラチナカラー」']
+      ];
+      return milestones.filter(([req]) => prevM < req && nextM >= req).map(([, name]) => name);
+    }
     function applyMyCharRates(charsObj) {
       if (!charsObj || typeof charsObj !== 'object') return;
       for (let c = 0; c < 4; c++) {
@@ -2033,6 +2099,12 @@
           losses: Number(s.losses) | 0,
           streak: Number(s.streak) | 0
         };
+      }
+      const sum = getRankedSummary();
+      if (sum.matches > RANK_META.localMatches || sum.wins > RANK_META.localWins) {
+        RANK_META.localMatches = Math.max(RANK_META.localMatches, sum.matches);
+        RANK_META.localWins = Math.max(RANK_META.localWins, sum.wins);
+        saveRankMeta();
       }
       if (typeof renderMyCharRateUI === 'function') renderMyCharRateUI();
     }
@@ -2059,7 +2131,7 @@
         thMKey: p.thM ? p.thM.k : null,
         thDir: p.thDir, thType: p.thType, thDur: p.thDur,
         thTargetId: p.thTarget === P ? 1 : p.thTarget === E ? 2 : 0,
-        thBaseX: p.thBaseX,
+        thBaseX: p.thBaseX, thStartX: p.thStartX || 0, thStartY: p.thStartY || 0, thEndX: p.thEndX || 0, fbFired: p.fbFired || 0,
         chaosQ: p.chaosQ, chaosT: p.chaosT, chaosIdx: p.chaosIdx,
         pop: p.pop, popT: p.popT, w: p.w, cf: p.cf,
         cd: p.cd, dn: p.dn, cs: p.cs, pun: p.pun, lsid: p.lsid, cmbSids: (p.cmbSids || []).slice(), mid: p.mid,
@@ -2087,7 +2159,7 @@
       p.thM = st.thMKey ? thMChar.M[st.thMKey] : null;
       p.thDir = st.thDir; p.thType = st.thType; p.thDur = st.thDur;
       p.thTarget = st.thTargetId === 1 ? P : st.thTargetId === 2 ? E : null;
-      p.thBaseX = st.thBaseX;
+      p.thBaseX = st.thBaseX; p.thStartX = st.thStartX || 0; p.thStartY = st.thStartY || 0; p.thEndX = st.thEndX || 0; p.fbFired = st.fbFired || 0;
       p.chaosQ = st.chaosQ; p.chaosT = st.chaosT; p.chaosIdx = st.chaosIdx;
       p.pop = st.pop; p.popT = st.popT; p.w = st.w; p.cf = st.cf;
       p.cd = st.cd; p.dn = st.dn; p.cs = st.cs; p.pun = st.pun; p.lsid = st.lsid; p.cmbSids = (st.cmbSids || []).slice(); p.mid = st.mid;
@@ -2140,7 +2212,8 @@
           idle: FM.idle, active: FM.active, adv: FM.adv,
           lastMove: FM.lastMove,
           lastData: FM.lastData ? { s: FM.lastData.s, a: FM.lastData.a, t: FM.lastData.t } : null,
-          atkSide: FM.atkSide, atkBusy: FM.atkBusy, defBusy: FM.defBusy
+          atkSide: FM.atkSide, tick: FM.tick, pLast: FM.pLast, eLast: FM.eLast,
+          pHadBusy: FM.pHadBusy, eHadBusy: FM.eHadBusy, lastMidP: FM.lastMidP, lastMidE: FM.lastMidE
         }
       };
     }
@@ -2172,7 +2245,10 @@
         FM.idle = snap.FM.idle; FM.active = snap.FM.active; FM.adv = snap.FM.adv;
         FM.lastMove = snap.FM.lastMove;
         FM.lastData = snap.FM.lastData ? { s: snap.FM.lastData.s, a: snap.FM.lastData.a, t: snap.FM.lastData.t } : null;
-        FM.atkSide = snap.FM.atkSide; FM.atkBusy = snap.FM.atkBusy; FM.defBusy = snap.FM.defBusy;
+        FM.atkSide = snap.FM.atkSide; FM.tick = snap.FM.tick || 0;
+        FM.pLast = snap.FM.pLast ?? -1; FM.eLast = snap.FM.eLast ?? -1;
+        FM.pHadBusy = snap.FM.pHadBusy || 0; FM.eHadBusy = snap.FM.eHadBusy || 0;
+        FM.lastMidP = snap.FM.lastMidP || 0; FM.lastMidE = snap.FM.lastMidE || 0;
       }
     }
 
@@ -2493,7 +2569,9 @@
       if (topBarEl) topBarEl.classList.toggle('match', !!(NET.active || LOCAL_VS.active));
 
       const bhbBtn = document.getElementById('bhb');
+      const bfmBtn = document.getElementById('bfm');
       if (bhbBtn) bhbBtn.style.display = (NET.spectate || NET.active || LOCAL_VS.active) ? 'none' : '';
+      if (bfmBtn) bfmBtn.style.display = (NET.spectate || NET.active || LOCAL_VS.active) ? 'none' : '';
       if (NET.spectate) {
         bMenu.textContent = '👁 観戦中';
         bMenu.classList.add('live');
@@ -2564,54 +2642,86 @@
     }
 
     const FM = {
-      max: 64, p: [], e: [], idle: 0, active: 0, adv: null, lastMove: '', lastData: null, atkSide: 0, atkBusy: 0, defBusy: 0
+      max: 60, p: [], e: [], idle: 0, active: 0, adv: null, lastMove: '', lastData: null,
+      atkSide: 0, tick: 0, pLast: -1, eLast: -1, pHadBusy: 0, eHadBusy: 0, lastMidP: 0, lastMidE: 0
     };
     function resetFM() {
-      FM.p = []; FM.e = []; FM.idle = 0; FM.active = 0; FM.adv = null; FM.atkSide = 0; FM.atkBusy = 0; FM.defBusy = 0;
+      FM.p = []; FM.e = []; FM.idle = 0; FM.active = 0; FM.adv = null;
+      FM.atkSide = 0; FM.tick = 0; FM.pLast = -1; FM.eLast = -1; FM.pHadBusy = 0; FM.eHadBusy = 0;
     }
     function isBusy(q) {
       return q.s === 'atk' || q.s === 'ch' || q.s === 'hs' || q.s === 'bs' || q.s === 'gb' || q.s === 'dn' || q.s === 'spin' || q.s === 'thAtk' || q.s === 'thDef' || q.thWin > 0;
     }
     function classifyFrame(q) {
       const inv = (isInv(q, 0) && isInv(q, 1)) ? 3 : (q.s === 'atk' && q.m && ((q.m.projInv && q.fr <= q.m.projInv) || (q.m.legProjInv && q.fr <= q.m.legProjInv))) ? 2 : (q.s === 'atk' && q.m && ((q.m.aaInv && q.fr <= q.m.aaInv) || (q.m.aaPartInv && q.fr <= q.m.aaPartInv))) ? 1 : 0;
-      if (q.thWin > 0) return { t: 'grab', inv: 3, lbl: '掴み' };
-      if (q.s === 'thAtk') return { t: 'act', inv: 3, lbl: '投げ動作' };
-      if (q.s === 'thDef') return { t: 'stun', inv: 3, lbl: '被投げ' };
-      if (q.s === 'ch') return { t: 'start', inv, lbl: 'タメ' };
+      const armorEnd = q.m ? (q.m.upperArmor ? (q.m.s + (q.m.a || 0)) : q.m.s) : 0;
+      const arm = (q.s === 'atk' && q.m && q.armLeft > 0 && q.fr >= (q.m.armorStart || TUNE.gbArmorStart) && q.fr < armorEnd) ? 1 : 0;
+      if (q.thWin > 0) return { t: 'grab', inv: 3, arm: 0, lbl: '掴み' };
+      if (q.s === 'thAtk') return { t: 'act', inv: 3, arm: 0, lbl: '投げ動作' };
+      if (q.s === 'thDef') return { t: 'stun', inv: 3, arm: 0, lbl: '被投げ' };
+      if (q.s === 'ch') return { t: 'start', inv, arm, lbl: 'タメ' };
       if (q.s === 'atk' && q.m) {
         const m = q.m;
-        if (q.fr < m.s) return { t: 'start', inv, lbl: '発生前' };
+        if (q.fr < m.s) return { t: 'start', inv, arm, lbl: '発生' };
         const actEnd = m.a > 0 ? m.s + m.a : m.s + 1;
-        if (q.fr < actEnd) return { t: 'act', inv, lbl: '持続' };
+        if (q.fr < actEnd) return { t: 'act', inv, arm, lbl: '持続' };
         if (m.hit2) {
-          if (q.fr < m.hit2.s) return { t: 'start', inv, lbl: '2段発生前' };
-          if (q.fr < m.hit2.s + m.hit2.a) return { t: 'act', inv, lbl: '2段持続' };
+          if (q.fr < m.hit2.s) return { t: 'start', inv, arm, lbl: '2段発生' };
+          if (q.fr < m.hit2.s + m.hit2.a) return { t: 'act', inv, arm, lbl: '2段持続' };
         }
-        return { t: 'rec', inv, lbl: '硬直' };
+        return { t: 'rec', inv, arm, lbl: '硬直' };
       }
-      if (q.s === 'hs' || q.s === 'bs' || q.s === 'gb' || q.s === 'dn' || q.s === 'spin') return { t: 'stun', inv, lbl: '被硬直' };
-      if (q.s === 'bstep') return { t: 'mov', inv, lbl: 'バクステ' };
-      if (q.s === 'js' || q.s === 'air') return { t: 'mov', inv, lbl: '空中' };
-      if (q.w !== 0) return { t: 'mov', inv, lbl: '移動' };
-      return { t: 'idle', inv: 0, lbl: '' };
+      if (q.s === 'hs' || q.s === 'bs' || q.s === 'gb' || q.s === 'dn' || q.s === 'spin') return { t: 'stun', inv, arm: 0, lbl: '被硬直' };
+      if (q.s === 'bstep') return { t: 'mov', inv, arm: 0, lbl: 'バクステ' };
+      if (q.s === 'js' || q.s === 'air') return { t: 'mov', inv, arm: 0, lbl: '空中' };
+      if (q.w !== 0) return { t: 'mov', inv, arm: 0, lbl: '移動' };
+      return { t: 'idle', inv: 0, arm: 0, lbl: '' };
     }
     function recordFM() {
-      if (NET.active) return;
+      if (NET.active || NET.spectate || LOCAL_VS.active) return;
       const pBusy = isBusy(P), eBusy = isBusy(E);
+      const hasFb = fbs.length > 0;
       if (pBusy || eBusy) {
         if (!FM.active) { resetFM(); FM.active = 1 }
         FM.idle = 0;
-        if (P.s === 'atk' && P.fr === 1 && P.m) {
-          FM.atkSide = 1; FM.lastMove = P.m.n; FM.lastData = { s: P.m.s, a: P.m.a || 1, t: P.m.t };
-        } else if (E.s === 'atk' && E.fr === 1 && E.m && FM.atkSide !== 1) {
-          FM.atkSide = 2; FM.lastMove = E.m.n; FM.lastData = { s: E.m.s, a: E.m.a || 1, t: E.m.t };
+        if (P.s === 'atk' && P.m && P.mid !== FM.lastMidP) {
+          FM.lastMidP = P.mid;
+          FM.atkSide = 1;
+          FM.lastMove = P.m.n;
+          FM.lastData = { s: P.m.s, a: P.m.a || 1, t: P.m.t };
         }
-        if (FM.atkSide === 1) { if (pBusy) FM.atkBusy++; if (eBusy) FM.defBusy++ }
-        else if (FM.atkSide === 2) { if (eBusy) FM.atkBusy++; if (pBusy) FM.defBusy++ }
+        if (E.s === 'atk' && E.m && E.mid !== FM.lastMidE) {
+          FM.lastMidE = E.mid;
+          if (!pBusy) {
+            FM.atkSide = 2;
+            FM.lastMove = E.m.n;
+            FM.lastData = { s: E.m.s, a: E.m.a || 1, t: E.m.t };
+          }
+        }
+        if (pBusy) { FM.pLast = FM.tick; FM.pHadBusy = 1; }
+        if (eBusy) { FM.eLast = FM.tick; FM.eHadBusy = 1; }
+        // 遠距離飛び道具が1P硬直終了後にヒット/ガードしたケース（1Pは既に動ける状態）
+        if (!FM.pHadBusy && eBusy && (E.s === 'hs' || E.s === 'bs' || E.s === 'dn' || E.s === 'gb' || E.s === 'spin')) {
+          FM.pLast = FM.tick - 1;
+          FM.pHadBusy = 1;
+        }
+        if (!FM.eHadBusy && pBusy && (P.s === 'hs' || P.s === 'bs' || P.s === 'dn' || P.s === 'gb' || P.s === 'spin')) {
+          FM.eLast = FM.tick - 1;
+          FM.eHadBusy = 1;
+        }
+        // SF6準拠（1P視点）：片方が先に動けるようになった瞬間からリアルタイムで硬直差を更新
+        if (FM.pHadBusy && FM.eHadBusy) {
+          if (!pBusy && eBusy) FM.adv = FM.tick - FM.pLast;
+          else if (pBusy && !eBusy) FM.adv = -(FM.tick - FM.eLast);
+          else FM.adv = null;
+        }
+        FM.tick++;
       } else if (FM.active) {
-        if (FM.adv === null && FM.atkSide > 0 && FM.defBusy > 0) FM.adv = FM.defBusy - FM.atkBusy;
+        if (FM.pHadBusy && FM.eHadBusy) FM.adv = FM.eLast - FM.pLast;
+        FM.tick++;
         FM.idle++;
-        if (FM.idle > 28) { FM.active = 0; return }
+        // 飛び道具が画面上に残っている間は記録を継続、そうでなければ6F余白後に静止保持
+        if (!hasFb && FM.idle > 6) { FM.active = 0; return }
       } else {
         return;
       }
@@ -2689,7 +2799,7 @@
 
     function go(p, m, isCmd) {
       const prevS = p.s;
-      p.s = 'atk'; p.m = m; p.fr = 0; p.hit = 0; p.n = isCmd ? (m.n + '★') : m.n; p.mid = ++SID;
+      p.s = 'atk'; p.m = m; p.fr = 0; p.hit = 0; p.fbFired = 0; p.n = isCmd ? (m.n + '★') : m.n; p.mid = ++SID;
       p.pend = [];   // 技を出したら、溜めていた先行入力は消費済み
       if (prevS !== 'i') {
         const inp = (p === P) ? I : CI;
@@ -2728,6 +2838,7 @@
       o.s = 'dn';
       o.t = dur;
       o.dnMax = dur;
+      o._noDec = 1;
       o.fr = 0;
       o.wakeupBuf = null;
       o.pend = [];
@@ -2739,14 +2850,19 @@
 
     function executeThrowAnim(atk, def, m, dir) {
       const thType = m.thType || 'slam';
-      const dur = thType === 'shun' ? TUNE.throwAnimShun : thType === 'suplex' ? TUNE.throwAnimSuplex : thType === 'drain' ? TUNE.throwAnimDrain : TUNE.throwAnimSlam;
+      const dur = thType === 'wallAa' ? TUNE.throwAnimWallAa : thType === 'shun' ? TUNE.throwAnimShun : thType === 'suplex' ? TUNE.throwAnimSuplex : thType === 'drain' ? TUNE.throwAnimDrain : TUNE.throwAnimSlam;
+      const oppCorner = dir > 0 ? W - 26 : 26;
+      const selfCorner = dir > 0 ? 34 : W - 34;
       atk.s = 'thAtk'; atk.fr = 0; atk.thDur = dur; atk.thType = thType; atk.thM = m; atk.thDir = dir; atk.thTarget = def; atk.thWin = 0; atk.thBy = null;
-      atk.n = m.n; atk.y = 0; atk.vy = 0; atk.vx = 0;
+      atk.thStartX = atk.x; atk.thStartY = atk.y; atk.thEndX = thType === 'wallAa' ? selfCorner : atk.x;
+      atk.n = m.n; atk.vy = 0; atk.vx = 0;
+      if (thType !== 'wallAa') atk.y = 0;
       def.s = 'thDef'; def.fr = 0; def.thDur = dur; def.thType = thType; def.thM = m; def.thDir = dir; def.thBy = atk; def.thWin = 0; def.thTarget = null;
-      def.y = 0; def.vy = 0; def.vx = 0; def.airUsed = 0; def.airFbUsed = 0;
-      def.x = atk.x + dir * 30;
-      se('grab');
-      onTutEvent('throw', { p: atk, o: def, m });
+      def.thStartX = def.x; def.thStartY = def.y; def.thEndX = thType === 'wallAa' ? oppCorner : (atk.x + dir * 30);
+      def.vy = 0; def.vx = 0; def.airUsed = 0; def.airFbUsed = 0;
+      if (thType !== 'wallAa') { def.y = 0; def.x = atk.x + dir * 30; }
+      se(thType === 'wallAa' ? 'heavy' : 'grab');
+      if (thType !== 'wallAa') onTutEvent('throw', { p: atk, o: def, m });
     }
 
     const R = a => a * Math.PI / 180;
@@ -2829,7 +2945,49 @@
 
       if (s === 'thAtk') {
         const u = Math.min(1, p.fr / Math.max(1, p.thDur));
-        if (p.thType === 'suplex') {
+        if (p.thType === 'wallAa') {
+          const fr = p.fr || 0;
+          if (fr <= 12) {
+            // フェーズ1：アッパー頂点で相手を空中に打ち上げロック
+            const k = Math.min(1, fr / 8);
+            hh = 38; ln = lerpVal(4, -5, k); eo = -14 * k;
+            aF = lerpArr([95, 130], [176, 182], k);
+            aB = [-30, 20];
+            lF = [64, -22]; lB = [-22, 10]; extF = 18 * k;
+          } else if (fr <= 18) {
+            // フェーズ2前半：空中で大きく体を捻って腕を引く溜めモーション
+            const k = (fr - 12) / 6;
+            hh = 36; ln = lerpVal(-5, -20, k); eo = -6;
+            aF = lerpArr([176, 182], [-88, 148], k);
+            aB = lerpArr([-30, 20], [55, 132], k);
+            lF = [56, -15]; lB = [-38, -28]; extF = 4;
+          } else if (fr <= 25) {
+            // フェーズ2後半：渾身の砲撃ブロー／エネルギー掌底で相手を一直線に吹き飛ばす！
+            const k = Math.min(1, (fr - 18) / 2);
+            hh = 36; ln = lerpVal(-20, 16, k); eo = -4;
+            aF = lerpArr([-88, 148], [92, 90], k);
+            aB = lerpArr([55, 132], [-58, -110], k);
+            lF = [48, -10]; lB = [-44, -26]; extF = 30 * k;
+          } else {
+            // フェーズ3：吹き飛ばした反動で後方へ華麗にバク転跳躍し、反対側の画面端に着地
+            const k = Math.min(1, (fr - 25) / Math.max(1, p.thDur - 25));
+            if (k < 0.72) {
+              const rk = k / 0.72;
+              pivY = 44;
+              tilt = -rk * Math.PI * 2;
+              hh = 32; ln = -6;
+              aF = [50, 135]; aB = [35, 125];
+              lF = [75, -15]; lB = [-20, -60];
+            } else {
+              const lk = (k - 0.72) / 0.28;
+              hh = lerpVal(32, 38, lk); ln = lerpVal(-8, 0, lk);
+              aF = lerpArr([50, 135], [40, 120], lk);
+              aB = lerpArr([35, 125], [20, 110], lk);
+              lF = lerpArr([58, -8], [22, 8], lk);
+              lB = lerpArr([-26, -18], [-22, -8], lk);
+            }
+          }
+        } else if (p.thType === 'suplex') {
           if (u < 0.35) {
             const k = u / 0.35;
             hh = 36 - 4 * k; ln = 8 * (1 - k) - 6 * k;
@@ -2864,7 +3022,29 @@
 
       if (s === 'thDef') {
         const u = Math.min(1, p.fr / Math.max(1, p.thDur));
-        if (p.thType === 'suplex') {
+        if (p.thType === 'wallAa') {
+          const fr = p.fr || 0;
+          if (fr < 19) {
+            // アッパー直後〜吹き飛ばし前：空中で大きく仰け反ってロックされる
+            pivY = 44;
+            tilt = -0.58 - dsin(fr * 0.7) * 0.08;
+            hh = 34; ln = -14;
+            aF = [142, 165]; aB = [122, 152]; lF = [42, 8]; lB = [-34, 18];
+          } else if (fr <= 32) {
+            // 砲撃ブローで吹き飛び中：高速きりもみ回転
+            pivY = HB.spinCenterY;
+            tilt = -(fr - 18) * 0.62;
+            hh = 28; ln = -6;
+            aF = [135, 160]; aB = [120, 150]; lF = [58, 18]; lB = [-38, 28];
+          } else {
+            // 壁激突後：壁に張り付いてから落下するポーズ
+            const bk = Math.min(1, (fr - 32) / 14);
+            pivY = 40;
+            tilt = lerpVal(-1.35, -1.52, bk);
+            hh = 32; ln = -4;
+            aF = [115, 145]; aB = [100, 130]; lF = [35, 10]; lB = [-20, 12];
+          }
+        } else if (p.thType === 'suplex') {
           tilt = Math.min(1, u / 0.75) * 2.5;
           hh = 34; ln = -8;
           aF = [140, 160]; aB = [130, 150]; lF = [50, 20]; lB = [-40, -10];
@@ -3512,11 +3692,11 @@
       }
       // ★【調整】キャンセル：投げ技(th)は「キャンセルで出す」ことも「キャンセルする」こともできない。
       //   （小技→必殺技のキャンセルが投げに化ける事故の防止。投げは何も出していない状態から出す）
-      if ((p.s === 'atk' || p.s === 'ch') && p.fr <= 8 && p.m !== M.SUP && !p.m.th && !p.m.air && !p.m.up) {
+      if (((p.s === 'atk' && p.fr <= 8) || p.s === 'ch') && p.m !== M.SUP && !p.m.th && !p.m.air && !p.m.up) {
         if (i.pr.SUP && canSuper(p)) {
           // 特殊キャラがタメブーメラン発射の瞬間にカオスジェネレーターを発動した場合、タメブーメランも確実に発射する
-          if (p.cid === 2 && ((p.s === 'ch' && p.cf >= 30) || (p.s === 'atk' && p.m === M.NSM && !p.hit))) {
-            if (p.stock > 0) { p.stock--; spawnFb(p, 's_boom_chg'); }
+          if (p.cid === 2 && ((p.s === 'ch' && p.cf >= 30) || (p.s === 'atk' && p.m === M.NSM && !p.fbFired))) {
+            if (p.stock > 0) { p.stock--; p.fbFired = 1; spawnFb(p, 's_boom_chg'); }
           }
           p.y = 0; p.vy = 0; startSuper(p); return;
         }
@@ -3534,7 +3714,7 @@
       if (p.s === 'atk' && p.hit && !p.m.th && (p.m.c || p.m.exC) && !p.m.air) {
         if (C0.hasCmd && p.m.c && tryCmdSpecial(p, i, EX_CANCEL_KEYS.has(p.m.k))) return;
         if (i.pr.SUP && canSuper(p)) {
-          if (p.cid === 2 && p.m === M.NSM && !p.hit && p.stock > 0) { p.stock--; spawnFb(p, 's_boom_chg'); }
+          if (p.cid === 2 && p.m === M.NSM && !p.fbFired && p.stock > 0) { p.stock--; p.fbFired = 1; spawnFb(p, 's_boom_chg'); }
           p.y = 0; p.vy = 0; startSuper(p); return;
         }
         // ★【調整】キャンセル：P技（5P/6P/2P/4P・肉弾タメP）ヒット/ガード/アーマー受けからガードブレイク(→+S)へキャンセル可能
@@ -3547,6 +3727,9 @@
         }
         if (p.m.c && i.pr.S) {
           const sk = (i.d ? 'D' : fw ? 'F' : bk ? 'B' : 'N') + 'S';
+          if (sk === C0.chKey && p.cid === 2 && p.stock > 0 && i.h.S) {
+            p.y = 0; p.vy = 0; p.s = 'ch'; p.cf = 0; p.fr = 0; p.m = M[sk]; p.n = 'タメ中'; return;
+          }
           if (sk === 'FS' && p.cid === 2 && p.stock <= 0) { go(p, M.NS); return }
           if (M[sk] && !M[sk].th && !(isZonerFbMove(p, M[sk]) && hasActiveZonerFb(p))) { p.y = 0; p.vy = 0; go(p, M[sk]); return }
         }
@@ -3589,6 +3772,8 @@
         const key = dir + b;
         if (key === C0.chKey) {
           if ((p.cid === 0 || p.cid === 3) && hasActiveZonerFb(p)) return;
+          // 特殊キャラはストック0の時はタメに入らず即座にストック補充を行う
+          if (p.cid === 2 && p.stock <= 0) { go(p, M.NS); return }
           p.s = 'ch'; p.cf = 0; p.fr = 0; p.m = M[key]; p.n = 'タメ中'; return;
         }
         if (p.cid === 2 && key === 'FS') {
@@ -3736,7 +3921,63 @@
           const def = p.thTarget, dir = p.thDir, m = p.thM;
           const u = Math.min(1, p.fr / Math.max(1, p.thDur));
           if (def && def.s === 'thDef') {
-            if (p.thType === 'shun') {
+            if (p.thType === 'wallAa') {
+              const baseX = Math.max(76, Math.min(W - 76, p.thStartX + dir * 10));
+              if (p.fr <= 12) {
+                const k = p.fr / 12;
+                p.x = lerpVal(p.thStartX, baseX, k);
+                p.y = lerpVal(p.thStartY, -74, k);
+                def.x = p.x + dir * 30;
+                def.y = p.y - 22;
+              } else if (p.fr <= 18) {
+                // 空中でエネルギー溜め＆引きモーション（相手は微振動しながらロック）
+                const vib = (p.fr % 2 === 0 ? 1.5 : -1.5);
+                p.x = baseX - dir * ((p.fr - 12) * 1.1);
+                p.y = -74;
+                def.x = baseX + dir * 32 + vib;
+                def.y = -96 + vib * 0.6;
+                if (p.fr === 13) se('chg');
+              } else {
+                // 19Fで渾身の吹き飛ばしインパクト炸裂！
+                if (p.fr === 19) {
+                  p.x = baseX + dir * 8;
+                  addSpark(baseX + dir * 36, G - 102, '#ffffff');
+                  addSpark(baseX + dir * 44, G - 96, '#6fe3ff');
+                  addSpark(baseX + dir * 30, G - 90, '#ffd34d');
+                  se('heavy');
+                  se('ex');
+                  SHK = Math.max(SHK, 14);
+                  pop(p, 'BLAST AWAY!');
+                }
+                if (p.fr <= 23) {
+                  // 突き抜きフォロースルー（少し静止してから反動ジャンプへ）
+                  p.x = baseX + dir * (8 - (p.fr - 19) * 2.5);
+                  p.y = -74;
+                } else {
+                  const kAtk = Math.min(1, (p.fr - 23) / Math.max(1, p.thDur - 23));
+                  p.x = lerpVal(baseX - dir * 2, p.thEndX, kAtk);
+                  p.y = -74 * (1 - kAtk) - dsin(kAtk * D_PI) * 42;
+                }
+                if (p.fr <= 32) {
+                  const kDef = Math.min(1, (p.fr - 18) / 14);
+                  def.x = lerpVal(baseX + dir * 34, def.thEndX, kDef);
+                  def.y = lerpVal(-96, -54, kDef) - dsin(kDef * D_PI) * 18;
+                  if (p.fr === 32) {
+                    addSpark(def.thEndX, G - 62, '#ffd34d');
+                    addSpark(def.thEndX, G - 48, '#6fe3ff');
+                    addSpark(def.thEndX, G - 34, '#ffffff');
+                    se('gb');
+                    SHK = Math.max(SHK, 13);
+                    pop(def, 'WALL SLAM!');
+                  }
+                } else {
+                  // 壁激突後、少し手前へ跳ね返りながら落下
+                  const kWall = Math.min(1, (p.fr - 32) / Math.max(1, p.thDur - 32));
+                  def.x = def.thEndX - dir * (14 * kWall);
+                  def.y = lerpVal(-54, -22, kWall);
+                }
+              }
+            } else if (p.thType === 'shun') {
               def.x = p.x + dir * 32;
               def.y = 0;
               if (p.fr >= 8 && p.fr <= 44 && p.fr % 4 === 0) {
@@ -3758,9 +3999,24 @@
             }
           }
           if (p.fr >= p.thDur) {
+            if (p.thType === 'wallAa') {
+              p.x = Math.max(20, Math.min(W - 20, p.thEndX));
+              p.y = 0; p.vy = 0; p.vx = 0;
+              if (def) {
+                def.x = Math.max(20, Math.min(W - 20, def.thEndX));
+                def.y = -24;
+                const hardDownDur = (m && m.k === 'XF') ? 92 : 76;
+                startDown(def, hardDownDur, -dir * 1.4, -3.2, hardDownDur);
+              }
+              p.thTarget = null;
+              p.s = 'i';
+              syncGuardState(p, o, i);
+              break;
+            }
             if (def) {
               def.y = 0;
               const dmg = Math.round(m.d * (def.pun ? TUNE.counterDmgMul : 1) * (p.cmdBonus ? TUNE.cmdDmgMul : 1));   // パニッシュ・コマンド入力でダメージ増加
+              def.rhp = def.hp;
               def.hp -= dmg;
               def.g = Math.min(4, def.g + dmg / TUNE.gaugePerDamage);
               def.cd = dmg; def.dn = 1; def.cs = 90;   // ダメージ表示（「1技コンボ / N ダメージ（パニッシュ）」）
@@ -3826,7 +4082,7 @@
               p.vy = TUNE.diveVy;
               p.x += p.vx; p.y += p.vy;
             } else if (m.fb) {
-              p.x += p.vx * 0.35; p.vy = p.vy * 0.65 + TUNE.jumpGravity * 0.45; p.y += p.vy;
+              p.x += p.vx; p.vy = p.vy * 0.72 + TUNE.jumpGravity * 0.55; p.y += p.vy;
             } else {
               p.x += p.vx; p.vy += TUNE.jumpGravity; p.y += p.vy;
             }
@@ -3873,9 +4129,10 @@
               if (p.y >= 0) { p.y = 0; p.vy = 0 }
             }
           }
-          if (m.stockAdd && p.fr === m.s && !p.hit) { p.stock = Math.min(4, p.stock + 1); pop(p, 'ストック ' + p.stock + '/4'); se('chg'); p.hit = 1 }
-          if (m.stockMax && p.fr === m.s && !p.hit) { p.stock = 4; pop(p, 'ストック MAX!'); se('chg'); p.hit = 1 }
-          if (m.fb && p.fr === m.s && !p.hit) {
+          if (m.stockAdd && p.fr >= m.s && !p.fbFired) { p.stock = Math.min(4, p.stock + 1); pop(p, 'ストック ' + p.stock + '/4'); se('chg'); p.fbFired = 1; p.hit = 1 }
+          if (m.stockMax && p.fr >= m.s && !p.fbFired) { p.stock = 4; pop(p, 'ストック MAX!'); se('chg'); p.fbFired = 1; p.hit = 1 }
+          if (m.fb && p.fr >= m.s && !p.fbFired) {
+            p.fbFired = 1;
             if (m.needStock && p.cid === 2) {
               if (p.stock > 0) p.stock--;
               else { p.hit = 1; break; }
@@ -3943,7 +4200,7 @@
       if (m.d !== undefined && p.fr >= m.s && p.fr < m.s + m.a && !(p.hit & 1)) {
         tryHit(p, o, m, 0);
       } else if (m.hit2 && p.fr >= m.hit2.s && p.fr < m.hit2.s + m.hit2.a && !(p.hit & 2)) {
-        tryHit(p, o, Object.assign({}, m, m.hit2, { lightPush: 0 }), 1);
+        tryHit(p, o, Object.assign({}, m, m.hit2, { lightPush: m.hit2.lightPush !== undefined ? m.hit2.lightPush : 0 }), 1);
       }
     }
 
@@ -3957,21 +4214,25 @@
         case 'atk': {
           const m = p.m;
           if (m && p.fr >= m.t) {
-            if ((m.air || m.hop) && p.y < 0) { p.s = 'air'; p.vx = 0; }
+            if ((m.air || m.hop) && p.y < 0) { p.s = 'air'; if (m.hop) p.vx = 0; }
             else { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i) }
           }
           break;
         }
         case 'hs':
+          if (p._noDec) { p._noDec = 0; break; }
           if (--p.t <= 0) { p.s = 'i'; p.cmb = 0; p.cmbSids = []; syncGuardState(p, o, i) }
           break;
         case 'bs':
+          if (p._noDec) { p._noDec = 0; break; }
           if (--p.t <= 0) { p.s = 'i'; syncGuardState(p, o, i) }
           break;
         case 'gb':
+          if (p._noDec) { p._noDec = 0; break; }
           if (--p.t <= 0) { p.s = 'i'; pop(p, 'ブレイク復帰'); syncGuardState(p, o, i) }
           break;
         case 'dn':
+          if (p._noDec) { p._noDec = 0; break; }
           if (--p.t <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.s = 'i'; p.justWoke = 4; p.cmb = 0; p.cmbSids = []; syncGuardState(p, o, i) }
           break;
       }
@@ -4069,7 +4330,7 @@
 
       if (canGuard && heightOk) {
         if (m.gb) {
-          o.s = 'gb'; o.t = m.gb; o.x += dir * TUNE.gbPush;
+          o.s = 'gb'; o.t = m.gb; o._noDec = 1; o.x += dir * TUNE.gbPush;
           const drained = Math.min(o.g, 1);
           o.g = Math.max(0, o.g - 1);
           pop(o, drained > 0 ? 'GUARD BREAK! ゲージ-1' : 'GUARD BREAK!');
@@ -4083,6 +4344,7 @@
         }
         const chip = (fbSpec && fbSpec.chip) || m.chip || 0;
         if (chip > 0) {
+          o.rhp = o.hp;
           o.hp -= chip;
           if (o.hp <= 0 && (NET.active || LOCAL_VS.active)) {
             o.hp = 0;
@@ -4095,7 +4357,7 @@
             return;
           }
         }
-        if (o.s !== 'gb') { o.s = 'bs'; o.t = Math.max(2, rem + m.g) }
+        if (o.s !== 'gb') { o.s = 'bs'; o.t = Math.max(2, rem + m.g); o._noDec = 1; }
         if (m.crossupGuard && Math.abs(o.x - p.x) < 120) {
           // 近距離でシャドウスライドをガードさせた場合：瞬間移動(ワープ)はせず、そのまま滑って相手の体を通り抜ける。
           // （通り抜けは「押し合い無効」(pCross/eCross)で実現。向きも技の最中は反転させない。技の後は自動で相手を向く）
@@ -4117,19 +4379,22 @@
       //   相手のGBに対しては自分のGBのアーマーで発動直後(0F)から耐えてそのまま反撃＝GB返しが可能。超必殺・投げはアーマー貫通）
       const isGbCounter = !!(m.gb && o.s === 'atk' && o.m && o.m.gb);
       const armorMinFr = isGbCounter ? 0 : ((o.m && o.m.armorStart) || TUNE.gbArmorStart);
-      const hasArmor = o.s === 'atk' && o.m && o.armLeft > 0 && o.fr >= armorMinFr && o.fr < o.m.s;
+      const armorEndFr = (o.m && o.m.upperArmor) ? (o.m.s + (o.m.a || 0)) : (o.m ? o.m.s : 0);
+      const upperOk = !(o.m && o.m.upperArmor) || m.h !== 'l'; // 上半身アーマーは下段以外に有効
+      const hasArmor = o.s === 'atk' && o.m && o.armLeft > 0 && o.fr >= armorMinFr && o.fr < armorEndFr && upperOk;
       if (hasArmor && (!m.gb || isGbCounter) && m.k !== 'SUP' && !(fbSpec && fbSpec.beam)) {
         const dmArm = Math.round(m.d * cmdMul);
         o.armLeft--;
         o.armFlash = isGbCounter ? 14 : 10;
         if (isGbCounter && o.fr < 4) o.fr = 4; // ギリギリ反応のGB返しでも相手の後隙に確実に反撃が届くよう補正
+        o.rhp = o.hp;
         o.hp -= dmArm;
         o.g = Math.min(4, o.g + dmArm / TUNE.gaugePerDamage);
         if (!NET.active && !LOCAL_VS.active && o === E) {
           TRN.lastDmg = dmArm;
           TRN.lastScale = 100;
         }
-        pop(o, isGbCounter ? 'GB返しアーマー！' : 'ARMOR!');
+        pop(o, isGbCounter ? 'GB返しアーマー！' : (o.m.upperArmor ? '上半身アーマー！' : 'ARMOR!'));
         se('arm');
         if (isGbCounter) onTutEvent('gb_counter', { p, o });
         HS = Math.max(HS, isGbCounter ? 10 : 5);
@@ -4142,6 +4407,8 @@
       if (!inCombo) {
         o.pun = isPunishable(o);
         o.cd = 0;
+        // コンボ途切れ後に次のダメージを受けた瞬間、前の赤ゲージ残像を即消去して確定コンボダメージを明確化
+        o.rhp = o.hp;
       }
       // コンボ補正はヒット数ではなく「技数」ごとに減少（多段技・2連弾・往復弾・設置弾は同一技IDで1技扱い）
       const sid = m.sid || p.mid;
@@ -4179,6 +4446,11 @@
       const heavyHit = dm >= TUNE.heavyDmg || m.kd;
       se(heavyHit ? 'heavy' : 'hit'); HS = Math.max(HS, heavyHit ? TUNE.hitstopHeavy : TUNE.hitstopLight); if (heavyHit) SHK = TUNE.shakeHeavy;
 
+      if (m.wallBounceAa && o.hp > 0 && !fbSpec) {
+        executeThrowAnim(p, o, Object.assign({}, m, { thType: 'wallAa' }), dir);
+        return;
+      }
+
       const forceSpin = !!m.spinLaunch;
       if ((wasAir || forceSpin) && n < COMBO_LAST && (o.s !== 'spin' || o.spinHits < (o.pun ? TUNE.spinPunishMaxJuggle : TUNE.spinMaxJuggle))) {
         // ★空中ヒット／旋風脚(spinLaunch)：きりもみ回転で打ち上げて追撃可能にする
@@ -4206,7 +4478,7 @@
         startDown(o, m.kd || TUNE.kdDefaultFrames, pushSpd, launchVy);
       } else {
         o.y = 0; o.vy = 0; o.vx = 0;
-        o.s = 'hs'; o.t = Math.max(2, rem + m.v + (o.pun && n === 0 ? TUNE.counterStunBonus : 0));
+        o.s = 'hs'; o.t = Math.max(2, rem + m.v + (o.pun && n === 0 ? TUNE.counterStunBonus : 0)); o._noDec = 1;
         o.x += dir * (m.lightPush ? 4 : (m.pushFar ? TUNE.hitPushFar : TUNE.hitPush));
       }
     }
@@ -4459,6 +4731,7 @@
       bufferInputs(P, I);
       bufferInputs(E, CI);
 
+      P._noDec = 0; E._noDec = 0;
       TRN.prevES = E.s;   // 「このフレーム開始時」の状態を記録
       stepAction(P, E, I);
       stepAction(E, P, CI);
@@ -4497,7 +4770,7 @@
             b.dir = toOwner;
             b.vx = toOwner * (d.retSpd || TUNE.boomRetSpeedDefault);
             b.x += b.vx;
-            if (Math.abs(b.x - b.o.x) < TUNE.boomCatchDist) b.dead = 1;
+            if (Math.abs(b.x - b.o.x) < TUNE.boomCatchDist || b.life > 360) b.dead = 1;
           }
         } else {
           b.x += b.vx;
@@ -4567,7 +4840,7 @@
         }
 
         if (!b.hitLock && !isInv(o, 1) && fbHit) {
-          b.o.hit = 1;
+          if (b.o.s === 'atk' && b.sid === b.o.mid) b.o.hit = 1;
           addSpark(b.x, G + b.y, d.col);
           hit(b.o, o, { d: d.d, h: d.h, g: d.g, v: d.v, kd: d.kd, k: d.beam ? 'SUP' : 'FB', sid: b.sid || (b.sid = ++SID), cmdBonus: b.cmdBonus ? 1 : 0 }, 0, d, b.dir);
           b.hits++;
@@ -4647,6 +4920,14 @@
       if (w < 0) return;
       NET.resultReported = 1;
       if (NET.mode === 'ws') {
+        if (NET.ranked) {
+          const prevM = getRankedSummary().matches;
+          RANK_META.localMatches = Math.max(RANK_META.localMatches, prevM) + 1;
+          if ((w === 0 && NET.side === 1) || (w === 1 && NET.side === 2)) {
+            RANK_META.localWins = Math.max(RANK_META.localWins, getRankedSummary().wins) + 1;
+          }
+          saveRankMeta();
+        }
         sendNet({ t: 'match_result', mid: NET.mid, winnerSide: w, c1: cSel[0], c2: cSel[1] });
       }
     }
@@ -4973,36 +5254,39 @@
        キャラクター見た目・装備・カラーカスタマイズ（キャラ別保存＋特殊弾数標準搭載）
        ========================================================================= */
     const VIS_PRESETS = [
-      { id: 'def',  name: '標準',         col: '' },
-      { id: 'blu',  name: 'コバルト',     col: '#4aa3ff' },
-      { id: 'red',  name: 'クリムゾン',   col: '#ff5252' },
-      { id: 'pur',  name: 'バイオレット', col: '#c07aff' },
-      { id: 'org',  name: 'ブレイズ',     col: '#ff922b' },
-      { id: 'grn',  name: 'エメラルド',   col: '#38d9a9' },
-      { id: 'gld',  name: 'ゴールド',     col: '#ffd34d' },
-      { id: 'pnk',  name: 'マゼンタ',     col: '#ff77e9' },
-      { id: 'cyn',  name: 'シアン',       col: '#3bc9db' },
-      { id: 'wht',  name: 'シルバー',     col: '#e9ecef' }
+      { id: 'def',  name: '標準',                   col: '' },
+      { id: 'blu',  name: 'コバルト',               col: '#4aa3ff' },
+      { id: 'red',  name: 'クリムゾン',             col: '#ff5252' },
+      { id: 'pur',  name: 'バイオレット',           col: '#c07aff' },
+      { id: 'org',  name: 'ブレイズ',               col: '#ff922b' },
+      { id: 'grn',  name: 'エメラルド',             col: '#38d9a9' },
+      { id: 'gld',  name: 'ゴールド',               col: '#ffd34d' },
+      { id: 'pnk',  name: 'マゼンタ',               col: '#ff77e9' },
+      { id: 'cyn',  name: 'シアン',                 col: '#3bc9db' },
+      { id: 'wht',  name: 'シルバー',               col: '#e9ecef' },
+      { id: 'cgld', name: '🏆 チャンピオンゴールド', col: '#ffbe0b', reqRank: 1 },
+      { id: 'lplt', name: '🏆 レジェンドプラチナ',   col: '#d8f5ff', reqRank: 50 }
     ];
     const VIS_STYLES = [
-      ['classic', '標準'], ['neon', 'ネオン'], ['ink', '墨絵・筆'], ['armor', 'メカ装甲'], ['outline', 'アニメ線画']
+      ['classic', '標準', 0], ['neon', 'ネオン', 0], ['ink', '墨絵・筆', 0], ['armor', 'メカ装甲', 0], ['outline', 'アニメ線画', 0],
+      ['prism', '🏆 プリズム神話', 50]
     ];
     const VIS_HEADS = [
-      ['auto', 'キャラ標準'], ['none', 'なし'], ['visor', 'バイザー'], ['band', '鉢巻き'], ['hood', 'フード'],
-      ['spiky', 'トゲ髪'], ['crown', '王冠'], ['horns', '鬼の角'], ['halo', '天使の輪'], ['hat', '浪人笠'],
-      ['shades', 'サングラス'], ['cat', 'ネコ耳']
+      ['auto', 'キャラ標準', 0], ['none', 'なし', 0], ['visor', 'バイザー', 0], ['band', '鉢巻き', 0], ['hood', 'フード', 0],
+      ['spiky', 'トゲ髪', 0], ['crown', '王冠', 0], ['horns', '鬼の角', 0], ['halo', '天使の輪', 0], ['hat', '浪人笠', 0],
+      ['shades', 'サングラス', 0], ['cat', 'ネコ耳', 0], ['laurel', '🏆 勝利の月桂冠', 5]
     ];
     const VIS_BACKS = [
-      ['auto', 'キャラ標準'], ['none', 'なし'], ['scarf', 'マフラー'], ['cape', 'マント'],
-      ['belt', '黒帯'], ['wings', '翼'], ['jet', 'スラスター'], ['tail', 'しっぽ']
+      ['auto', 'キャラ標準', 0], ['none', 'なし', 0], ['scarf', 'マフラー', 0], ['cape', 'マント', 0],
+      ['belt', '黒帯', 0], ['wings', '翼', 0], ['jet', 'スラスター', 0], ['tail', 'しっぽ', 0], ['royal_cape', '🏆 覇王マント', 15]
     ];
     const VIS_HANDS = [
-      ['auto', 'キャラ標準'], ['none', 'なし'], ['cannon', 'キャノン'], ['glove', 'グローブ'],
-      ['wrap', 'バンテージ'], ['claw', '光クロー'], ['blade', '光ブレード']
+      ['auto', 'キャラ標準', 0], ['none', 'なし', 0], ['cannon', 'キャノン', 0], ['glove', 'グローブ', 0],
+      ['wrap', 'バンテージ', 0], ['claw', '光クロー', 0], ['blade', '光ブレード', 0]
     ];
     const VIS_AURAS = [
-      ['auto', 'キャラ標準'], ['none', 'なし'], ['flame', '闘気炎'], ['elec', '雷電'],
-      ['ring', '魔法陣'], ['petals', '桜吹雪'], ['dark', '漆黒波動']
+      ['auto', 'キャラ標準', 0], ['none', 'なし', 0], ['flame', '闘気炎', 0], ['elec', '雷電', 0],
+      ['ring', '魔法陣', 0], ['petals', '桜吹雪', 0], ['dark', '漆黒波動', 0], ['champion_aura', '🏆 覇者の極光', 30]
     ];
     const CHAR_VIS_DEFAULTS = {
       0: { head: 'visor', back: 'jet',   hand: 'cannon', aura: 'none',  accCol: '#6fe3ff' },
@@ -5220,6 +5504,21 @@
           ctx.strokeStyle = acc; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.arc(Math.cos(ang) * 24, sy + 12 + Math.sin(ang) * 22, 3.2, 0, 7); ctx.fill(); ctx.stroke();
         }
+      } else if (vis.aura === 'champion_aura') {
+        const pulse = 0.42 + 0.14 * Math.sin(FR * 0.2);
+        const grd = ctx.createRadialGradient(sx * 0.4, sy + 10, 4, sx * 0.4, sy + 10, 44);
+        grd.addColorStop(0, `rgba(255,226,80,${pulse.toFixed(2)})`);
+        grd.addColorStop(0.55, rgbaStr(acc, 0.34));
+        grd.addColorStop(1, 'rgba(255,211,77,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(sx * 0.4, sy + 10, 44, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 1.6;
+        for (let ci = 0; ci < 6; ci++) {
+          const ang = FR * 0.08 + ci * (Math.PI / 3);
+          const rx = sx * 0.3 + Math.cos(ang) * 28, ry = sy + 12 + Math.sin(ang) * 32;
+          ctx.fillStyle = ci % 2 === 0 ? '#ffd34d' : '#fff';
+          ctx.beginPath(); ctx.arc(rx, ry, 2.3, 0, 7); ctx.fill();
+        }
       }
       ctx.restore();
 
@@ -5269,6 +5568,18 @@
         ctx.lineTo(-30, hy - 12 - wave * 0.8);
         ctx.lineTo(-27, hy - 4 - wave * 0.8);
         ctx.closePath(); ctx.fill();
+      } else if (vis.back === 'royal_cape') {
+        ctx.fillStyle = rgbaStr(acc, 0.92);
+        ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(sx - 2, sy + 1);
+        ctx.quadraticCurveTo(sx - 22, sy + 15 + wave, sx - 34, hy + 20 + wave * 1.4);
+        ctx.lineTo(sx - 14, hy + 25 - wave * 0.5);
+        ctx.quadraticCurveTo(sx - 5, sy + 17, sx + 3, sy + 5);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff5cc';
+        ctx.fillRect(sx - 6, sy, 10, 4);
       }
       ctx.restore();
 
@@ -5277,7 +5588,20 @@
       if (vis.mirrorRim) {
         strokeSkeleton(baseW + 3.4, '#ffd34d');
       }
-      if (st === 'neon') {
+      if (st === 'prism') {
+        const hue = (FR * 4) % 360;
+        const pCol = `hsl(${hue}, 95%, 64%)`;
+        const pCol2 = `hsl(${(hue + 110) % 360}, 95%, 72%)`;
+        ctx.shadowColor = pCol;
+        ctx.shadowBlur = 14;
+        strokeSkeleton(baseW + 2.2, pCol);
+        ctx.shadowBlur = 0;
+        strokeSkeleton(baseW * 0.45, pCol2);
+        ctx.fillStyle = pCol;
+        ctx.beginPath(); ctx.arc(hx, headY, 10.8, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(hx, headY, 10.8, 0, 7); ctx.stroke();
+      } else if (st === 'neon') {
         ctx.shadowColor = col;
         ctx.shadowBlur = 12;
         strokeSkeleton(baseW + 1.5, col);
@@ -5457,6 +5781,16 @@
           ctx.lineTo(hx + ox, headY - 15);
           ctx.lineTo(hx + ox + 2, headY - 9);
           ctx.closePath(); ctx.fill();
+        }
+      } else if (vis.head === 'laurel') {
+        ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(hx, headY - 5, 11.5, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+        ctx.fillStyle = '#ffe066';
+        for (let li = -2; li <= 2; li++) {
+          const a = -Math.PI / 2 + li * 0.42;
+          ctx.beginPath();
+          ctx.ellipse(hx + Math.cos(a) * 12, headY - 5 + Math.sin(a) * 10, 3.2, 1.5, a + 0.6, 0, 7);
+          ctx.fill();
         }
       }
       ctx.restore();
@@ -5974,7 +6308,8 @@
       X.save(); X.translate(p.x, y); X.scale(p.f, 1); X.lineCap = 'round'; X.lineJoin = 'round';
       X.fillStyle = 'rgba(0,0,0,.35)'; X.beginPath(); X.ellipse(0, -p.y, s === 'dn' && p.t > 15 ? 38 : 24, 5, 0, 0, 7); X.fill();
       const sp = SPRITES[p.cid];
-      const armorActive = (p.s === 'atk' && p.m && p.armLeft > 0 && p.fr >= (p.m.armorStart || TUNE.gbArmorStart) && p.fr < p.m.s);
+      const armorEndVis = (p.m && p.m.upperArmor) ? (p.m.s + (p.m.a || 0)) : (p.m ? p.m.s : 0);
+      const armorActive = (p.s === 'atk' && p.m && p.armLeft > 0 && p.fr >= (p.m.armorStart || TUNE.gbArmorStart) && p.fr < armorEndVis);
       if (p.armFlash > 0 || armorActive) {
         const isFl = p.armFlash > 0;
         const grdA = X.createRadialGradient(0, -45, 6, 0, -45, isFl ? 60 : 48);
@@ -6195,67 +6530,92 @@
     }
 
     function drawFrameMeter() {
-      if (!FM_VIS) return;
-      const bx = 12, by = 292, bw = W - 24, bh = 54;
+      if (!FM_VIS || NET.active || NET.spectate || LOCAL_VS.active) return;
+      const bx = 10, by = 286, bw = W - 20, bh = 62;
       X.save();
-      X.fillStyle = 'rgba(15,18,28,.92)';
+      X.fillStyle = 'rgba(11,14,22,.94)';
       X.fillRect(bx, by, bw, bh);
-      X.strokeStyle = '#3c4257'; X.lineWidth = 1.2;
+      X.strokeStyle = '#3f4760'; X.lineWidth = 1.2;
       X.strokeRect(bx, by, bw, bh);
 
-      X.font = 'bold 10.5px system-ui'; X.textAlign = 'left';
-      X.fillStyle = '#eceef6';
-      const mvName = FM.lastMove || '待機中';
-      let specTxt = '';
-      if (FM.lastData) {
-        const rec = Math.max(0, FM.lastData.t - FM.lastData.s - FM.lastData.a);
-        specTxt = `  [発生 ${FM.lastData.s}F / 持続 ${FM.lastData.a}F / 硬直 ${rec}F / 全体 ${FM.lastData.t}F]`;
-      }
-      X.fillText(`FRAME METER : ${mvName}${specTxt}`, bx + 8, by + 12);
+      // SF6風 ヘッダー情報（発生 / 硬直差 / 全体 / 技名）
+      const startF = FM.lastData ? FM.lastData.s : '-';
+      const totalF = FM.lastData ? FM.lastData.t : '-';
+      const advVal = FM.adv;
+      const advStr = advVal === null ? '--' : ((advVal > 0 ? '+' : '') + advVal + 'F');
+      const advCol = advVal === null ? '#9ba3be' : (advVal > 0 ? '#00e676' : advVal < 0 ? '#ff4d6d' : '#ffd43b');
 
-      X.textAlign = 'right';
-      if (FM.adv !== null) {
-        const sgn = FM.adv > 0 ? '+' : FM.adv === 0 ? '±' : '';
-        X.fillStyle = FM.adv > 0 ? '#38d9a9' : FM.adv < 0 ? '#ff5d5d' : '#ffd43b';
-        X.font = 'bold 12px system-ui';
-        X.fillText(`硬直差: ${sgn}${FM.adv} F`, bx + bw - 8, by + 13);
-      } else if (FM.active && FM.atkSide > 0) {
-        X.fillStyle = '#8d94ad'; X.font = '10.5px system-ui';
-        X.fillText('計測中...', bx + bw - 8, by + 12);
-      }
+      X.font = 'bold 10px system-ui'; X.textAlign = 'left';
+      X.fillStyle = '#9ba3be'; X.fillText('発生', bx + 8, by + 12);
+      X.fillStyle = '#00e676'; X.fillText(startF + 'F', bx + 32, by + 12);
+      X.fillStyle = '#9ba3be'; X.fillText('硬直差', bx + 66, by + 12);
+      X.fillStyle = advCol; X.font = 'bold 11.5px system-ui'; X.fillText(advStr, bx + 102, by + 12.5);
+      X.font = 'bold 10px system-ui';
+      X.fillStyle = '#9ba3be'; X.fillText('全体', bx + 142, by + 12);
+      X.fillStyle = '#eceef6'; X.fillText(totalF + 'F', bx + 166, by + 12);
+      X.fillStyle = '#6fe3ff'; X.fillText(FM.lastMove || '待機中', bx + 204, by + 12);
 
-      const leg = [['#38d9a9', '発生前'], ['#ff4d6d', '持続'], ['#4dabf7', '硬直'], ['#ffd43b', '被硬直/ダウン'], ['#d49eff', '無敵']];
-      let lx = bx + 8;
-      X.font = '9.5px system-ui'; X.textAlign = 'left';
+      // 凡例（右寄せ・SF6準拠カラー）
+      const leg = [['#00e676', '発生'], ['#ff3b6b', '持続'], ['#2998ff', '硬直'], ['#ffd43b', '被硬直'], ['#ffffff', '無敵'], ['#ff922b', 'アーマー']];
+      let lx = bx + bw - 252;
+      X.font = '9px system-ui'; X.textAlign = 'left';
       for (const [col, txt] of leg) {
-        X.fillStyle = col; X.fillRect(lx, by + bh - 10, 7, 7);
-        X.fillStyle = '#b8bfd8'; X.fillText(txt, lx + 9, by + bh - 3);
-        lx += txt.length * 9 + 18;
+        X.fillStyle = col; X.fillRect(lx, by + 5, 6, 6);
+        X.fillStyle = '#b8bfd8'; X.fillText(txt, lx + 8, by + 11.5);
+        lx += txt.length * 8.5 + 14;
       }
 
-      const gx = bx + 34, gw = bw - 42, gy1 = by + 17, gy2 = by + 30, ch = 10;
+      // SF6風 60Fグリッド（1P/2P 2段＋連続区間フレーム数表示）
+      const gx = bx + 36, gw = bw - 44, gy1 = by + 18, gy2 = by + 35, ch = 13;
       const cw = gw / FM.max;
       X.font = 'bold 9.5px system-ui'; X.textAlign = 'left';
-      X.fillStyle = P.c; X.fillText('1P', bx + 8, gy1 + 8.5);
-      X.fillStyle = E.c; X.fillText('2P', bx + 8, gy2 + 8.5);
+      X.fillStyle = P.c; X.fillText('1P', bx + 6, gy1 + 10);
+      X.fillStyle = E.c; X.fillText('2P', bx + 6, gy2 + 10);
 
-      const colMap = { start: '#38d9a9', act: '#ff4d6d', rec: '#4dabf7', stun: '#ffd43b', grab: '#50ff8c', mov: '#6c7592', idle: '#232738' };
-      for (let k = 0; k < FM.max; k++) {
-        const cx = gx + k * cw;
-        const fp = FM.p[k] || { t: 'idle', inv: 0 };
-        const fe = FM.e[k] || { t: 'idle', inv: 0 };
-        X.fillStyle = colMap[fp.t] || '#232738';
-        X.fillRect(cx, gy1, Math.max(1, cw - 1), ch);
-        if (fp.inv > 0) { X.fillStyle = '#d49eff'; X.fillRect(cx, gy1, Math.max(1, cw - 1), 2.5) }
-
-        X.fillStyle = colMap[fe.t] || '#232738';
-        X.fillRect(cx, gy2, Math.max(1, cw - 1), ch);
-        if (fe.inv > 0) { X.fillStyle = '#d49eff'; X.fillRect(cx, gy2, Math.max(1, cw - 1), 2.5) }
-
-        if ((k + 1) % 10 === 0) {
-          X.fillStyle = 'rgba(255,255,255,.22)';
-          X.fillRect(cx + cw - 1, gy1, 1, ch * 2 + 3);
+      const colMap = { start: '#00e676', act: '#ff3b6b', rec: '#2998ff', stun: '#ffd43b', grab: '#38d9a9', mov: '#5c6680', idle: '#1b1f2e' };
+      const drawRow = (arr, gy) => {
+        for (let k = 0; k < FM.max; k++) {
+          const cx = gx + k * cw;
+          const cell = arr[k] || { t: 'idle', inv: 0, arm: 0 };
+          X.fillStyle = colMap[cell.t] || '#1b1f2e';
+          X.fillRect(cx + 0.5, gy, Math.max(1, cw - 1.2), ch);
+          if (cell.inv > 0) {
+            X.fillStyle = cell.inv === 3 ? '#ffffff' : '#d49eff';
+            X.fillRect(cx + 0.5, gy, Math.max(1, cw - 1.2), 2.5);
+          }
+          if (cell.arm > 0) {
+            X.fillStyle = '#ff922b';
+            X.fillRect(cx + 0.5, gy + ch - 2.5, Math.max(1, cw - 1.2), 2.5);
+          }
         }
+        // SF6の特徴：連続する同一状態ブロックの中にフレーム数を描画
+        let runStart = 0;
+        while (runStart < arr.length) {
+          const t0 = arr[runStart].t;
+          let runEnd = runStart + 1;
+          while (runEnd < arr.length && arr[runEnd].t === t0) runEnd++;
+          const len = runEnd - runStart;
+          if (t0 !== 'idle' && t0 !== 'mov' && len >= 2) {
+            const rx = gx + runStart * cw + (len * cw) * 0.5;
+            X.fillStyle = (t0 === 'stun' || t0 === 'start') ? '#0b0e16' : '#ffffff';
+            X.font = 'bold 9px monospace';
+            X.textAlign = 'center';
+            X.fillText(String(len), rx, gy + 9.5);
+          }
+          runStart = runEnd;
+        }
+      };
+      drawRow(FM.p, gy1);
+      drawRow(FM.e, gy2);
+
+      // 10Fごとの目盛り線と数字
+      X.font = '8.5px monospace'; X.textAlign = 'center';
+      for (let k = 10; k <= FM.max; k += 10) {
+        const mx = gx + k * cw;
+        X.fillStyle = 'rgba(255,255,255,.28)';
+        X.fillRect(mx - 0.5, gy1, 1, ch * 2 + 4);
+        X.fillStyle = '#8d94ad';
+        X.fillText(String(k), mx - 2, by + bh - 3);
       }
       X.restore();
     }
@@ -6336,8 +6696,10 @@
       X.fillStyle = '#0d0e14'; X.fillRect(0, 0, W, 360);
       const isMatch = NET.active || LOCAL_VS.active || NET.spectate;
 
-      // 超必殺発動時のカメラワーク（発動キャラへズームイン）
+      // 超必殺発動・弾キャラ対空ヒット時のカメラワーク（ズームイン）＆対戦時の拡大カメラ（Fメーター非表示分の画面を最大化）
       const isSuperZoom = (cutT > 0 && cutTxt && cutSide > 0);
+      const wallAaAtk = (P.s === 'thAtk' && P.thType === 'wallAa') ? P : (E.s === 'thAtk' && E.thType === 'wallAa') ? E : null;
+      let wallZoomK = 0;
       X.save();
       if (isSuperZoom) {
         const target = cutSide === 1 ? P : E;
@@ -6349,6 +6711,44 @@
         X.translate(W / 2, 175);
         X.scale(z, z);
         X.translate(-fx, -fy);
+      } else if (wallAaAtk) {
+        const wfr = wallAaAtk.fr || 0;
+        if (wfr <= 8) wallZoomK = 0.25 + 0.75 * (wfr / 8);
+        else if (wfr <= 22) wallZoomK = 1;
+        else if (wfr <= 36) wallZoomK = Math.max(0, 1 - (wfr - 22) / 14);
+        else wallZoomK = 0;
+
+        // ベースカメラ（対戦時は拡大カメラ、トレモ時は1.0倍）
+        let baseZ = 1.0, baseFx = W / 2, baseFy = 180, baseTx = W / 2, baseTy = 180;
+        if (isMatch) {
+          const span = Math.abs(E.x - P.x) + 170;
+          baseZ = Math.max(1.0, Math.min(1.18, W / Math.max(span, 1)));
+          const halfVis = W / (2 * baseZ);
+          baseFx = Math.max(halfVis, Math.min(W - halfVis, (P.x + E.x) * 0.5));
+          baseFy = G;
+          baseTx = W / 2;
+          baseTy = 334;
+        }
+        const z = lerpVal(baseZ, 1.62, wallZoomK);
+        const dir = wallAaAtk.thDir || wallAaAtk.f || 1;
+        const focusX = Math.max(95, Math.min(W - 95, wallAaAtk.x + dir * 18));
+        const focusY = Math.max(70, Math.min(G - 28, G + wallAaAtk.y - 46));
+        const fx = lerpVal(baseFx, focusX, wallZoomK);
+        const fy = lerpVal(baseFy, focusY, wallZoomK);
+        const tx = lerpVal(baseTx, W / 2, wallZoomK);
+        const ty = lerpVal(baseTy, 176, wallZoomK);
+        X.translate(tx, ty);
+        X.scale(z, z);
+        X.translate(-fx, -fy);
+      } else if (isMatch) {
+        const span = Math.abs(E.x - P.x) + 170;
+        const camZ = Math.max(1.0, Math.min(1.18, W / Math.max(span, 1)));
+        const halfVis = W / (2 * camZ);
+        const camX = Math.max(halfVis, Math.min(W - halfVis, (P.x + E.x) * 0.5));
+        const matchGroundY = 334;
+        X.translate(W / 2, matchGroundY);
+        X.scale(camZ, camZ);
+        X.translate(-camX, -G);
       }
 
       X.fillStyle = '#232738'; X.fillRect(-W, G, W * 3, 360 - G + 200);
@@ -6452,6 +6852,61 @@
         }
       }
 
+      // 弾キャラ対空ヒット演出：エネルギー溜め → 砲撃ブラスト衝撃波 → 壁激突フラッシュ
+      if (wallAaAtk) {
+        const wfr = wallAaAtk.fr || 0;
+        const wdir = wallAaAtk.thDir || wallAaAtk.f || 1;
+        const wpo = getPose(wallAaAtk);
+        X.save();
+        if (wfr >= 13 && wfr <= 18) {
+          const ck = (wfr - 12) / 6;
+          const hx = wpo.handF.x, hy = wpo.handF.y;
+          const grd = X.createRadialGradient(hx, hy, 2, hx, hy, 14 + 14 * ck);
+          grd.addColorStop(0, 'rgba(255,255,255,0.95)');
+          grd.addColorStop(0.45, 'rgba(111,227,255,0.75)');
+          grd.addColorStop(1, 'rgba(74,163,255,0)');
+          X.fillStyle = grd;
+          X.beginPath(); X.arc(hx, hy, 14 + 14 * ck, 0, 7); X.fill();
+          X.strokeStyle = '#ffffff'; X.lineWidth = 2;
+          X.beginPath(); X.arc(hx, hy, 26 * (1 - ck) + 6, 0, 7); X.stroke();
+        } else if (wfr >= 19 && wfr <= 26) {
+          const bk = (wfr - 19) / 7;
+          const hx = wpo.handF.x, hy = wpo.handF.y;
+          const len = 34 + bk * 115;
+          X.globalAlpha = Math.max(0, 1 - bk * 0.92);
+          X.fillStyle = 'rgba(111,227,255,0.55)';
+          X.beginPath();
+          X.moveTo(hx, hy - 7);
+          X.lineTo(hx + wdir * len, hy - 26 - bk * 12);
+          X.lineTo(hx + wdir * len, hy + 26 + bk * 12);
+          X.lineTo(hx, hy + 7);
+          X.closePath();
+          X.fill();
+          X.fillStyle = '#ffffff';
+          X.beginPath();
+          X.moveTo(hx, hy - 3);
+          X.lineTo(hx + wdir * (len * 0.88), hy - 11);
+          X.lineTo(hx + wdir * (len * 0.88), hy + 11);
+          X.lineTo(hx, hy + 3);
+          X.closePath();
+          X.fill();
+          X.strokeStyle = '#ffd34d'; X.lineWidth = 2.6;
+          X.beginPath();
+          X.ellipse(hx + wdir * (18 + bk * 26), hy, 7 + bk * 8, 22 + bk * 26, 0, 0, 7);
+          X.stroke();
+        }
+        if (wfr >= 32 && wfr <= 40) {
+          const wk = (wfr - 32) / 8;
+          const wx = wdir > 0 ? W - 14 : 14;
+          X.globalAlpha = Math.max(0, 1 - wk);
+          X.strokeStyle = '#ffd34d'; X.lineWidth = 4;
+          X.beginPath(); X.arc(wx, G - 54, 16 + wk * 56, 0, 7); X.stroke();
+          X.strokeStyle = '#6fe3ff'; X.lineWidth = 2.5;
+          X.beginPath(); X.arc(wx, G - 54, 8 + wk * 38, 0, 7); X.stroke();
+        }
+        X.restore();
+      }
+
       for (const s of sparks) {
         X.save();
         X.globalAlpha = s.t / 12;
@@ -6460,6 +6915,27 @@
         X.restore();
       }
       X.restore(); // カメラズーム終了（ここからHUD・カットイン・カウントダウンを画面固定で描画）
+
+      // 弾キャラ対空ズーム中の集中線＆ビネット演出
+      if (wallAaAtk && wallZoomK > 0.15) {
+        X.save();
+        const ga = wallZoomK * 0.42;
+        const vg = X.createRadialGradient(W / 2, 176, 135, W / 2, 176, 360);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, `rgba(6,14,32,${ga.toFixed(3)})`);
+        X.fillStyle = vg;
+        X.fillRect(0, 0, W, 360);
+        X.strokeStyle = `rgba(111,227,255,${(wallZoomK * 0.28).toFixed(3)})`;
+        X.lineWidth = 2;
+        for (let li = 0; li < 16; li++) {
+          const ang = (li / 16) * Math.PI * 2 + (wallAaAtk.fr || 0) * 0.03;
+          X.beginPath();
+          X.moveTo(W / 2 + Math.cos(ang) * 215, 176 + Math.sin(ang) * 140);
+          X.lineTo(W / 2 + Math.cos(ang) * 380, 176 + Math.sin(ang) * 240);
+          X.stroke();
+        }
+        X.restore();
+      }
 
       for (const [q, l] of [[P, 1], [E, 0]]) {
         const mh = q.maxHp || 10000;
@@ -6470,13 +6946,14 @@
         // 体力バー背景
         X.fillStyle = '#1d202d'; X.fillRect(x, 12, w, 14);
 
-        // 受けたダメージの残像（残り体力と混ざらないよう、減った区間だけを暗い赤＋斜線で表示）
+        // 受けた確定コンボダメージの赤ゲージ（コンボ継続中は鮮やかな赤、コンボ終了後の減少中は暗い赤で区別）
+        const inRedCombo = (q.s === 'hs' || q.s === 'spin' || q.s === 'thDef' || q.thWin > 0);
         if (rf > f) {
           const rx = l ? x + f : x + w - rf;
           const rwSeg = rf - f;
           X.save();
           X.beginPath(); X.rect(rx, 12, rwSeg, 14); X.clip();
-          X.fillStyle = '#b5172a';
+          X.fillStyle = inRedCombo ? '#e0243c' : '#9c1727';
           X.fillRect(rx, 12, rwSeg, 14);
           X.strokeStyle = 'rgba(255,255,255,0.22)';
           X.lineWidth = 2;
@@ -7179,11 +7656,11 @@
       rows.push(['小技の連打キャンセル', `${c.M.DP.n}(2P)がヒット/ガードしたらP連打で連続発動`]);
       rows.push(['EXキャンセル', 'P技（5P/6P/2P/4P）がヒット/ガードした時にEXボタン']);
       for (const k of Object.keys(c.M)) if (c.M[k].rapidTo) rows.push([`${k} → ${c.M[k].rapidTo.join('/')}キャンセル`, `${c.M[k].n}がヒット/ガードしたら、すぐに ${c.M[k].rapidTo.join('/')} を入力するとキャンセルして出る`]);
-      if (c.id === 0) rows.push(['砲台特化＆高削り', '全ての弾がガード時に<b>ヒット時の50%の削りダメージ</b>を発生（地上弾350 / EX弾500 / メガ525 / エア350 / EXエア425 / 超必殺1500）。さらに<b>エナジーナックル／EX版もガード時に80%の削りダメージ</b>（800 / 1040）を発生（<b>削りK.O.あり</b>）']);
+      if (c.id === 0) { rows.push(['砲台特化＆高削り', '全ての弾がガード時に<b>ヒット時の50%の削りダメージ</b>を発生（地上弾350 / EX弾500 / メガ525 / エア350 / EXエア425 / 超必殺1500）。さらに<b>エナジーナックル／EX版もガード時に80%の削りダメージ</b>（800 / 1040）を発生（<b>削りK.O.あり</b>）']); rows.push(['対空壁吹き飛ばし', '6SP（ライジングアッパー）／EX版がヒットすると相手をロックして画面端の壁へ吹き飛ばし、自分は反対の画面端へ降り立って大幅な有利ダウン時間を確保']); }
       if (c.id === 1) rows.push(['特殊派生', '4SP(ダッシュスルー)中 P:中段・K:下段']);
-      if (c.id === 2) rows.push(['特殊弾ストック＆弾レベル', '5SPで弾ストック(最大4)。全ての弾（タメ・EX・カオス弾含む）は初期<b>弾Lv0</b>（通常弾にも消される強度0）。<b>2SP(エナジーソウ)成功で弾+1＆弾Lv+1</b>、<b>2EX成功で弾MAX＆弾Lv+2</b>（上限Lv3／<b>ラウンド間引き継ぎあり</b>）。ダメージ・ゲージ削り・硬直は不変']);
+      if (c.id === 2) { rows.push(['特殊弾ストック＆弾レベル', '5SPで弾ストック(最大4)。全ての弾（タメ・EX・カオス弾含む）は初期<b>弾Lv0</b>（通常弾にも消される強度0）。<b>2SP(エナジーソウ)成功で弾+1＆弾Lv+1</b>、<b>2EX成功で弾MAX＆弾Lv+2</b>（上限Lv3／<b>ラウンド間引き継ぎあり</b>）。ダメージ・ゲージ削り・硬直は不変']); rows.push(['EXエナジーソウ強化', '前進しながら掴め、さらに<b>上半身に2発まで耐えるアーマー</b>（下段以外）を付与']); }
       if (c.id === 3) {
-        rows.push(['特徴的な通常技', '5K：回転前進2連廻し蹴り / 4K：昇天脚(対空無敵あり) / 4P：剛烈双拳(発生遅め・高火力2連正拳突き・キャンセル可)']);
+        rows.push(['特徴的な通常技', '5K：回転前進2連廻し蹴り（近距離ヒット時に2P等の小技で追撃可） / 6K：牽制性能高めの踏み込み蹴り / 4K：昇天脚(対空無敵あり) / 4P：剛烈双拳(発生遅め・高火力2連正拳突き・キャンセル可)']);
         rows.push(['旋風脚（4SP / 4EX）', '少し宙に浮きながら前進回転蹴り（下段すかし＆下半身弾無敵あり）。ヒット時はきりもみ回転で浮き、発生の早い技で追撃可能']);
         rows.push(['弾キャラとの違い', '焔波(5SP)は中距離で消える短射程。遠距離戦ではなく、高速歩き・空中機動・影歩・高火力コンボで近中距離を制圧する']);
         rows.push(['空中専用技', '空中SP(または↓↘→+P)：空裂波 / 空中EX：EX空裂波 / 空中↓+K：天墜脚(急降下)']);
@@ -7243,11 +7720,13 @@
         const cName = (CHARS[cid] && CHARS[cid].name) || '弾キャラ';
         const cs = MY_CHAR_RATES[cid] || { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 };
         const rk = getRankInfo(cs.rate);
+        const ttl = getTitleForStats(cs);
         const total = cs.wins + cs.losses;
         const wr = total > 0 ? Math.round((cs.wins / total) * 100) : 0;
         const recTxt = total > 0 ? `${cs.wins}勝${cs.losses}敗 (勝率${wr}%) / 最高${cs.maxRate}` : '未対戦（初期レート1500）';
         const stTxt = cs.streak >= 2 ? ` 🔥${cs.streak}連勝` : '';
-        infoEl.innerHTML = `選択中：<b>${escHtml(cName)}</b> レート <b style="color:#fff">${cs.rate}</b><span class="rank-pill" style="color:${rk.col}">${rk.name}</span> <span style="color:#b8bfd8;margin-left:4px">${recTxt}${stTxt}</span>`;
+        const rSum = getRankedSummary();
+        infoEl.innerHTML = `選択中：<b>${escHtml(cName)}</b> レート <b style="color:#fff">${cs.rate}</b><span class="rank-pill" style="color:${rk.col}">${rk.name}</span><span class="title-pill" style="color:${ttl.col}">称号：${ttl.name}</span><br><span style="color:#b8bfd8">${recTxt}${stTxt} ／ ランク戦累計 ${rSum.matches}戦</span>`;
       }
       document.querySelectorAll('#oCharRow .obtn').forEach(b => {
         const cid = Number(b.dataset.cid);
@@ -7301,7 +7780,8 @@
         const cName = (CHARS[u.cid] && CHARS[u.cid].name) || '弾キャラ';
         const rVal = Number(u.rate) || 1500;
         const rk = getRankInfo(rVal);
-        const rateBadge = `<span class="rank-pill" style="color:${rk.col}">${rk.name} ${rVal}</span>`;
+        const ttl = getTitleForStats(u);
+        const rateBadge = `<span class="rank-pill" style="color:${rk.col}">${rk.name} ${rVal}</span><span class="title-pill" style="color:${ttl.col}">${ttl.name}</span>`;
         const recBadge = (u.wins > 0 || u.losses > 0) ? `<span class="lobby-badge">${u.wins | 0}勝${u.losses | 0}敗</span>` : '';
         const streakBadge = u.streak >= 2 ? `<span class="lobby-badge" style="background:#4a2028;color:#ff8787">🔥${u.streak}連勝</span>` : '';
         let btnHtml = '';
@@ -7823,7 +8303,7 @@
         x: Math.round(q.x), y: Math.round(q.y), f: q.f, hp: q.hp, rhp: q.rhp, maxHp: q.maxHp || 10000, armFlash: q.armFlash || 0, g: q.g,
         s: q.s, t: q.t, dnMax: q.dnMax, fr: q.fr, cid: q.cid, c: q.c, n: q.n,
         cr: q.cr, stock: q.stock, boomLv: q.boomLv || 0, pop: q.pop, popT: q.popT, cd: q.cd, dn: q.dn, cs: q.cs, pun: q.pun,
-        exGlow: q.exGlow, mKey: q.m ? q.m.k : null, thType: q.thType, thDur: q.thDur, thWin: q.thWin, w: q.w, cf: q.cf
+        exGlow: q.exGlow, mKey: q.m ? q.m.k : null, thType: q.thType, thDur: q.thDur, thDir: q.thDir, thWin: q.thWin, w: q.w, cf: q.cf
       });
       const st = {
         P: packP(P), E: packP(E),
@@ -7901,9 +8381,13 @@
       const dCol = d > 0 ? '#38d9a9' : d < 0 ? '#ff6b6b' : '#b8bfd8';
       const prevRk = getRankInfo(prevR);
       const curRk = getRankInfo(curR);
+      const ttl = getTitleForStats(mySt);
       const rankUp = curRk.tier > prevRk.tier ? ` <b style="color:#ffd34d">🎉 ${curRk.name}昇格！</b>` : '';
-      box.innerHTML = `<div>🏆 <b>${escHtml(cName)}</b> レート：${prevR} → <b style="color:#fff">${curR}</b> <b style="color:${dCol}">(${dStr})</b><span class="rank-pill" style="color:${curRk.col}">${curRk.name}</span>${rankUp}</div>
-        <div style="font-size:11px;color:#b8bfd8">${mySt.wins}勝${mySt.losses}敗 / 最高レート ${mySt.maxRate}${mySt.streak >= 2 ? ` / 🔥${mySt.streak}連勝` : ''}</div>`;
+      const rSum = getRankedSummary();
+      const unlockedNow = getRankRewardUnlockCount(Math.max(0, rSum.matches - 1), rSum.matches);
+      const unlockBanner = unlockedNow.length ? `<div style="color:#38d9a9;font-weight:bold;margin-top:2px">🎁 NEWスキン解放：${escHtml(unlockedNow.join(' / '))}（🎨 見た目で装備可能）</div>` : '';
+      box.innerHTML = `<div>🏆 <b>${escHtml(cName)}</b> レート：${prevR} → <b style="color:#fff">${curR}</b> <b style="color:${dCol}">(${dStr})</b><span class="rank-pill" style="color:${curRk.col}">${curRk.name}</span><span class="title-pill" style="color:${ttl.col}">${ttl.name}</span>${rankUp}</div>
+        <div style="font-size:11px;color:#b8bfd8">${mySt.wins}勝${mySt.losses}敗 / 最高レート ${mySt.maxRate}${mySt.streak >= 2 ? ` / 🔥${mySt.streak}連勝` : ''} / ランク累計 ${rSum.matches}戦</div>${unlockBanner}`;
     }
 
     function syncLocal2PResUI() {
@@ -8132,14 +8616,25 @@
         cx.fillText('背面ブーメラン(弾数表示)：標準搭載', cv.width - 10, 17);
       }
     }
-    function renderVisBtnRow(elId, items, curVal, onPick) {
+    function renderVisBtnRow(elId, items, curVal, onPick, rankedMatches) {
       const el = $(elId);
       if (!el) return;
-      el.innerHTML = items.map(([k, lbl]) =>
-        `<button class="vbtn${curVal === k ? ' sel' : ''}" data-vk="${k}">${lbl}</button>`
-      ).join('');
+      el.innerHTML = items.map(([k, lbl, req]) => {
+        const need = req || 0;
+        const locked = need > 0 && rankedMatches < need;
+        const txt = locked ? `🔒 ${lbl} (${need}戦)` : lbl;
+        return `<button class="vbtn${curVal === k ? ' sel' : ''}${locked ? ' locked' : ''}" data-vk="${k}" data-req="${need}">${txt}</button>`;
+      }).join('');
       el.querySelectorAll('.vbtn').forEach(b => {
-        b.addEventListener('pointerdown', () => onPick(b.dataset.vk));
+        b.addEventListener('pointerdown', () => {
+          const need = Number(b.dataset.req) || 0;
+          if (need > 0 && rankedMatches < need) {
+            const uEl = $('visUnlockInfo');
+            if (uEl) uEl.innerHTML = `🔒 ランクマッチ累計 <b>${need}戦</b> で解放されます（現在 ${rankedMatches}戦 ／ あと ${need - rankedMatches}戦）`;
+            return;
+          }
+          onPick(b.dataset.vk);
+        });
       });
     }
     function syncVisModal() {
@@ -8148,35 +8643,62 @@
       const d = CHAR_VIS_DEFAULTS[cid] || CHAR_VIS_DEFAULTS[0];
       const activeCol = cfg.color || CHARS[cid].col;
       const activeAcc = cfg.accCol || d.accCol;
+      const rSum = getRankedSummary();
+      const rm = rSum.matches;
+      const uEl = $('visUnlockInfo');
+      if (uEl) {
+        const nextGoal = [1, 5, 15, 30, 50].find(n => rm < n);
+        uEl.innerHTML = nextGoal
+          ? `🏆 ランクマッチ累計：<b>${rm}戦</b>（${rSum.wins}勝） ／ 次の限定スキン解放まであと <b>${nextGoal - rm}戦</b>（1/5/15/30/50戦で解放）`
+          : `🏆 ランクマッチ累計：<b>${rm}戦</b>（${rSum.wins}勝） ／ 全ランク限定スキン解放済み！`;
+      }
       document.querySelectorAll('#visSideRow .vbtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vside) === visEditSide));
       document.querySelectorAll('#visCharRow .vbtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vcid) === cid));
 
-      renderVisBtnRow('visStyleRow', VIS_STYLES, cfg.style || 'classic', v => { cfg.style = v; saveVisCfg(); syncVisModal(); });
-      renderVisBtnRow('visHeadRow',  VIS_HEADS,  cfg.head  || 'auto',    v => { cfg.head  = v; saveVisCfg(); syncVisModal(); });
-      renderVisBtnRow('visBackRow',  VIS_BACKS,  cfg.back  || 'auto',    v => { cfg.back  = v; saveVisCfg(); syncVisModal(); });
-      renderVisBtnRow('visHandRow',  VIS_HANDS,  cfg.hand  || 'auto',    v => { cfg.hand  = v; saveVisCfg(); syncVisModal(); });
-      renderVisBtnRow('visAuraRow',  VIS_AURAS,  cfg.aura  || 'auto',    v => { cfg.aura  = v; saveVisCfg(); syncVisModal(); });
+      renderVisBtnRow('visStyleRow', VIS_STYLES, cfg.style || 'classic', v => { cfg.style = v; saveVisCfg(); syncVisModal(); }, rm);
+      renderVisBtnRow('visHeadRow',  VIS_HEADS,  cfg.head  || 'auto',    v => { cfg.head  = v; saveVisCfg(); syncVisModal(); }, rm);
+      renderVisBtnRow('visBackRow',  VIS_BACKS,  cfg.back  || 'auto',    v => { cfg.back  = v; saveVisCfg(); syncVisModal(); }, rm);
+      renderVisBtnRow('visHandRow',  VIS_HANDS,  cfg.hand  || 'auto',    v => { cfg.hand  = v; saveVisCfg(); syncVisModal(); }, rm);
+      renderVisBtnRow('visAuraRow',  VIS_AURAS,  cfg.aura  || 'auto',    v => { cfg.aura  = v; saveVisCfg(); syncVisModal(); }, rm);
 
       $('visColorPicker').value = /^#[0-9a-f]{6}$/i.test(activeCol) ? activeCol : '#4aa3ff';
       const row = $('visColorRow');
       row.innerHTML = VIS_PRESETS.map(pr => {
         const bg = pr.col || CHARS[cid].col;
+        const locked = (pr.reqRank || 0) > rm;
         const isSel = (cfg.color || '') === pr.col;
-        return `<button class="cswatch${isSel ? ' sel' : ''}" data-vcol="${pr.col}" title="${pr.name}" style="background:${bg}"></button>`;
+        const ttlTxt = locked ? `🔒 ${pr.name}（ランク${pr.reqRank}戦で解放）` : pr.name;
+        return `<button class="cswatch${isSel ? ' sel' : ''}${locked ? ' locked' : ''}" data-vcol="${pr.col}" data-req="${pr.reqRank || 0}" title="${ttlTxt}" style="background:${bg}">${locked ? '🔒' : ''}</button>`;
       }).join('');
       row.querySelectorAll('.cswatch').forEach(b => {
-        b.addEventListener('pointerdown', () => { cfg.color = b.dataset.vcol; saveVisCfg(); syncVisModal(); });
+        b.addEventListener('pointerdown', () => {
+          const need = Number(b.dataset.req) || 0;
+          if (need > rm) {
+            if (uEl) uEl.innerHTML = `🔒 ランクマッチ累計 <b>${need}戦</b> で解放される限定カラーです（現在 ${rm}戦）`;
+            return;
+          }
+          cfg.color = b.dataset.vcol; saveVisCfg(); syncVisModal();
+        });
       });
 
       $('visAccPicker').value = /^#[0-9a-f]{6}$/i.test(activeAcc) ? activeAcc : '#6fe3ff';
       const aRow = $('visAccColorRow');
       aRow.innerHTML = VIS_PRESETS.map(pr => {
         const bg = pr.col || d.accCol;
+        const locked = (pr.reqRank || 0) > rm;
         const isSel = (cfg.accCol || '') === pr.col;
-        return `<button class="cswatch${isSel ? ' sel' : ''}" data-vacol="${pr.col}" title="${pr.name}" style="background:${bg}"></button>`;
+        const ttlTxt = locked ? `🔒 ${pr.name}（ランク${pr.reqRank}戦で解放）` : pr.name;
+        return `<button class="cswatch${isSel ? ' sel' : ''}${locked ? ' locked' : ''}" data-vacol="${pr.col}" data-req="${pr.reqRank || 0}" title="${ttlTxt}" style="background:${bg}">${locked ? '🔒' : ''}</button>`;
       }).join('');
       aRow.querySelectorAll('.cswatch').forEach(b => {
-        b.addEventListener('pointerdown', () => { cfg.accCol = b.dataset.vacol; saveVisCfg(); syncVisModal(); });
+        b.addEventListener('pointerdown', () => {
+          const need = Number(b.dataset.req) || 0;
+          if (need > rm) {
+            if (uEl) uEl.innerHTML = `🔒 ランクマッチ累計 <b>${need}戦</b> で解放される限定カラーです（現在 ${rm}戦）`;
+            return;
+          }
+          cfg.accCol = b.dataset.vacol; saveVisCfg(); syncVisModal();
+        });
       });
       drawVisPreview();
     }
@@ -8232,8 +8754,9 @@
     });
     $('visRandomBtn').addEventListener('pointerdown', () => {
       const cfg = getVisSlot(visEditSide, visEditCid);
-      const pick = arr => arr[Math.floor(Math.random() * arr.length)][0];
-      const pickCol = () => VIS_PRESETS[Math.floor(Math.random() * VIS_PRESETS.length)].col;
+      const rm = getRankedSummary().matches;
+      const pick = arr => { const ok = arr.filter(x => !(x[2] && x[2] > rm)); return ok[Math.floor(Math.random() * ok.length)][0]; };
+      const pickCol = () => { const ok = VIS_PRESETS.filter(x => !(x.reqRank && x.reqRank > rm)); return ok[Math.floor(Math.random() * ok.length)].col; };
       cfg.style = pick(VIS_STYLES);
       cfg.head = pick(VIS_HEADS.slice(1));
       cfg.back = pick(VIS_BACKS.slice(1));
@@ -8335,6 +8858,21 @@
     const CHANGELOG = [
       {
         v: GAME_VER, date: '2026/12/02', items: [
+          '<b>弾キャラ（対空ズーム＆吹き飛ばしモーション追加）</b>：<b>ライジングアッパー／EX版</b>がヒットした際、カメラが急接近ズームインし、空中でエネルギーを溜めて渾身の砲撃ブローで相手を画面端の壁へ吹き飛ばす専用モーション＋衝撃波＆集中線演出を追加しました',
+          '<b>トレーニングモード（フレームメーターの硬直差を修正）</b>：硬直差の計算に攻撃側の発生フレームが含まれてマイナス方向へ大きくズレていた不具合と、ヒット／ガード直後の1Fズレを修正しました。単発ヒット・ガード・持続当て・飛び道具・ダウン・投げすべての硬直差が技データと実挙動に1F単位で正確に一致し、リアルタイム表示にも対応しました'
+        ]
+      },
+      {
+        v: '4.5.0', date: '2026/12/02', items: [
+          '<b>特殊キャラ（バグ修正＆強化）</b>：既に出ているブーメラン等のヒットが新規タメブーメラン・ストック補充の発動を阻害していた不具合を修正しました（ストック0時の5SP即補充・タメ中の超必殺キャンセルも改善）。さらに歩き速度を <b>1.75 → 2.2</b> に上昇し、<b>EXエナジーソウ</b>を前進しながら掴めるように変更＋<b>上半身2発アーマー</b>（下段以外）を付与しました',
+          '<b>肉弾キャラ（バランス調整）</b>：<b>EXショルダータックル</b>の発生を遅くし（1F → 7F）、全体フレームを <b>20F → 25F (+5F)</b> に延長しました。あわせて各種K技の全体フレームを短縮しました（5K:33F / 6K:31F / 2K:16F / 4K:33F）',
+          '<b>弾キャラ（対空演出＆性能追加）</b>：<b>ライジングアッパー／EX版</b>ヒット時に相手をロックして画面端の壁へ吹き飛ばし、自分は反対の画面端へ降り立って大幅なダウン有利時間を取れる演出を追加しました',
+          '<b>修羅キャラ（K技強化）</b>：5K・6K・2K・4Kの牽制性能を底上げし、<b>5K（双旋廻し蹴り）</b>近距離ヒット時に2P等の小技で追撃できるようにしました',
+          '<b>システム・UI・ランクマッチ改修</b>：①空中攻撃の慣性が消えないように修正 ②コンボ途切れ後の追撃で前の赤体力ゲージが即リセットされ確定コンボダメージが分かりやすく ③対戦中はフレームメーターを非表示にして画面を拡大表示 ④トレモのフレームメーターをストリートファイター6準拠（色分け・区間フレーム数値・60F目盛り・行動後静止保持）に刷新 ⑤ランクマッチ称号＆累計対戦数（1/5/15/30/50戦）で解放される限定スキンを追加しました'
+        ]
+      },
+      {
+        v: '4.4.4', date: '2026/12/02', items: [
           '<b>不具合修正（観戦モードの画面フリーズ修正）</b>：1P側が送信する観戦データのメッセージ種別（<code>spec_state</code>）と観戦側の受信判定（<code>spectate_state</code>）の名称が食い違っていたため、観戦画面が初期状態で固まったまま更新されない不具合を修正しました。あわせて観戦開始直後の即時同期・ラウンドタイマー表示にも対応しました'
         ]
       },
@@ -8765,12 +9303,14 @@ ${it.text}`
       const cName = (CHARS[cid] && CHARS[cid].name) || '弾キャラ';
       const cs = MY_CHAR_RATES[cid] || { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 };
       const rk = getRankInfo(cs.rate);
+      const ttl = getTitleForStats(cs);
+      const rSum = getRankedSummary();
       const total = cs.wins + cs.losses;
       const wr = total > 0 ? Math.round((cs.wins / total) * 100) : 0;
       const stTxt = cs.streak >= 2 ? ` / 🔥${cs.streak}連勝` : '';
       el.innerHTML = `<div style="color:#9ba3be;font-size:11px;margin-bottom:2px">あなたの記録（${escHtml(cName)}）</div>
-        <div><b>${escHtml(NET.myName)}</b>：レート <b style="color:#fff;font-size:14px">${cs.rate}</b><span class="rank-pill" style="color:${rk.col}">${rk.name}</span></div>
-        <div style="font-size:11.5px;color:#b8bfd8">${total > 0 ? `${cs.wins}勝${cs.losses}敗（勝率${wr}%） / 最高レート ${cs.maxRate}${stTxt}` : 'ランク戦未プレイ（初期レート 1500）'}</div>`;
+        <div><b>${escHtml(NET.myName)}</b>：レート <b style="color:#fff;font-size:14px">${cs.rate}</b><span class="rank-pill" style="color:${rk.col}">${rk.name}</span><span class="title-pill" style="color:${ttl.col}">称号：${ttl.name}</span></div>
+        <div style="font-size:11.5px;color:#b8bfd8">${total > 0 ? `${cs.wins}勝${cs.losses}敗（勝率${wr}%） / 最高レート ${cs.maxRate}${stTxt}` : 'ランク戦未プレイ（初期レート 1500）'} ／ ランク累計 ${rSum.matches}戦</div>`;
     }
 
     async function refreshRankingModal() {
@@ -8803,11 +9343,12 @@ ${it.text}`
           <thead><tr><th>#</th><th>プレイヤー</th><th>階級</th><th>レート</th><th>戦績</th></tr></thead>
           <tbody>${rows.map(r => {
             const rk = getRankInfo(r.rate);
+            const ttl = getTitleForStats(r);
             const medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank;
             const st = r.streak >= 2 ? ` <span style="color:#ff8787;font-size:10.5px">🔥${r.streak}</span>` : '';
             return `<tr class="${r.isSelf ? 'me' : ''}">
               <td><b>${medal}</b></td>
-              <td><b>${escHtml(r.name)}</b>${r.isSelf ? ' <span style="color:#ffd34d;font-size:10px">(あなた)</span>' : ''}${st}</td>
+              <td><b>${escHtml(r.name)}</b>${r.isSelf ? ' <span style="color:#ffd34d;font-size:10px">(あなた)</span>' : ''}${st}<br><span class="title-pill" style="color:${ttl.col};margin-left:0">${ttl.name}</span></td>
               <td><span class="rank-pill" style="color:${rk.col};margin-left:0">${rk.name}</span></td>
               <td><b>${r.rate}</b></td>
               <td style="color:#b8bfd8">${r.wins}勝${r.losses}敗</td>
