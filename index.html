@@ -867,6 +867,15 @@
         bottom: 14px;
       }
     }
+
+    body.arcade #pad,
+    body.arcade #d,
+    body.arcade #b {
+      display: none !important;
+    }
+    body.arcade #resOverlay {
+      bottom: 18px;
+    }
   </style>
 </head>
 
@@ -891,6 +900,7 @@
     <button id="bhb">判定:ON</button>
     <button id="bfm">Fメーター:ON</button>
     <button id="bPadSizeMatch">ボタンサイズ:標準</button>
+    <button id="bArcadeMatch">🕹 画面パッド:表示</button>
     <button id="bKeyCfgMatch">🎮 キー設定</button>
     <button id="bml">技表</button>
     <button id="bcl">📝 変更内容</button>
@@ -927,6 +937,23 @@
         <button class="obtn" data-rcid="2" style="padding:5px 9px;font-size:11.5px">特殊キャラ</button>
         <button class="obtn" data-rcid="3" style="padding:5px 9px;font-size:11.5px">修羅キャラ</button>
       </div>
+    </div>
+    <div id="resLocal2PBox" style="display:none;width:100%;text-align:center">
+      <div style="font-size:11px;color:#4aa3ff;margin-bottom:3px">1Pキャラ（A/Dで変更）</div>
+      <div class="orow" id="resL1Row" style="justify-content:center;margin-bottom:5px">
+        <button class="obtn" data-l1cid="0" style="padding:4px 8px;font-size:11px">弾</button>
+        <button class="obtn" data-l1cid="1" style="padding:4px 8px;font-size:11px">肉弾</button>
+        <button class="obtn" data-l1cid="2" style="padding:4px 8px;font-size:11px">特殊</button>
+        <button class="obtn" data-l1cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
+      </div>
+      <div style="font-size:11px;color:#ff6b6b;margin-bottom:3px">2Pキャラ（←/→で変更）</div>
+      <div class="orow" id="resL2Row" style="justify-content:center;margin-bottom:4px">
+        <button class="obtn" data-l2cid="0" style="padding:4px 8px;font-size:11px">弾</button>
+        <button class="obtn" data-l2cid="1" style="padding:4px 8px;font-size:11px">肉弾</button>
+        <button class="obtn" data-l2cid="2" style="padding:4px 8px;font-size:11px">特殊</button>
+        <button class="obtn" data-l2cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
+      </div>
+      <div style="font-size:10.5px;color:#ffd34d">1P: P(J) ／ 2P: P(Z) ／ Enter で即再戦</div>
     </div>
     <div class="orow" style="justify-content:center;width:100%">
       <button class="obtn pri" id="resRematchBtn">🔄 そのまま再戦</button>
@@ -1072,6 +1099,7 @@
         <button class="obtn sel" id="tVisInfo">詳細数値:ON</button>
         <button class="obtn sel" id="tVisSnd">音:ON</button>
         <button class="obtn" id="tPadSizeBtn">ボタンサイズ:標準</button>
+        <button class="obtn" id="tArcadeBtn">🕹 筐体モード:OFF</button>
         <button class="obtn pri" id="tKeyCfgBtn">🎮 キー・パッド設定</button>
         <button class="obtn grn" id="tSpriteLoadBtn">🎨 1P画像テスト読込</button>
         <button class="obtn" id="tSpriteClearBtn">棒人間に戻す</button>
@@ -1171,8 +1199,9 @@
           <div class="olbl" style="margin-bottom:4px">ネット対戦用 WebSocketサーバーURL（Render等を使う場合のみ入力・空欄でも自動接続可）</div>
           <input class="oinp" id="netWsUrlInp" type="text" placeholder="wss://あなたのサーバー.onrender.com">
           <div class="orow" style="margin-top:10px">
-            <button class="obtn" id="l2pStartBtn">🎮 1台の端末で2P対戦（パッド2個）</button>
+            <button class="obtn" id="l2pStartBtn">🎮 1台の端末で2P対戦（USBキーボード／パッド2個）</button>
             <button class="obtn dan" id="l2pStopBtn" style="display:none">1台2P対戦を終了</button>
+            <button class="obtn" id="l2pArcadeBtn">🕹 筐体モード（画面パッド非表示）:OFF</button>
           </div>
           <div id="l2pPadStatus" style="font-size:11px;color:#6fe3ff;margin-top:4px"></div>
         </div>
@@ -1380,7 +1409,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '4.4.2';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '4.4.4';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1847,11 +1876,11 @@
     */
     const FBS = {
       z_norm:    { pwr: 1, d: 700,  h: 'h', g: 20, v: 32, spd: 10.2, rad: 10, col: '#ffb347', one: 1, chip: 350 },
-      z_ex:      { pwr: 2, d: 1000, h: 'h', g: 30, v: 32, kd: 70, spd: 30,   rad: 12, col: '#6fe3ff', twice: 1, chip: 250 },
+      z_ex:      { pwr: 2, d: 1000, h: 'h', g: 30, v: 32, kd: 70, spd: 30,   rad: 12, col: '#6fe3ff', twice: 1, chip: 500 },
       z_mega:    { pwr: 3, d: 1050, h: 'h', g: 50, v: 36, spd: 3.8,   rad: 22, col: '#ff7a45', one: 1, chip: 525 },
       z_air:     { pwr: 1, d: 700,  h: 'l', g: 15, v: 28, spd: 6,    vy: 5,   rad: 10, col: '#ffb347', one: 1, chip: 350 },
       z_air_ex:  { pwr: 2, d: 850,  h: 'm', g: 30, v: 50, spd: 7.5,  vy: 5.4, rad: 11, col: '#6fe3ff', twice: 1, chip: 425 },
-      z_sup:     { pwr: 3, d: 3000, h: 'h', g: 30, v: 0,  kd: 48, spd: 28,   rad: 26, col: '#4aa3ff', beam: 1, chip: 750 },
+      z_sup:     { pwr: 3, d: 3000, h: 'h', g: 30, v: 0,  kd: 48, spd: 28,   rad: 26, col: '#4aa3ff', beam: 1, chip: 1500 },
       s_boom:    { pwr: 0, useLvPwr: 1, d: 550,  h: 'h', g: 16, v: 22, spd: 3,    retSpd: 4.2, maxLife: 74, rad: 11, col: '#c07aff', boom: 1, gDrain: .1, chip: 0 },
       s_boom_ex: { pwr: 0, useLvPwr: 1, d: 750,  h: 'h', g: 18, v: 24, spd: 5.8,  retSpd: 5.0, maxLife: 74, rad: 14, col: '#ff77e9', boom: 1, gDrain: .2, chip: 0 },
       s_boom_chg:{ pwr: 0, useLvPwr: 1, d: 800,  h: 'h', g: 24, v: 28, spd: 5.2,  retSpd: 4.5, maxLife: 74, rad: 16, col: '#ffe250', boom: 1, gDrain: .35, chip: 0 },
@@ -1884,7 +1913,7 @@
     function canSuper(p) { return p.g >= 4 && p.supCd <= 0 }
 
     const mkInp = () => ({ l: 0, r: 0, u: 0, d: 0, pr: {}, h: {}, buf: [] });
-    const LOC = mkInp(), I = mkInp(), CI = mkInp();
+    const LOC = mkInp(), LOC2 = mkInp(), I = mkInp(), CI = mkInp();
     const BTN_KEYS = ['P', 'K', 'S', 'T', 'X', 'SYS'];
 
     const LOCAL_VS = { active: 0, c2: 1, assign: 0 };
@@ -1953,7 +1982,7 @@
       p2Stats: { cid: 1, rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
       ranked: 0, pendingRanked: 1, lastRateResult: null,
       inLobby: 0, selfId: 0, lobbyUsers: [], peerRematchCid: -1,
-      pendingTargetName: '', spectate: 0, specCount: 0, specTick: 0, wakeTimer: null, resultReported: 0
+      pendingTargetName: '', spectate: 0, specCount: 0, specTick: 0, specLastAt: 0, specSyncTimer: null, wakeTimer: null, resultReported: 0
     };
 
     function genRandHex(len) {
@@ -2332,6 +2361,7 @@
       NET.rematchPeer = 0;
       NET.peerRematchCid = -1;
       NET.inLobby = 0;
+      if (NET.specSyncTimer) { clearInterval(NET.specSyncTimer); NET.specSyncTimer = null; }
       NET.spectate = 0;
       NET.specCount = 0;
       NET.resultReported = 0;
@@ -2370,6 +2400,7 @@
 
     function stopNetMatch(reason) {
       if (NET.wakeTimer) { clearTimeout(NET.wakeTimer); NET.wakeTimer = null; }
+      if (NET.specSyncTimer) { clearInterval(NET.specSyncTimer); NET.specSyncTimer = null; }
       clearInterval(NET.pingTimer); NET.pingTimer = 0; NET.rtt = 0; NET.route = '';
       if (NET.connIn) { try { NET.connIn.close() } catch (e) { } NET.connIn = null }
       if (NET.conn) { try { NET.conn.close() } catch (e) { } NET.conn = null }
@@ -2407,6 +2438,7 @@
       TRN.recState = 0;
       TRN.ctrl2P = 0;
       Object.assign(LOC, mkInp());
+      Object.assign(LOC2, mkInp());
       Object.assign(I, mkInp());
       Object.assign(CI, mkInp());
       cSel = [NET.myCid, LOCAL_VS.c2];
@@ -2421,9 +2453,20 @@
       pop(P, 'ローカル2P対戦開始！');
     }
 
+    function startLocal2PRematch() {
+      if (!LOCAL_VS.active) return;
+      $('resOverlay').classList.remove('open');
+      cSel = [NET.myCid, LOCAL_VS.c2];
+      rw = [0, 0];
+      setChars();
+      P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0;
+      round();
+    }
+
     function stopLocal2P(silent) {
       LOCAL_VS.active = 0;
       Object.assign(LOC, mkInp());
+      Object.assign(LOC2, mkInp());
       Object.assign(I, mkInp());
       Object.assign(CI, mkInp());
       if (!silent) {
@@ -4347,6 +4390,14 @@
       LOC.pr = {};
     }
 
+    function copyLoc2To(dst) {
+      dst.l = LOC2.l; dst.r = LOC2.r; dst.u = LOC2.u; dst.d = LOC2.d;
+      for (const k in LOC2.pr) if (LOC2.pr[k]) dst.pr[k] = 1;
+      dst.h = Object.assign({}, LOC2.h);
+      while (LOC2.buf.length) dst.buf.push(LOC2.buf.shift());
+      LOC2.pr = {};
+    }
+
     function clearInp(dst) {
       dst.l = dst.r = dst.u = dst.d = 0;
       dst.pr = {}; dst.h = {}; dst.buf = [];
@@ -4755,14 +4806,12 @@
 
       if (LOCAL_VS.active) {
         const pads = getConnectedPads();
+        copyLocTo(I);
+        copyLoc2To(CI);
         if (pads.length >= 2 || LOCAL_VS.assign === 1) {
-          copyLocTo(I);
           if (pads[0]) mergePadToInp(pads[0], 0, I);
-          CI.l = CI.r = CI.u = CI.d = 0; CI.h = {};
           if (pads[1]) mergePadToInp(pads[1], 1, CI);
         } else {
-          copyLocTo(I);
-          CI.l = CI.r = CI.u = CI.d = 0; CI.h = {};
           if (pads[0]) mergePadToInp(pads[0], 0, CI);
         }
       } else {
@@ -6285,7 +6334,7 @@
 
     function draw() {
       X.fillStyle = '#0d0e14'; X.fillRect(0, 0, W, 360);
-      const isMatch = NET.active || LOCAL_VS.active;
+      const isMatch = NET.active || LOCAL_VS.active || NET.spectate;
 
       // 超必殺発動時のカメラワーク（発動キャラへズームイン）
       const isSuperZoom = (cutT > 0 && cutTxt && cutSide > 0);
@@ -6683,6 +6732,20 @@
         X.fillText('★超必殺 (EX+SP / EX+S / タップ)', bx + 92, 76);
       }
 
+      if (NET.spectate && !NET.specLastAt) {
+        X.save();
+        X.fillStyle = 'rgba(10,12,20,.78)';
+        X.fillRect(W / 2 - 210, 128, 420, 54);
+        X.strokeStyle = '#6fe3ff';
+        X.lineWidth = 2;
+        X.strokeRect(W / 2 - 210, 128, 420, 54);
+        X.fillStyle = '#6fe3ff';
+        X.font = 'bold 14px system-ui';
+        X.textAlign = 'center';
+        X.fillText('👁 1Pから対戦映像を受信中...', W / 2, 160);
+        X.restore();
+      }
+
       if (NET.active) {
         const unconfirmed = Math.max(0, NET.simFr - NET.syncFr);
         X.save(); X.font = '9.5px system-ui'; X.textAlign = 'right';
@@ -6841,7 +6904,7 @@
     function drawExtra() {
       const myF = (NET.active && NET.side === 2) ? E : P;
       bsupEl.classList.toggle('rdy', canSuper(myF));
-      if ((NET.active || LOCAL_VS.active) && ph < 2) {
+      if ((NET.active || LOCAL_VS.active || NET.spectate) && ph < 2) {
         X.save(); X.fillStyle = '#fff'; X.strokeStyle = '#000'; X.lineWidth = 3; X.font = 'bold 24px system-ui'; X.textAlign = 'center';
         const t = Math.max(0, Math.ceil(T * STEP_MS / 1000));
         X.strokeText(t, W / 2, 32); X.fillText(t, W / 2, 32); X.restore();
@@ -6921,6 +6984,9 @@
       LOC.pr[k] = 1; LOC.buf.push({ b: k, t: BUF_LIFE });
       const bi = BTN_KEYS.indexOf(k); if (bi >= 0) LOC.tapBits = (LOC.tapBits | 0) | (1 << (4 + bi));
     }
+    function pushBtn2(k) {
+      LOC2.pr[k] = 1; LOC2.buf.push({ b: k, t: BUF_LIFE });
+    }
     function bind(id, fn) {
       const el = $(id);
       el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('on'); fn(1) });
@@ -6930,7 +6996,9 @@
     for (const [id, k] of [['bp', 'P'], ['bk', 'K'], ['bs', 'S'], ['bt', 'T'], ['be', 'X'], ['bsys', 'SYS']]) {
       bind(id, v => { LOC.h[k] = v; if (v) pushBtn(k) });
     }
-    const km = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd' };
+    const km1 = { KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd' };
+    const kmArrow = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
+    const kb2 = { KeyZ: 'P', KeyX: 'K', KeyC: 'S', KeyV: 'T', KeyB: 'X', KeyN: 'SYS', KeyM: 'SUP' };
     const DEFAULT_KEY_MAP = { P: 'KeyJ', K: 'KeyK', S: 'KeyL', T: 'KeyU', X: 'KeyI', SYS: 'KeyO', SUP: 'KeyH' };
     let KEY_MAP = Object.assign({}, DEFAULT_KEY_MAP);
     try {
@@ -6948,14 +7016,39 @@
     addEventListener('keydown', e => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (e.repeat) return;
-      if (km[e.code]) LOC[km[e.code]] = 1;
+      if (kmArrow[e.code] && (LOCAL_VS.active || ARCADE_MODE)) e.preventDefault();
+      if (LOCAL_VS.active && ph === 2) {
+        if (e.code === 'KeyA' || e.code === 'KeyD') {
+          NET.myCid = (NET.myCid + (e.code === 'KeyD' ? 1 : 3)) % 4;
+          syncLocal2PResUI(); se('chg'); return;
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+          LOCAL_VS.c2 = (LOCAL_VS.c2 + (e.code === 'ArrowRight' ? 1 : 3)) % 4;
+          syncLocal2PResUI(); se('chg'); return;
+        }
+        if (e.code === 'Enter' || kb[e.code] === 'P' || kb2[e.code] === 'P') {
+          startLocal2PRematch(); return;
+        }
+        return;
+      }
+      if (LOCAL_VS.active) {
+        if (km1[e.code]) LOC[km1[e.code]] = 1;
+        if (kmArrow[e.code]) LOC2[kmArrow[e.code]] = 1;
+        if (kb[e.code] && kb[e.code] !== 'RESET') { LOC.h[kb[e.code]] = 1; pushBtn(kb[e.code]) }
+        if (kb2[e.code]) { LOC2.h[kb2[e.code]] = 1; pushBtn2(kb2[e.code]) }
+        return;
+      }
+      if (km1[e.code]) LOC[km1[e.code]] = 1;
+      if (kmArrow[e.code]) LOC[kmArrow[e.code]] = 1;
       if (kb[e.code] === 'RESET') { if (!NET.active && !LOCAL_VS.active) resetTrainingPos(0); return }
       if (kb[e.code]) { LOC.h[kb[e.code]] = 1; pushBtn(kb[e.code]) }
     });
     addEventListener('keyup', e => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-      if (km[e.code]) LOC[km[e.code]] = 0;
+      if (km1[e.code]) LOC[km1[e.code]] = 0;
+      if (kmArrow[e.code]) { LOC[kmArrow[e.code]] = 0; LOC2[kmArrow[e.code]] = 0; }
       if (kb[e.code] && kb[e.code] !== 'RESET') LOC.h[kb[e.code]] = 0;
+      if (kb2[e.code]) LOC2.h[kb2[e.code]] = 0;
     });
 
     function toggleHitbox() {
@@ -7099,7 +7192,7 @@
         rows.push(['基礎体力', '9000（他キャラは10000）']);
       }
       $('mlt').textContent = `技表：${c.name}（${c.role}）`;
-      $('mlb').innerHTML = `<table><tr><th>コマンド</th><th>技名・効果</th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><div style="font-size:12px;color:#b8bfd8;line-height:1.6">・相手の背後へ飛んだ弾は「相手側（右）」へレバーを入れるとガード可能。削りダメージ付きの技で体力が0になると<b>削りK.O.</b>になります。<br>・コンボ補正（技数ごとに減少）：1技目100% → 2技目80% → 3技目60% → 4技目40% → 5技目20% → 6技目で強制ダウン（0%）。<br>・キーボード：WASD/矢印移動, J=P, K=K, L=SP, U=投げ, I=EX, O=S, H=超必殺, R=リセット</div>`;
+      $('mlb').innerHTML = `<table><tr><th>コマンド</th><th>技名・効果</th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><div style="font-size:12px;color:#b8bfd8;line-height:1.6">・相手の背後へ飛んだ弾は「相手側（右）」へレバーを入れるとガード可能。削りダメージ付きの技で体力が0になると<b>削りK.O.</b>になります。<br>・コンボ補正（技数ごとに減少）：1技目100% → 2技目80% → 3技目60% → 4技目40% → 5技目20% → 6技目で強制ダウン（0%）。<br>・1Pキーボード：WASD移動, J=P, K=K, L=SP, U=投げ, I=EX, O=S, H=超必殺, R=リセット<br>・2Pキーボード(1台2P対戦時)：矢印移動, Z=P, X=K, C=SP, V=投げ, B=EX, N=S, M=超必殺</div>`;
     }
     $('bml').addEventListener('pointerdown', () => { renderMoveList(); $('ml').classList.add('open'); $('tb').classList.remove('open') });
     $('mlc').addEventListener('pointerdown', () => $('ml').classList.remove('open'));
@@ -7124,7 +7217,7 @@
       const el = $('l2pPadStatus');
       if (!el) return;
       const pads = getConnectedPads();
-      el.textContent = '検出パッド数：' + pads.length + '台（コントローラー2個で1P/2P操作可能）';
+      el.textContent = '検出パッド数：' + pads.length + '台（USBキーボード2台・RP2040レバーレスでもそのまま1P/2P対戦可能）';
     }
     $('l2pStartBtn').addEventListener('pointerdown', startLocal2P);
     $('l2pStopBtn').addEventListener('pointerdown', () => stopLocal2P(0));
@@ -7451,11 +7544,23 @@
         }
         if (m.t === 'spec_count') {
           NET.specCount = Number(m.count) || 0;
+          if (NET.specCount > 0 && NET.active && NET.side === 1) {
+            sendSpectateState();
+            if (!NET.specSyncTimer) {
+              NET.specSyncTimer = setInterval(() => {
+                if (NET.active && NET.side === 1 && NET.specCount > 0) sendSpectateState();
+              }, 100);
+            }
+          } else if (NET.specCount <= 0 && NET.specSyncTimer) {
+            clearInterval(NET.specSyncTimer);
+            NET.specSyncTimer = null;
+          }
           return;
         }
         if (m.t === 'spectate_joined') {
           NET.inLobby = 0;
           NET.spectate = 1;
+          NET.specLastAt = 0;
           NET.ranked = m.ranked ? 1 : 0;
           NET.p1Name = (m.p1 && m.p1.name) || '1P';
           NET.p2Name = (m.p2 && m.p2.name) || '2P';
@@ -7470,7 +7575,8 @@
           updateModeUI();
           return;
         }
-        if (m.t === 'spectate_state' && NET.spectate) {
+        if ((m.t === 'spec_state' || m.t === 'spectate_state') && NET.spectate) {
+          NET.specLastAt = performance.now();
           applySpectateState(m.st);
           return;
         }
@@ -7736,6 +7842,7 @@
         dst.m = src.mKey ? CHARS[src.cid].M[src.mKey] : null;
       };
       applyP(P, st.P); applyP(E, st.E);
+      cSel = [P.cid, E.cid];
       fbs = (st.fbs || []).map(b => ({ o: b.oId === 2 ? E : P, kind: b.kind, x: b.x, y: b.y, dir: b.dir, wait: b.wait }));
       if (st.rw) rw = [st.rw[0], st.rw[1]];
       if (st.v1) NET_VIS.p1 = st.v1;
@@ -7799,16 +7906,24 @@
         <div style="font-size:11px;color:#b8bfd8">${mySt.wins}勝${mySt.losses}敗 / 最高レート ${mySt.maxRate}${mySt.streak >= 2 ? ` / 🔥${mySt.streak}連勝` : ''}</div>`;
     }
 
+    function syncLocal2PResUI() {
+      document.querySelectorAll('#resL1Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.l1cid) === NET.myCid));
+      document.querySelectorAll('#resL2Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.l2cid) === LOCAL_VS.c2));
+      document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
+    }
+
     function showResultOverlay() {
       const ro = $('resOverlay');
       if (!ro) return;
       ro.classList.add('open');
       const charBox = $('resCharBox');
+      const l2Box = $('resLocal2PBox');
       const lobbyBtn = $('resLobbyBtn');
       const remBtn = $('resRematchBtn');
       renderResultRateBox();
       if (NET.active) {
         charBox.style.display = 'block';
+        if (l2Box) l2Box.style.display = 'none';
         lobbyBtn.style.display = (NET.mode === 'ws') ? 'inline-block' : 'none';
         if (remBtn) {
           remBtn.textContent = NET.mode === 'ws'
@@ -7821,6 +7936,7 @@
         });
       } else {
         charBox.style.display = 'none';
+        if (l2Box) { l2Box.style.display = LOCAL_VS.active ? 'block' : 'none'; syncLocal2PResUI(); }
         lobbyBtn.style.display = 'none';
         if (remBtn) remBtn.textContent = '🔄 そのまま再戦';
       }
@@ -7836,11 +7952,26 @@
       });
     });
 
+    document.querySelectorAll('#resL1Row .obtn').forEach(btn => {
+      btn.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        NET.myCid = Number(btn.dataset.l1cid);
+        syncLocal2PResUI();
+      });
+    });
+    document.querySelectorAll('#resL2Row .obtn').forEach(btn => {
+      btn.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        LOCAL_VS.c2 = Number(btn.dataset.l2cid);
+        syncLocal2PResUI();
+      });
+    });
+
     $('resRematchBtn').addEventListener('pointerdown', e => {
       e.stopPropagation();
       $('resOverlay').classList.remove('open');
       if (NET.active) requestNetRematch();
-      else if (LOCAL_VS.active) { rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round(); }
+      else if (LOCAL_VS.active) startLocal2PRematch();
     });
     $('resLobbyBtn').addEventListener('pointerdown', e => {
       e.stopPropagation();
@@ -7878,6 +8009,24 @@
     applyPadSize();
     $('tPadSizeBtn').addEventListener('pointerdown', cyclePadSize);
     $('bPadSizeMatch').addEventListener('pointerdown', cyclePadSize);
+
+    let ARCADE_MODE = 0;
+    function setArcadeMode(on) {
+      ARCADE_MODE = on ? 1 : 0;
+      document.body.classList.toggle('arcade', !!ARCADE_MODE);
+      if ($('tArcadeBtn')) {
+        $('tArcadeBtn').textContent = '🕹 筐体モード:' + (ARCADE_MODE ? 'ON' : 'OFF');
+        $('tArcadeBtn').classList.toggle('sel', !!ARCADE_MODE);
+      }
+      if ($('bArcadeMatch')) $('bArcadeMatch').textContent = '🕹 画面パッド:' + (ARCADE_MODE ? '非表示(筐体)' : '表示');
+      if ($('l2pArcadeBtn')) {
+        $('l2pArcadeBtn').textContent = '🕹 筐体モード（画面パッド非表示）:' + (ARCADE_MODE ? 'ON' : 'OFF');
+        $('l2pArcadeBtn').classList.toggle('sel', !!ARCADE_MODE);
+      }
+    }
+    $('tArcadeBtn').addEventListener('pointerdown', () => setArcadeMode(!ARCADE_MODE));
+    $('bArcadeMatch').addEventListener('pointerdown', () => setArcadeMode(!ARCADE_MODE));
+    $('l2pArcadeBtn').addEventListener('pointerdown', () => setArcadeMode(!ARCADE_MODE));
 
     // キーボード・ゲームパッド設定モーダル
     const KC_ACTIONS = [
@@ -8185,7 +8334,18 @@
     /* ======================= 変更内容（設定⚙ → 📝 変更内容） ======================= */
     const CHANGELOG = [
       {
-        v: GAME_VER, date: '2026/12/01', items: [
+        v: GAME_VER, date: '2026/12/02', items: [
+          '<b>不具合修正（観戦モードの画面フリーズ修正）</b>：1P側が送信する観戦データのメッセージ種別（<code>spec_state</code>）と観戦側の受信判定（<code>spectate_state</code>）の名称が食い違っていたため、観戦画面が初期状態で固まったまま更新されない不具合を修正しました。あわせて観戦開始直後の即時同期・ラウンドタイマー表示にも対応しました'
+        ]
+      },
+      {
+        v: '4.4.3', date: '2026/12/02', items: [
+          '<b>アーケード筐体モード（<code>?arcade=1</code>）＆2P USBキーボード対応を追加</b>：URL末尾に <code>?arcade=1</code> を付けて開く（またはメニューの「🕹 筐体モード」ON）ことで、画面上の仮想スティック・ボタンを非表示にして画面いっぱいに16:9表示できるようになりました',
+          '<b>1台2P対戦で2P側キーボード操作に対応</b>：RP2040自作レバーレス等を2台USB接続し、1P（<code>WASD + JKLUIOH</code>）と2P（<code>矢印 + ZXCVBNM</code>）で同時対戦できます。リザルト画面もキーボード操作だけでキャラ変更（1P:A/D、2P:←/→）と即再戦（J / Z / Enter）が可能です'
+        ]
+      },
+      {
+        v: '4.4.2', date: '2026/12/01', items: [
           '<b>システム変更（削りK.O.あり）</b>：ガード時の削りダメージで残り体力が0になった際、体力1で止まらずそのまま<b>削りK.O.</b>になるように変更しました（弾キャラの全飛び道具・エナジーナックル系、肉弾のギガント・インパクト、修羅の業炎波など削りダメージを持つ全ての技が対象）'
         ]
       },
@@ -8802,11 +8962,19 @@ ${it.text}`
     requestAnimationFrame(loop);
 
     try {
-      const autoMode = new URLSearchParams(location.search).get('auto');
+      const usp = new URLSearchParams(location.search);
+      const autoMode = usp.get('auto');
+      const isArcade = usp.get('arcade') === '1';
+      if (isArcade) {
+        setArcadeMode(1);
+        if (FM_VIS) toggleFrameMeter();
+      }
       if (autoMode === 'local') {
         setTimeout(() => startCableQuickMatch(), 150);
       } else if (autoMode === 'net') {
         setTimeout(() => startNetQuickMatch(), 150);
+      } else if (isArcade) {
+        setTimeout(() => startLocal2P(), 120);
       }
     } catch (e) { }
   </script>
