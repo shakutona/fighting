@@ -1423,7 +1423,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '4.5.1';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '4.5.2';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1835,7 +1835,7 @@
           BS:  { n: 'シャドウスライド(弾抜け)',   s: 14,  a: 14, t: 48, d: 700,  r: 1.4,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
           XN:  { n: 'EXブーメランストック(全充填)', s: 5, a: 0, t: 16, stockMax: 1 },
           XF:  { n: 'EXブーメランスロー',         s: 6,  a: 0,  t: 12, fb: 's_boom_ex', needStock: 1 },
-          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX/Lv+2)', s: 5,  a: 20,  t: 56, d: 750, r: 1.15, th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 2, pushFar: 1, kd: 65, mv: 10, mvEnd: 7, armor: 2, armorStart: 1, upperArmor: 1 ,mvAfterStart: 1},
+          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX/Lv+2)', s: 20, a: 20,  t: 56, d: 750, r: 1.15, th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 2, pushFar: 1, kd: 65, mv: 8, mvEnd: 20, armor: 1, armorStart: 5, upperArmor: 1 },
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
@@ -2654,7 +2654,7 @@
     }
     function classifyFrame(q) {
       const inv = (isInv(q, 0) && isInv(q, 1)) ? 3 : (q.s === 'atk' && q.m && ((q.m.projInv && q.fr <= q.m.projInv) || (q.m.legProjInv && q.fr <= q.m.legProjInv))) ? 2 : (q.s === 'atk' && q.m && ((q.m.aaInv && q.fr <= q.m.aaInv) || (q.m.aaPartInv && q.fr <= q.m.aaPartInv))) ? 1 : 0;
-      const armorEnd = q.m ? (q.m.upperArmor ? (q.m.s + (q.m.a || 0)) : q.m.s) : 0;
+      const armorEnd = q.m ? (q.m.armorEnd || q.m.s) : 0;
       const arm = (q.s === 'atk' && q.m && q.armLeft > 0 && q.fr >= (q.m.armorStart || TUNE.gbArmorStart) && q.fr < armorEnd) ? 1 : 0;
       if (q.thWin > 0) return { t: 'grab', inv: 3, arm: 0, lbl: '掴み' };
       if (q.s === 'thAtk') return { t: 'act', inv: 3, arm: 0, lbl: '投げ動作' };
@@ -4379,7 +4379,7 @@
       //   相手のGBに対しては自分のGBのアーマーで発動直後(0F)から耐えてそのまま反撃＝GB返しが可能。超必殺・投げはアーマー貫通）
       const isGbCounter = !!(m.gb && o.s === 'atk' && o.m && o.m.gb);
       const armorMinFr = isGbCounter ? 0 : ((o.m && o.m.armorStart) || TUNE.gbArmorStart);
-      const armorEndFr = (o.m && o.m.upperArmor) ? (o.m.s + (o.m.a || 0)) : (o.m ? o.m.s : 0);
+      const armorEndFr = o.m ? (o.m.armorEnd || o.m.s) : 0;
       const upperOk = !(o.m && o.m.upperArmor) || m.h !== 'l'; // 上半身アーマーは下段以外に有効
       const hasArmor = o.s === 'atk' && o.m && o.armLeft > 0 && o.fr >= armorMinFr && o.fr < armorEndFr && upperOk;
       if (hasArmor && (!m.gb || isGbCounter) && m.k !== 'SUP' && !(fbSpec && fbSpec.beam)) {
@@ -6308,7 +6308,7 @@
       X.save(); X.translate(p.x, y); X.scale(p.f, 1); X.lineCap = 'round'; X.lineJoin = 'round';
       X.fillStyle = 'rgba(0,0,0,.35)'; X.beginPath(); X.ellipse(0, -p.y, s === 'dn' && p.t > 15 ? 38 : 24, 5, 0, 0, 7); X.fill();
       const sp = SPRITES[p.cid];
-      const armorEndVis = (p.m && p.m.upperArmor) ? (p.m.s + (p.m.a || 0)) : (p.m ? p.m.s : 0);
+      const armorEndVis = p.m ? (p.m.armorEnd || p.m.s) : 0;
       const armorActive = (p.s === 'atk' && p.m && p.armLeft > 0 && p.fr >= (p.m.armorStart || TUNE.gbArmorStart) && p.fr < armorEndVis);
       if (p.armFlash > 0 || armorActive) {
         const isFl = p.armFlash > 0;
@@ -6696,7 +6696,7 @@
       X.fillStyle = '#0d0e14'; X.fillRect(0, 0, W, 360);
       const isMatch = NET.active || LOCAL_VS.active || NET.spectate;
 
-      // 超必殺発動・弾キャラ対空ヒット時のカメラワーク（ズームイン）＆対戦時の拡大カメラ（Fメーター非表示分の画面を最大化）
+      // 超必殺発動・弾キャラ対空ヒット時のカメラワーク（ズームイン）
       const isSuperZoom = (cutT > 0 && cutTxt && cutSide > 0);
       const wallAaAtk = (P.s === 'thAtk' && P.thType === 'wallAa') ? P : (E.s === 'thAtk' && E.thType === 'wallAa') ? E : null;
       let wallZoomK = 0;
@@ -6718,37 +6718,17 @@
         else if (wfr <= 36) wallZoomK = Math.max(0, 1 - (wfr - 22) / 14);
         else wallZoomK = 0;
 
-        // ベースカメラ（対戦時は拡大カメラ、トレモ時は1.0倍）
-        let baseZ = 1.0, baseFx = W / 2, baseFy = 180, baseTx = W / 2, baseTy = 180;
-        if (isMatch) {
-          const span = Math.abs(E.x - P.x) + 170;
-          baseZ = Math.max(1.0, Math.min(1.18, W / Math.max(span, 1)));
-          const halfVis = W / (2 * baseZ);
-          baseFx = Math.max(halfVis, Math.min(W - halfVis, (P.x + E.x) * 0.5));
-          baseFy = G;
-          baseTx = W / 2;
-          baseTy = 334;
-        }
-        const z = lerpVal(baseZ, 1.62, wallZoomK);
+        const z = lerpVal(1.0, 1.62, wallZoomK);
         const dir = wallAaAtk.thDir || wallAaAtk.f || 1;
         const focusX = Math.max(95, Math.min(W - 95, wallAaAtk.x + dir * 18));
         const focusY = Math.max(70, Math.min(G - 28, G + wallAaAtk.y - 46));
-        const fx = lerpVal(baseFx, focusX, wallZoomK);
-        const fy = lerpVal(baseFy, focusY, wallZoomK);
-        const tx = lerpVal(baseTx, W / 2, wallZoomK);
-        const ty = lerpVal(baseTy, 176, wallZoomK);
+        const fx = lerpVal(W / 2, focusX, wallZoomK);
+        const fy = lerpVal(180, focusY, wallZoomK);
+        const tx = W / 2;
+        const ty = lerpVal(180, 176, wallZoomK);
         X.translate(tx, ty);
         X.scale(z, z);
         X.translate(-fx, -fy);
-      } else if (isMatch) {
-        const span = Math.abs(E.x - P.x) + 170;
-        const camZ = Math.max(1.0, Math.min(1.18, W / Math.max(span, 1)));
-        const halfVis = W / (2 * camZ);
-        const camX = Math.max(halfVis, Math.min(W - halfVis, (P.x + E.x) * 0.5));
-        const matchGroundY = 334;
-        X.translate(W / 2, matchGroundY);
-        X.scale(camZ, camZ);
-        X.translate(-camX, -G);
       }
 
       X.fillStyle = '#232738'; X.fillRect(-W, G, W * 3, 360 - G + 200);
@@ -7658,7 +7638,7 @@
       for (const k of Object.keys(c.M)) if (c.M[k].rapidTo) rows.push([`${k} → ${c.M[k].rapidTo.join('/')}キャンセル`, `${c.M[k].n}がヒット/ガードしたら、すぐに ${c.M[k].rapidTo.join('/')} を入力するとキャンセルして出る`]);
       if (c.id === 0) { rows.push(['砲台特化＆高削り', '全ての弾がガード時に<b>ヒット時の50%の削りダメージ</b>を発生（地上弾350 / EX弾500 / メガ525 / エア350 / EXエア425 / 超必殺1500）。さらに<b>エナジーナックル／EX版もガード時に80%の削りダメージ</b>（800 / 1040）を発生（<b>削りK.O.あり</b>）']); rows.push(['対空壁吹き飛ばし', '6SP（ライジングアッパー）／EX版がヒットすると相手をロックして画面端の壁へ吹き飛ばし、自分は反対の画面端へ降り立って大幅な有利ダウン時間を確保']); }
       if (c.id === 1) rows.push(['特殊派生', '4SP(ダッシュスルー)中 P:中段・K:下段']);
-      if (c.id === 2) { rows.push(['特殊弾ストック＆弾レベル', '5SPで弾ストック(最大4)。全ての弾（タメ・EX・カオス弾含む）は初期<b>弾Lv0</b>（通常弾にも消される強度0）。<b>2SP(エナジーソウ)成功で弾+1＆弾Lv+1</b>、<b>2EX成功で弾MAX＆弾Lv+2</b>（上限Lv3／<b>ラウンド間引き継ぎあり</b>）。ダメージ・ゲージ削り・硬直は不変']); rows.push(['EXエナジーソウ強化', '前進しながら掴め、さらに<b>上半身に2発まで耐えるアーマー</b>（下段以外）を付与']); }
+      if (c.id === 2) { rows.push(['特殊弾ストック＆弾レベル', '5SPで弾ストック(最大4)。全ての弾（タメ・EX・カオス弾含む）は初期<b>弾Lv0</b>（通常弾にも消される強度0）。<b>2SP(エナジーソウ)成功で弾+1＆弾Lv+1</b>、<b>2EX成功で弾MAX＆弾Lv+2</b>（上限Lv3／<b>ラウンド間引き継ぎあり</b>）。ダメージ・ゲージ削り・硬直は不変']); rows.push(['EXエナジーソウ強化', '入力直後から前進し、発生20Fで掴む。<b>5F目〜攻撃発生前まで上半身に1発耐えるアーマー</b>（下段以外）を付与']); }
       if (c.id === 3) {
         rows.push(['特徴的な通常技', '5K：回転前進2連廻し蹴り（近距離ヒット時に2P等の小技で追撃可） / 6K：牽制性能高めの踏み込み蹴り / 4K：昇天脚(対空無敵あり) / 4P：剛烈双拳(発生遅め・高火力2連正拳突き・キャンセル可)']);
         rows.push(['旋風脚（4SP / 4EX）', '少し宙に浮きながら前進回転蹴り（下段すかし＆下半身弾無敵あり）。ヒット時はきりもみ回転で浮き、発生の早い技で追撃可能']);
@@ -8857,7 +8837,13 @@
     /* ======================= 変更内容（設定⚙ → 📝 変更内容） ======================= */
     const CHANGELOG = [
       {
-        v: GAME_VER, date: '2026/12/02', items: [
+        v: GAME_VER, date: '2026/12/03', items: [
+          '<b>対戦中のダイナミックズーム＆地面下げ表示を廃止</b>：対戦中のカメラを通常の固定視点（1.0倍・標準地面位置）に戻しました（フレームメーター非表示は維持）',
+          '<b>特殊キャラ（EXエナジーソウ調整）</b>：攻撃発生を <b>20F</b> に変更し、入力直後から前進するようにしました。あわせてアーマーを <b>5F目〜攻撃発生前（19F）まで・1発のみ耐える</b> 仕様（上半身／下段以外）へ調整しました'
+        ]
+      },
+      {
+        v: '4.5.1', date: '2026/12/02', items: [
           '<b>弾キャラ（対空ズーム＆吹き飛ばしモーション追加）</b>：<b>ライジングアッパー／EX版</b>がヒットした際、カメラが急接近ズームインし、空中でエネルギーを溜めて渾身の砲撃ブローで相手を画面端の壁へ吹き飛ばす専用モーション＋衝撃波＆集中線演出を追加しました',
           '<b>トレーニングモード（フレームメーターの硬直差を修正）</b>：硬直差の計算に攻撃側の発生フレームが含まれてマイナス方向へ大きくズレていた不具合と、ヒット／ガード直後の1Fズレを修正しました。単発ヒット・ガード・持続当て・飛び道具・ダウン・投げすべての硬直差が技データと実挙動に1F単位で正確に一致し、リアルタイム表示にも対応しました'
         ]
