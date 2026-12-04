@@ -949,6 +949,7 @@
         <button class="obtn" data-rcid="1" style="padding:5px 9px;font-size:11.5px">肉弾キャラ</button>
         <button class="obtn" data-rcid="2" style="padding:5px 9px;font-size:11.5px">特殊キャラ</button>
         <button class="obtn" data-rcid="3" style="padding:5px 9px;font-size:11.5px">修羅キャラ</button>
+        <button class="obtn" data-rcid="4" style="padding:5px 9px;font-size:11.5px">疾風キャラ</button>
       </div>
     </div>
     <div id="resLocal2PBox" style="display:none;width:100%;text-align:center">
@@ -958,6 +959,7 @@
         <button class="obtn" data-l1cid="1" style="padding:4px 8px;font-size:11px">肉弾</button>
         <button class="obtn" data-l1cid="2" style="padding:4px 8px;font-size:11px">特殊</button>
         <button class="obtn" data-l1cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
+        <button class="obtn" data-l1cid="4" style="padding:4px 8px;font-size:11px">疾風</button>
       </div>
       <div style="font-size:11px;color:#ff6b6b;margin-bottom:3px">2Pキャラ（←/→で変更）</div>
       <div class="orow" id="resL2Row" style="justify-content:center;margin-bottom:4px">
@@ -965,6 +967,7 @@
         <button class="obtn" data-l2cid="1" style="padding:4px 8px;font-size:11px">肉弾</button>
         <button class="obtn" data-l2cid="2" style="padding:4px 8px;font-size:11px">特殊</button>
         <button class="obtn" data-l2cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
+        <button class="obtn" data-l2cid="4" style="padding:4px 8px;font-size:11px">疾風</button>
       </div>
       <div style="font-size:10.5px;color:#ffd34d">1P: P(J) ／ 2P: P(Z) ／ Enter で即再戦</div>
     </div>
@@ -1026,6 +1029,7 @@
         <button class="obtn" data-c1="1">肉弾キャラ</button>
         <button class="obtn" data-c1="2">特殊キャラ</button>
         <button class="obtn" data-c1="3">修羅キャラ</button>
+        <button class="obtn" data-c1="4">疾風キャラ</button>
       </div>
       <div class="olbl">2P（ダミー）キャラ</div>
       <div class="orow" id="tC2Row">
@@ -1033,6 +1037,7 @@
         <button class="obtn sel" data-c2="1">肉弾キャラ</button>
         <button class="obtn" data-c2="2">特殊キャラ</button>
         <button class="obtn" data-c2="3">修羅キャラ</button>
+        <button class="obtn" data-c2="4">疾風キャラ</button>
       </div>
       <div class="olbl">リセット時の開始位置</div>
       <div class="orow" id="tPosRow">
@@ -1157,6 +1162,7 @@
         <button class="obtn" data-cid="1">肉弾キャラ</button>
         <button class="obtn" data-cid="2">特殊キャラ</button>
         <button class="obtn" data-cid="3">修羅キャラ</button>
+        <button class="obtn" data-cid="4">疾風キャラ</button>
       </div>
       <div id="oCharRateInfo" style="font-size:11.5px;color:#ffd34d;margin-top:6px;background:#131622;border:1px solid #353b52;border-radius:8px;padding:6px 9px"></div>
       <div style="margin-top:8px" class="orow" id="oDlyRow">
@@ -1261,6 +1267,7 @@
           <button class="vbtn" data-vcid="1">肉弾</button>
           <button class="vbtn" data-vcid="2">特殊</button>
           <button class="vbtn" data-vcid="3">修羅</button>
+          <button class="vbtn" data-vcid="4">疾風</button>
         </div>
       </div>
       <canvas id="visPreview" width="420" height="132"></canvas>
@@ -1400,6 +1407,7 @@
         <button class="vbtn" data-rankcid="1">肉弾キャラ</button>
         <button class="vbtn" data-rankcid="2">特殊キャラ</button>
         <button class="vbtn" data-rankcid="3">修羅キャラ</button>
+        <button class="vbtn" data-rankcid="4">疾風キャラ</button>
         <button class="vbtn" id="rankReloadBtn" style="margin-left:auto">🔄 更新</button>
       </div>
       <div id="rankMyCard" style="background:#131622;border:1px solid #444960;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;line-height:1.55"></div>
@@ -1423,7 +1431,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '4.5.2';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '5.0.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1571,6 +1579,8 @@
       throwAnimDrain: 60,         // ゲージ強奪系
       throwAnimShun: 68,          // 滅殺・天衝（超必殺コマ投げ）
       throwAnimWallAa: 46,        // 弾キャラ対空ヒット時のズーム＋吹き飛ばし＋壁激突演出
+      throwAnimDiveGrab: 44,      // 疾風キャラK派生（エア・ダイブグラブ）専用叩きつけ演出
+      throwAnimTempest: 52,       // 疾風キャラ超必殺（テンペスト・ブレイク）専用乱舞演出
       throwTechStun: 30,          // 投げ抜け成功後、両者の硬直フレーム
       throwHitstop: 8, throwShake: 9,   // 投げ決着時のヒットストップ / 画面揺れ
 
@@ -1835,7 +1845,7 @@
           BS:  { n: 'シャドウスライド(弾抜け)',   s: 14,  a: 14, t: 48, d: 700,  r: 1.4,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
           XN:  { n: 'EXブーメランストック(全充填)', s: 5, a: 0, t: 16, stockMax: 1 },
           XF:  { n: 'EXブーメランスロー',         s: 6,  a: 0,  t: 12, fb: 's_boom_ex', needStock: 1 },
-          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX/Lv+2)', s: 28, a: 10,  t: 66, d: 750, r: 1.15, th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 1, pushFar: 1, kd: 65, mv: 10, mvEnd: 20, armor: 1, armorStart: 5, upperArmor: 1 },
+          XD:  { n: 'EXエナジーソウ(大強奪+弾MAX/Lv+2)', s: 20, a: 20,  t: 56, d: 750, r: 1.15, th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 2, pushFar: 1, kd: 65, mv: 10, mvEnd: 20, armor: 1, armorStart: 5, upperArmor: 1 },
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
@@ -1851,7 +1861,7 @@
           FP:  { n: '兜割り(中段)',         s: 12, a: 3,  t: 36, d: 900,  r: 1.35, h: 'm', g: -3,  v: 3,  c: 1 },
           DP:  { n: '疾風突き',             s: 4,  a: 2,  t: 12, d: 380,  r: 1.05, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1 },
           BP:  { n: '剛烈双拳(2連正拳)',    s: 15, a: 3,  t: 44, d: 1050, r: 1.45, h: 'h', g: -5,  v: 6,  c: 1, mv: 2.0, mvEnd: 24, lightPush: 1, doublePunch: 1, hit2: { s: 24, a: 4, d: 1350, r: 1.65, h: 'h', g: -4, v: 5 } },
-          NK:  { n: '双旋廻し蹴り(2連)',    s: 6,  a: 3,  t: 31, d: 500,  r: 1.75, h: 'h', g: -1,  v: 5,  mv: 2.4, mvEnd: 20, lightPush: 1, spinDoubleKick: 1, hit2: { s: 15, a: 3, d: 650, r: 1.95, h: 'h', g: -1, v: 5, lightPush: 1 } },
+          NK:  { n: '双旋廻し蹴り(2連)',    s: 6,  a: 3,  t: 31, d: 500,  r: 1.75, h: 'h', g: -1,  v: 5,  mv: 2.4, mvEnd: 20, lightPush: 1, spinDoubleKick: 1, hit2: { s: 15, a: 3, d: 650, r: 1.95, h: 'h', g: -1, v: 9, lightPush: 1 } },
           FK:  { n: '踏み込み蹴り',         s: 8,  a: 3,  t: 30, d: 1050, r: 1.9,  h: 'h', g: 0,   v: 4,  mv: 2.2 },
           DK:  { n: '薙ぎ払い',             s: 7,  a: 3,  t: 33, d: 800,  r: 1.75, h: 'l', g: -6,  v: 0,  kd: 95 },
           BK:  { n: '昇天脚(対空)',         s: 8,  a: 5,  t: 29, d: 1000, r: 1.25, h: 'h', g: -4,  v: 3,  antiAir: 1, aaPartInv: 15, highAntiAirKick: 1 },
@@ -1873,6 +1883,42 @@
           SUP: { n: '滅殺・天衝',           s: 5,  a: 14, t: 52, d: 3900, r: 1.25, th: 1, thType: 'shun', cmd: 1, inv: 16, mv: 14, mvAfterStart: 1, kd: 75 },
           T:   { n: '投げ',                 s: 5,  a: 1,  t: 35, d: 1100, r: .95,  th: 1, thType: 'slam', kd: 55 },
           REV: { n: '無敵切り返し',         s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
+        }
+      },
+      {
+        id: 4, name: '疾風キャラ', role: '高速ダッシュ・当て身・間合い操作', spd: 1.6, maxHp: 10000, col: '#38d9a9',
+        chKey: 'FS', chTo: 'FSM', superName: 'テンペスト・ブレイク', gbName: 'ソニックブレイカー',
+        M: {
+          NP:  { n: 'ストレート',               s: 8,  a: 3,  t: 30, d: 950,  r: 1.45, h: 'h', g: -5,  v: 3,  c: 1 },
+          FP:  { n: '振り下ろし(中段)',         s: 13, a: 3,  t: 36, d: 700,  r: 1.4,  h: 'm', g: -4,  v: 2,  c: 1 },
+          DP:  { n: 'クイックジャブ',           s: 4,  a: 2,  t: 13, d: 300,  r: 1.05, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1 },
+          BP:  { n: 'アッパーエルボー(対空)',   s: 8,  a: 5,  t: 31, d: 800,  r: 1.1,  h: 'h', g: -5,  v: 3,  c: 1, antiAir: 1, aaPartInv: 15 },
+          NK:  { n: 'サイドキック',             s: 8,  a: 3,  t: 30, d: 700,  r: 1.7,  h: 'h', g: 0,   v: 3 },
+          FK:  { n: 'ステップミドル',           s: 11, a: 3,  t: 33, d: 850,  r: 1.8,  h: 'h', g: 1,   v: 3,  mv: 1.6 },
+          DK:  { n: '足払い',                   s: 8,  a: 3,  t: 36, d: 650,  r: 1.7,  h: 'l', g: -5,  v: 0,  kd: 90 },
+          BK:  { n: '引き蹴り',                 s: 10, a: 3,  t: 32, d: 650,  r: 1.65, h: 'h', g: 1,   v: 2,  mv: -1.6 },
+          JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 850,  r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
+          JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 600,  r: 1.5,  backR: 1.35, h: 'm', g: -3, v: 3, air: 1 },
+          NS:  { n: '疾風ダッシュ',             s: 1,  a: 0,  t: 90, toggleDash: 1, dashFwd: 8.2, dashBack: 6.8, dashDerive: { P: 'NSP', K: 'NSK', S: 'NSB' } },
+          NSB: { n: 'ダッシュブレーキ',         s: 1,  a: 0,  t: 11, mv: 1.5, mvEnd: 4 },
+          NSP: { n: '高速ダイビングプレス',     s: 16, a: 6,  t: 38, d: 1050, r: 1.5,  h: 'm', g: -2,  v: 6,  mv: 5.8, mvEnd: 18, divePress: 1, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12 },
+          NSK: { n: 'エア・ダイブグラブ',       s: 16, a: 5,  t: 58, d: 1700, r: 1.45, th: 1, thType: 'diveGrab', cmd: 1, mv: 5.8, mvEnd: 18, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12, kd: 75 },
+          FS:  { n: 'フリッカー',               s: 9,  a: 3,  t: 32, d: 650,  r: 2.35, h: 'h', g: -4,  v: 3,  flicker: 1, exC: 1 },
+          FSM: { n: 'マグネットフリッカー(引き寄せ)', s: 2, a: 4, t: 30, d: 900, r: 2.85, h: 'h', g: 4, v: 14, pullTo: 54, guardPull: 38, flicker: 1, exC: 1 },
+          DS:  { n: 'カウンターショック(当て身)', s: 3, a: 18, t: 42, parry: 1, parryStart: 3, parryEnd: 21, parryTo: 'DSP' },
+          DSP: { n: 'カウンター衝撃波',         s: 1,  a: 6,  t: 30, d: 1000, r: 2.2,  backR: 2.2, h: 'h', g: 0, v: 0, kd: 95, pushFar: 1, inv: 30, revWave: 1 },
+          BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 36, d: 450,  r: 1.35, h: 'h', g: -3,  v: 4,  mv: 4.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 1.5, h: 'h', g: -3, v: 4 } },
+          XN:  { n: 'EX疾風ダッシュ',           s: 1,  a: 0,  t: 90, toggleDash: 1, dashFwd: 9.4, dashBack: 7.6, armor: 1, armorStart: 1, armorEnd: 91, dashDerive: { P: 'XNP', K: 'XNK', S: 'NSB' } },
+          XNP: { n: 'EX高速ダイビングプレス',   s: 13, a: 6,  t: 34, d: 1250, r: 1.65, h: 'm', g: 2,   v: 8,  mv: 6.8, mvEnd: 15, divePress: 1, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10 },
+          XNK: { n: 'EXエア・ダイブグラブ',     s: 13, a: 5,  t: 54, d: 2200, r: 1.55, th: 1, thType: 'diveGrab', cmd: 1, mv: 6.8, mvEnd: 15, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10, kd: 82 },
+          XF:  { n: 'EXフリッカー',             s: 6,  a: 3,  t: 28, d: 950,  r: 2.55, h: 'h', g: 2,   v: 10, pullTo: 72, guardPull: 22, flicker: 1 },
+          XD:  { n: 'EXカウンターショック(0F当て身)', s: 0, a: 23, t: 38, parry: 1, parryStart: 0, parryEnd: 23, parryTo: 'XDP' },
+          XDP: { n: 'EXカウンター衝撃波',       s: 1,  a: 6,  t: 28, d: 1350, r: 2.4,  backR: 2.4, h: 'h', g: 0, v: 0, kd: 115, pushFar: 1, inv: 28, revWave: 1 },
+          XB:  { n: 'EXダブルニー',             s: 8,  a: 4,  t: 33, d: 600,  r: 1.45, h: 'h', g: 2,   v: 8,  mv: 5.8, mvEnd: 20, lightPush: 1, doubleKnee: 1, hit2: { s: 15, a: 4, d: 750, r: 1.6, h: 'h', g: 2, v: 6, spinLaunch: 1, spinVy: -6.8, spinVx: 0.75 } },
+          GB:  { n: 'ソニックブレイカー(GB)',   s: 26, a: 3,  t: 52, d: 1000, r: 1.7,  h: 'h', kd: 95,  gb: 60, mv: 1.8, armor: 2 },
+          SUP: { n: 'テンペスト・ブレイク',     s: 5,  a: 12, t: 58, d: 3800, r: 1.65, h: 'h', g: -38, v: 0,  kd: 85, inv: 16, mv: 16, mvAfterStart: 1, tempestLock: 1 },
+          T:   { n: '投げ',                     s: 5,  a: 1,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
+          REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       }];
     for (const c of CHARS) for (const k in c.M) c.M[k].k = k;
@@ -1918,7 +1964,8 @@
         thType: 'slam', thDur: 28, thTarget: null, thBaseX: 0, thStartX: 0, thStartY: 0, thEndX: 0, fbFired: 0,
         chaosQ: 0, chaosT: 0, chaosIdx: 0, pop: '', popT: 0, w: 0, cf: 0,
         cd: 0, dn: 0, cs: 0, pun: false, lsid: 0, cmbSids: [], mid: 0, twT: 0, twK: '', twSid: 0, chaosSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
-        armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
+        armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
+        pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0
       };
     };
     let P = mk(210, 0), E = mk(430, 1);
@@ -2034,7 +2081,8 @@
       0: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
       1: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
       2: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
-      3: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 }
+      3: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
+      4: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 }
     };
     const RANK_META = { localMatches: 0, localWins: 0 };
     try {
@@ -2049,7 +2097,7 @@
     }
     function getRankedSummary() {
       let sW = 0, sL = 0, maxR = 1500;
-      for (let c = 0; c < 4; c++) {
+      for (let c = 0; c < CHARS.length; c++) {
         const st = MY_CHAR_RATES[c];
         if (!st) continue;
         sW += (st.wins | 0);
@@ -2089,7 +2137,7 @@
     }
     function applyMyCharRates(charsObj) {
       if (!charsObj || typeof charsObj !== 'object') return;
-      for (let c = 0; c < 4; c++) {
+      for (let c = 0; c < CHARS.length; c++) {
         const s = charsObj[String(c)] || charsObj[c];
         if (!s) continue;
         MY_CHAR_RATES[c] = {
@@ -2139,7 +2187,10 @@
         armLeft: p.armLeft, armFlash: p.armFlash, cmdBonus: p.cmdBonus, justWoke: p.justWoke,
         dirHist: p.dirHist.slice(), shunSeq: p.shunSeq.map(e => ({ k: e.k, t: e.t })),
         pend: p.pend.map(e => ({ b: e.b, t: e.t })),
-        wakeupBuf: p.wakeupBuf ? { ...p.wakeupBuf, pr: { ...p.wakeupBuf.pr } } : null
+        wakeupBuf: p.wakeupBuf ? { ...p.wakeupBuf, pr: { ...p.wakeupBuf.pr } } : null,
+        pullAnimT: p.pullAnimT || 0, pullAnimMax: p.pullAnimMax || 12,
+        pulledT: p.pulledT || 0, pulledMax: p.pulledMax || 10,
+        pulledFromX: p.pulledFromX || 0, pulledToX: p.pulledToX || 0
       };
     }
 
@@ -2168,6 +2219,9 @@
       p.dirHist = (st.dirHist || []).slice(); p.shunSeq = (st.shunSeq || []).map(e => ({ k: e.k, t: e.t }));
       p.pend = (st.pend || []).map(e => ({ b: e.b, t: e.t }));
       p.wakeupBuf = st.wakeupBuf ? { ...st.wakeupBuf, pr: { ...st.wakeupBuf.pr } } : null;
+      p.pullAnimT = st.pullAnimT || 0; p.pullAnimMax = st.pullAnimMax || 12;
+      p.pulledT = st.pulledT || 0; p.pulledMax = st.pulledMax || 10;
+      p.pulledFromX = st.pulledFromX || 0; p.pulledToX = st.pulledToX || 0;
     }
 
     function cloneInpObj(inp) {
@@ -2662,6 +2716,12 @@
       if (q.s === 'ch') return { t: 'start', inv, arm, lbl: 'タメ' };
       if (q.s === 'atk' && q.m) {
         const m = q.m;
+        if (m.parry) {
+          if (q.fr < m.parryStart) return { t: 'start', inv, arm, lbl: '発生' };
+          if (q.fr <= m.parryEnd) return { t: 'grab', inv: 2, arm, lbl: '当て身' };
+          return { t: 'rec', inv, arm, lbl: '硬直' };
+        }
+        if (m.toggleDash) return { t: 'mov', inv, arm, lbl: 'ダッシュ' };
         if (q.fr < m.s) return { t: 'start', inv, arm, lbl: '発生' };
         const actEnd = m.a > 0 ? m.s + m.a : m.s + 1;
         if (q.fr < actEnd) return { t: 'act', inv, arm, lbl: '持続' };
@@ -2743,7 +2803,7 @@
     function round() {
       for (const q of [P, E]) {
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
-        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [] });
+        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [], pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0 });
       }
       P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; resetFM(); T = TUNE.roundFrames; HS = 0;
       const ro = document.getElementById('resOverlay'); if (ro) ro.classList.remove('open');
@@ -2759,7 +2819,8 @@
           hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
           stock: (cid === 2 ? (TRN.infStock ? 4 : 1) : 0), boomLv: 0,
           thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
-          armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
+          armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
+          pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0
         });
         if (TRN.gaugeMode >= 1) q.g = 4;
         else q.g = 0;
@@ -2850,19 +2911,22 @@
 
     function executeThrowAnim(atk, def, m, dir) {
       const thType = m.thType || 'slam';
-      const dur = thType === 'wallAa' ? TUNE.throwAnimWallAa : thType === 'shun' ? TUNE.throwAnimShun : thType === 'suplex' ? TUNE.throwAnimSuplex : thType === 'drain' ? TUNE.throwAnimDrain : TUNE.throwAnimSlam;
+      const dur = thType === 'wallAa' ? TUNE.throwAnimWallAa : thType === 'diveGrab' ? TUNE.throwAnimDiveGrab : thType === 'tempest' ? TUNE.throwAnimTempest : thType === 'shun' ? TUNE.throwAnimShun : thType === 'suplex' ? TUNE.throwAnimSuplex : thType === 'drain' ? TUNE.throwAnimDrain : TUNE.throwAnimSlam;
       const oppCorner = dir > 0 ? W - 26 : 26;
       const selfCorner = dir > 0 ? 34 : W - 34;
+      const isSpecialLock = (thType === 'wallAa' || thType === 'tempest');
       atk.s = 'thAtk'; atk.fr = 0; atk.thDur = dur; atk.thType = thType; atk.thM = m; atk.thDir = dir; atk.thTarget = def; atk.thWin = 0; atk.thBy = null;
-      atk.thStartX = atk.x; atk.thStartY = atk.y; atk.thEndX = thType === 'wallAa' ? selfCorner : atk.x;
+      atk.thStartX = atk.x; atk.thStartY = atk.y;
+      atk.thEndX = thType === 'wallAa' ? selfCorner : thType === 'diveGrab' ? Math.max(40, Math.min(W - 40, atk.x + dir * 36)) : atk.x;
       atk.n = m.n; atk.vy = 0; atk.vx = 0;
-      if (thType !== 'wallAa') atk.y = 0;
+      if (thType !== 'wallAa' && thType !== 'diveGrab') atk.y = 0;
       def.s = 'thDef'; def.fr = 0; def.thDur = dur; def.thType = thType; def.thM = m; def.thDir = dir; def.thBy = atk; def.thWin = 0; def.thTarget = null;
-      def.thStartX = def.x; def.thStartY = def.y; def.thEndX = thType === 'wallAa' ? oppCorner : (atk.x + dir * 30);
+      def.thStartX = def.x; def.thStartY = def.y;
+      def.thEndX = thType === 'wallAa' ? oppCorner : thType === 'diveGrab' ? Math.max(24, Math.min(W - 24, atk.x + dir * 72)) : (atk.x + dir * 30);
       def.vy = 0; def.vx = 0; def.airUsed = 0; def.airFbUsed = 0;
-      if (thType !== 'wallAa') { def.y = 0; def.x = atk.x + dir * 30; }
-      se(thType === 'wallAa' ? 'heavy' : 'grab');
-      if (thType !== 'wallAa') onTutEvent('throw', { p: atk, o: def, m });
+      if (thType !== 'wallAa' && thType !== 'diveGrab') { def.y = 0; def.x = atk.x + dir * 30; }
+      se(isSpecialLock ? 'heavy' : 'grab');
+      if (!isSpecialLock) onTutEvent('throw', { p: atk, o: def, m });
     }
 
     const R = a => a * Math.PI / 180;
@@ -2889,6 +2953,12 @@
       if (s === 'air') { hh = 40; lF = [45, -5]; lB = [-25, 20]; aF = [150, 160]; aB = [120, 150] }
       if (s === 'bstep') { ln = -14; lF = [40, 10]; lB = [-35, -20]; aF = [10, 80]; aB = [-10, 70] }
       if (s === 'hs') { ln = -10; aF = [10, 30]; aB = [0, 20] }
+      if (p.pulledT > 0) {
+        const pu = p.pulledT / Math.max(1, p.pulledMax);
+        ln = 14 * pu; tilt = 0.24 * pu;
+        aF = [75, 110]; aB = [50, 95];
+        lF = [36, 4]; lB = [-38, -28];
+      }
       if (s === 'spin') {   // 空中できりもみ回転：体を丸めて、体の中心を軸に回る（回転速度は TUNE.spinRotSpeed）
         hh = 30; ln = -4; pivY = HB.spinCenterY; tilt = -(p.fr || 0) * TUNE.spinRotSpeed;
         aF = [60, 110]; aB = [40, 100]; lF = [60, 20]; lB = [-40, 30];
@@ -2987,6 +3057,51 @@
               lB = lerpArr([-26, -18], [-22, -8], lk);
             }
           }
+        } else if (p.thType === 'diveGrab') {
+          const fr = p.fr || 0;
+          if (fr <= 14) {
+            const k = fr / 14;
+            hh = 36; ln = lerpVal(6, 12, k);
+            aF = lerpArr([80, 105], [140, 155], k);
+            aB = lerpArr([70, 95], [130, 145], k);
+            lF = [56, -20]; lB = [-34, -40];
+          } else if (fr <= 25) {
+            const k = (fr - 14) / 11;
+            pivY = 44; tilt = lerpVal(0.2, 2.35, k);
+            hh = 34; ln = 10;
+            aF = [95, 110]; aB = [85, 100];
+            lF = [48, -10]; lB = [-38, -22];
+          } else {
+            const k = Math.min(1, (fr - 25) / Math.max(1, p.thDur - 25));
+            pivY = 42; tilt = lerpVal(0.45, 0, k);
+            hh = lerpVal(28, 38, k); ln = lerpVal(14, 0, k);
+            aF = lerpArr([60, 120], [40, 120], k);
+            aB = lerpArr([30, 110], [20, 110], k);
+            lF = lerpArr([54, -12], [22, 8], k);
+            lB = lerpArr([-38, -22], [-22, -8], k);
+          }
+        } else if (p.thType === 'tempest') {
+          const fr = p.fr || 0;
+          if (fr <= 28) {
+            const alt = (fr % 6 < 3) ? 1 : -1;
+            hh = 36; ln = 12;
+            aF = alt > 0 ? [90, 90] : [-40, 130];
+            aB = alt > 0 ? [-45, 130] : [90, 90];
+            lF = [42, 8]; lB = [-38, -14]; extF = alt > 0 ? 28 : 4;
+          } else if (fr <= 40) {
+            const k = (fr - 28) / 12;
+            pivY = 44; tilt = lerpVal(-0.2, 0.75, k);
+            hh = 34; ln = 14;
+            aF = [130, 145]; aB = [-45, -90];
+            lF = [108, -24]; lB = [-42, -55]; extK = 18;
+          } else {
+            const k = Math.min(1, (fr - 40) / Math.max(1, p.thDur - 40));
+            hh = 38; ln = lerpVal(-10, 0, k);
+            aF = lerpArr([50, 135], [40, 120], k);
+            aB = lerpArr([30, 125], [20, 110], k);
+            lF = lerpArr([48, -6], [22, 8], k);
+            lB = lerpArr([-32, -12], [-22, -8], k);
+          }
         } else if (p.thType === 'suplex') {
           if (u < 0.35) {
             const k = u / 0.35;
@@ -3044,6 +3159,27 @@
             hh = 32; ln = -4;
             aF = [115, 145]; aB = [100, 130]; lF = [35, 10]; lB = [-20, 12];
           }
+        } else if (p.thType === 'diveGrab') {
+          const fr = p.fr || 0;
+          if (fr <= 14) {
+            pivY = 42; tilt = -0.6 - (fr / 14) * 0.7;
+            hh = 34; ln = -8; aF = [140, 165]; aB = [125, 150]; lF = [50, 15]; lB = [-35, 20];
+          } else if (fr <= 25) {
+            pivY = 42; tilt = -1.3 - ((fr - 14) / 11) * 1.45;
+            hh = 32; ln = -6; aF = [145, 165]; aB = [130, 155]; lF = [55, 22]; lB = [-40, 26];
+          } else {
+            pivY = 14; tilt = -1.52;
+            hh = 32; ln = -4; aF = [25, 15]; aB = [-20, -10]; lF = [18, 6]; lB = [-12, -6];
+          }
+        } else if (p.thType === 'tempest') {
+          const fr = p.fr || 0;
+          if (fr <= 28) {
+            tilt = -0.22 + dsin(fr * 1.3) * 0.16;
+            hh = 34; ln = -12; aF = [120, 145]; aB = [105, 135]; lF = [30, 10]; lB = [-28, -10];
+          } else {
+            pivY = HB.spinCenterY; tilt = -(fr - 28) * 0.55;
+            hh = 30; ln = -6; aF = [135, 160]; aB = [120, 150]; lF = [55, 15]; lB = [-35, 25];
+          }
         } else if (p.thType === 'suplex') {
           tilt = Math.min(1, u / 0.75) * 2.5;
           hh = 34; ln = -8;
@@ -3092,6 +3228,114 @@
           aF = [40, 130]; aB = [-40 * q + 20 * (1 - q), -130 * q + 110 * (1 - q)];
           extK = reachPx * 0.85 * Math.abs(spAng);
           extB = reachPx * 0.75 * Math.abs(spAng);
+        } else if (m.toggleDash) {
+          const dw = dsin(FR * 0.65) * (p.w || 1);
+          hh = 33; ln = (p.w < 0) ? -14 : 16;
+          lF = [dw * 56 + 14, dw * 56 - 24];
+          lB = [-dw * 56 - 14, -dw * 56 - 24];
+          aF = [(p.w < 0 ? 20 : -35) - dw * 35, 115];
+          aB = [(p.w < 0 ? 45 : -15) + dw * 35, 110];
+        } else if (m.highDive) {
+          const hold = m.diveHold || 12;
+          if (k <= hold) {
+            // ★プレス・コマ投げ完全共通モーション（高く丸まって跳躍＋頂点タメで相手を惑わせる）
+            const u = Math.min(1, k / Math.max(1, m.diveRise || 10));
+            pivY = 44; tilt = -0.35 + 0.85 * u;
+            hh = 30; ln = 6;
+            aF = [55, 138]; aB = [35, 128];
+            lF = [84, -36]; lB = [-28, -78];
+          } else if (m.th) {
+            // 急降下分岐：コマ投げ（両腕を大きく広げて相手を掴みにかかる）
+            const u = Math.min(1, (k - hold) / Math.max(1, m.s - hold));
+            const rec = k > t1 ? Math.min(1, (k - t1) / Math.max(1, m.t - t1)) : 0;
+            pivY = 44; tilt = lerpVal(0.55 * u, 0, rec);
+            hh = lerpVal(32, 38, rec); ln = lerpVal(14, 0, rec);
+            aF = lerpArr([88, 108], [40, 120], rec);
+            aB = lerpArr([74, 102], [20, 110], rec);
+            lF = lerpArr([54, -22], [22, 8], rec);
+            lB = lerpArr([-42, -62], [-22, -8], rec);
+            extF = 10 * (1 - rec);
+          } else {
+            // 急降下分岐：ダイビングプレス（体を浴びせる鋭い打撃急降下）
+            const u = Math.min(1, (k - hold) / Math.max(1, m.s - hold));
+            const rec = k > t1 ? Math.min(1, (k - t1) / Math.max(1, m.t - t1)) : 0;
+            pivY = 44; tilt = lerpVal(0.95 * Math.max(u, q), 0, rec);
+            hh = lerpVal(34, 38, rec); ln = lerpVal(16, 0, rec);
+            aF = lerpArr([95, 120], [40, 120], rec);
+            aB = lerpArr([-52, -92], [20, 110], rec);
+            lF = lerpArr([62, -26], [22, 8], rec);
+            lB = lerpArr([-58, -86], [-22, -8], rec);
+            extF = 8 * (1 - rec);
+          }
+        } else if (m.parry) {
+          const actP = k >= m.parryStart && k <= m.parryEnd;
+          hh = 34; ln = actP ? -6 : -2;
+          aF = actP ? [65, 148] : [35, 120];
+          aB = actP ? [10, 138] : [20, 110];
+          lF = [36, 4]; lB = [-34, -14];
+        } else if (m.revWave) {
+          hh = 36; ln = 4 * q;
+          aF = [138 * q + 40 * (1 - q), 162 * q + 120 * (1 - q)];
+          aB = [-125 * q + 20 * (1 - q), -148 * q + 110 * (1 - q)];
+          lF = [40, 4]; lB = [-40, -10];
+          extF = 24 * q; extB = 24 * q;
+        } else if (m.flicker) {
+          if (p.pullAnimT > 0) {
+            // ★引き寄せ発動中：後ろ足重心で大きく上体を反らし、両腕を腰〜胸元までグイッと引き切る
+            const pu = 1 - p.pullAnimT / Math.max(1, p.pullAnimMax);
+            const pk = dsin(Math.min(1, pu * 1.15) * D_HPI);
+            pivY = 40; tilt = -0.24 * pk;
+            hh = 33; ln = lerpVal(10, -20, pk);
+            aF = lerpArr([88, 90], [-72, 148], pk);
+            aB = lerpArr([-20, 110], [-62, 132], pk);
+            lF = [48, 4]; lB = [-44, -22];
+            extF = 0;
+          } else if (isWindup) {
+            hh = 36; ln = -12 * wup;
+            aF = [-48 * wup, 130]; aB = [35, 125];
+            lF = [32, 8]; lB = [-34, -10];
+          } else {
+            // ★腕は伸ばさず通常長のまま鋭く突き出す（リーチはエフェクトで表現）
+            hh = 36; ln = 10 * q;
+            aF = [88 * q + 40 * (1 - q), 92 * q + 120 * (1 - q)];
+            aB = [-38 * q + 20 * (1 - q), 115];
+            lF = [42, 6]; lB = [-36, -12];
+            extF = 3 * q;
+          }
+        } else if (m.doubleKnee) {
+          // ★ストリートファイター・ベガ風ダブルニープレス（低い水平前傾＋2段スイッチ膝蹴り）
+          const h2s = m.hit2 ? m.hit2.s : 18, h2e = h2s + (m.hit2 ? m.hit2.a : 4);
+          if (k < t0) {
+            pivY = 38; tilt = 0.42 * wup;
+            hh = 30; ln = 12 * wup;
+            lF = [48 * wup, -45 * wup]; lB = [-42, -24];
+            aF = [-42 * wup, 95]; aB = [-28 * wup, 85];
+          } else if (k < h2s - 2) {
+            pivY = 44; tilt = 1.22;
+            hh = 34; ln = 8;
+            lF = [124, 16]; lB = [-24, -68];
+            aF = [-58, -88]; aB = [-34, -62];
+            extK = 10;
+          } else if (k < h2s) {
+            pivY = 44; tilt = 1.32;
+            hh = 34; ln = 6;
+            lF = [42, -48]; lB = [92, -16];
+            aF = [-48, -76]; aB = [-48, -76];
+          } else if (k < h2e + 4) {
+            pivY = 44; tilt = 1.38;
+            hh = 34; ln = 10;
+            lF = [-26, -72]; lB = [128, 18];
+            aF = [-32, -60]; aB = [-62, -92];
+            extB = 12;
+          } else {
+            const rk = Math.min(1, (k - (h2e + 4)) / Math.max(1, m.t - (h2e + 4)));
+            pivY = 42; tilt = lerpVal(1.25, 0, rk);
+            hh = lerpVal(32, 38, rk); ln = lerpVal(10, 0, rk);
+            lF = lerpArr([54, -18], [22, 8], rk);
+            lB = lerpArr([-38, -28], [-22, -8], rk);
+            aF = lerpArr([-30, 60], [40, 120], rk);
+            aB = lerpArr([-20, 60], [20, 110], rk);
+          }
         } else if (m.spinDoubleKick) {
           // 回転しながら前進して2連廻し蹴り（NK）
           const h2s = m.hit2 ? m.hit2.s : 16, h2e = h2s + (m.hit2 ? m.hit2.a : 3);
@@ -3449,14 +3693,25 @@
       const xBack = p.x - p.f * (CW / 2 + (m.backR || 0) * CW);        // 後ろ側（backR があれば伸びる）
       if (m.th) {   // 投げ判定
         const x0 = p.x - p.f * HB.throwBack, x1 = p.x + p.f * (CW * HB.throwFrontBase + m.r * CW * HB.throwFrontR);
+        if (m.floatY || m.highDive) {
+          return [{ x1: Math.min(x0, x1), y1: y - 76, x2: Math.max(x0, x1), y2: G - 6, kind: 'throw' }];
+        }
         return [{ x1: Math.min(x0, x1), y1: y - HB.throwTop, x2: Math.max(x0, x1), y2: y - HB.throwBottom, kind: 'throw' }];
+      }
+      if (m.doubleKnee) {  // ダブルニー（ベガ風の低空水平突進膝蹴り判定）
+        const x0 = p.x - p.f * 8;
+        return [{ x1: Math.min(x0, xFront), y1: y - 56, x2: Math.max(x0, xFront), y2: y - 16, kind: 'strike' }];
+      }
+      if (m.divePress) {  // 高速ダイビングプレス（急降下中段浴びせ判定）
+        const x0 = p.x - p.f * 10;
+        return [{ x1: Math.min(x0, xFront), y1: y - 62, x2: Math.max(x0, xFront), y2: y - 10, kind: 'strike' }];
       }
       if (m.up) {   // 打ち上げ技：体の前〜頭上まで縦に長い
         const x0 = p.x - p.f * HB.upBack;
         return [{ x1: Math.min(x0, xFront), y1: y - HB.upTop, x2: Math.max(x0, xFront), y2: y + HB.upBelow, kind: 'strike' }];
       }
-      if (m.rev) {  // 無敵切り返し
-        return [{ x1: Math.min(xFront, xBack), y1: y - HB.revTop, x2: Math.max(xFront, xBack), y2: y - HB.revBottom, kind: 'strike' }];
+      if (m.rev || m.revWave) {  // 無敵切り返し / 当て身広範囲衝撃波
+        return [{ x1: Math.min(xFront, xBack), y1: y - (m.revWave ? 108 : HB.revTop), x2: Math.max(xFront, xBack), y2: y - (m.revWave ? 4 : HB.revBottom), kind: 'strike' }];
       }
       if (m.air) {  // ジャンプ攻撃
         if (m.k === 'JK') {
@@ -3707,7 +3962,11 @@
           if (M[xk] && !M[xk].th && !lacksStock(p, M[xk]) && !(isZonerFbMove(p, M[xk]) && hasActiveZonerFb(p))) { p.y = 0; p.vy = 0; p.g -= 1; go(p, M[xk]); return }
         }
       }
-      if (p.s === 'atk' && p.m.dashDerive && p.fr >= 5 && p.fr <= 23) {
+      if (p.s === 'atk' && p.m.toggleDash && p.fr >= 1) {
+        const dKey = i.pr.P ? p.m.dashDerive.P : i.pr.K ? p.m.dashDerive.K : i.pr.S ? p.m.dashDerive.S : null;
+        if (dKey && M[dKey]) { p.y = 0; p.vy = 0; go(p, M[dKey]); return }
+      }
+      if (p.s === 'atk' && p.m.dashDerive && !p.m.toggleDash && p.fr >= 5 && p.fr <= 23) {
         const nxt = i.pr.P ? p.m.dashDerive.P : i.pr.K ? p.m.dashDerive.K : null;
         if (nxt && M[nxt] && !M[nxt].th) { go(p, M[nxt]); return }
       }
@@ -3855,6 +4114,15 @@
       if (p.supCd > 0) p.supCd--;
       if (p.exGlow > 0) p.exGlow--;
       if (p.armFlash > 0) p.armFlash--;
+      if (p.pullAnimT > 0) p.pullAnimT--;
+      if (p.pulledT > 0) {
+        p.pulledT--;
+        const u = 1 - p.pulledT / Math.max(1, p.pulledMax);
+        const invU = 1 - u;
+        const eased = 1 - invU * invU * invU; // 初速が速くグイッと引き寄せるイージング
+        p.x = Math.max(20, Math.min(W - 20, lerpVal(p.pulledFromX, p.pulledToX, eased)));
+        if (p.pulledT % 3 === 0) addSpark(p.x, G - 6, 'rgba(255,255,255,0.45)');
+      }
       if (p.twT > 0 && --p.twT === 0 && p.s === 'atk') spawnFb(p, p.twK, p.twSid);
 
       syncGuardState(p, o, i);
@@ -3977,6 +4245,64 @@
                   def.y = lerpVal(-54, -22, kWall);
                 }
               }
+            } else if (p.thType === 'diveGrab') {
+              const midX = lerpVal(p.thStartX, def.thEndX, 0.55);
+              if (p.fr <= 14) {
+                const k = p.fr / 14;
+                p.x = lerpVal(p.thStartX, midX, k);
+                p.y = lerpVal(p.thStartY, -108, k);
+                def.x = p.x + dir * 24;
+                def.y = p.y - 12;
+                if (p.fr === 1) { addSpark(def.x, G + def.y - 40, '#38d9a9'); }
+              } else if (p.fr <= 25) {
+                const k = (p.fr - 14) / 11;
+                p.x = lerpVal(midX, def.thEndX - dir * 24, k);
+                p.y = lerpVal(-108, 0, k * k);
+                def.x = p.x + dir * 22;
+                def.y = p.y;
+                if (p.fr === 25) {
+                  addSpark(def.x, G - 10, '#38d9a9');
+                  addSpark(def.x, G - 20, '#ffe250');
+                  addSpark(def.x, G - 14, '#ffffff');
+                  se('gb');
+                  SHK = Math.max(SHK, 14);
+                  pop(p, 'DIVE SLAM!');
+                }
+              } else {
+                const k = Math.min(1, (p.fr - 25) / Math.max(1, p.thDur - 25));
+                p.x = lerpVal(def.thEndX - dir * 24, p.thEndX, k);
+                p.y = -dsin(k * D_PI) * 32;
+                def.x = def.thEndX;
+                def.y = -dsin(Math.min(1, k * 1.4) * D_PI) * 28;
+              }
+            } else if (p.thType === 'tempest') {
+              if (p.fr <= 28) {
+                def.x = Math.max(24, Math.min(W - 24, p.x + dir * 36));
+                def.y = 0;
+                if (p.fr >= 4 && p.fr % 4 === 0) {
+                  const ox = ((p.fr * 17) % 34) - 17, oy = ((p.fr * 29) % 44) - 62;
+                  addSpark(def.x + ox, G + oy, p.fr % 8 === 0 ? '#38d9a9' : '#ffe250');
+                  se('hit');
+                  SHK = Math.max(SHK, 5);
+                }
+              } else if (p.fr <= 40) {
+                const k = (p.fr - 28) / 12;
+                p.y = -dsin(k * D_PI) * 62;
+                def.x = Math.max(24, Math.min(W - 24, p.x + dir * (36 + 56 * k)));
+                def.y = -dsin(k * D_PI) * 76;
+                if (p.fr === 34) {
+                  addSpark(def.x, G + def.y - 36, '#38d9a9');
+                  addSpark(def.x, G + def.y - 36, '#ffffff');
+                  se('heavy'); se('ex');
+                  SHK = Math.max(SHK, 13);
+                  pop(p, 'TEMPEST BREAK!');
+                }
+              } else {
+                const k = Math.min(1, (p.fr - 40) / Math.max(1, p.thDur - 40));
+                p.y = 0;
+                def.x = Math.max(24, Math.min(W - 24, p.x + dir * (92 + 34 * k)));
+                def.y = lerpVal(-18, 0, k);
+              }
             } else if (p.thType === 'shun') {
               def.x = p.x + dir * 32;
               def.y = 0;
@@ -4007,6 +4333,17 @@
                 def.y = -24;
                 const hardDownDur = (m && m.k === 'XF') ? 92 : 76;
                 startDown(def, hardDownDur, -dir * 1.4, -3.2, hardDownDur);
+              }
+              p.thTarget = null;
+              p.s = 'i';
+              syncGuardState(p, o, i);
+              break;
+            }
+            if (p.thType === 'tempest') {
+              p.y = 0; p.vy = 0; p.vx = 0;
+              if (def) {
+                def.y = 0;
+                startDown(def, (m && m.kd) || 85, dir * 3.0, -5.2);
               }
               p.thTarget = null;
               p.s = 'i';
@@ -4088,6 +4425,20 @@
             }
             if (p.y >= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i); break }
           }
+          if (m.toggleDash) {
+            p.f = o.x > p.x ? 1 : -1;
+            const dBk = p.f > 0 ? p.inL : p.inR;
+            const dirSign = dBk ? -1 : 1;
+            const spd = dBk ? m.dashBack : m.dashFwd;
+            p.w = dirSign;
+            if (dirSign > 0) {
+              const distToO = (o.x - p.x) * p.f;
+              const stopGap = CW + 2;
+              if (distToO > stopGap) p.x += Math.min(spd, distToO - stopGap) * p.f;
+            } else {
+              p.x -= spd * p.f;
+            }
+          }
           if (m.mv) {
             if (m.mvAfterStart) {
               // 攻撃発生(m.s)まではその場にとどまり、発生と同時に急加速して突進（相手の裏に抜けないよう手前で止まる）
@@ -4113,6 +4464,30 @@
             }
           }
           if (m.hop) { p.vy += TUNE.hopGravity; p.y = Math.min(0, p.y + p.vy) }
+          if (m.highDive) {
+            const rise = m.diveRise || 10;
+            const hold = m.diveHold || 12;
+            const peak = m.divePeakY || -108;
+            if (p.fr <= rise) {
+              // 急上昇（通常ジャンプより一気に高く跳び上がる）
+              const u = p.fr / rise;
+              p.y = peak * (1 - (1 - u) * (1 - u));
+            } else if (p.fr <= hold) {
+              // 頂点での一瞬のタメ（プレスかコマ投げか判別不能）
+              p.y = peak;
+            } else if (p.fr <= m.s) {
+              // 急降下（一気に地上へ急襲）
+              const u = (p.fr - hold) / Math.max(1, m.s - hold);
+              p.y = peak * (1 - u * u);
+            } else {
+              p.y = 0;
+            }
+          }
+          if (m.doubleKnee) {
+            const h2End = (m.hit2 ? m.hit2.s + m.hit2.a : m.s + m.a) + 2;
+            if (p.fr >= m.s && p.fr <= h2End) p.y = -14;
+            else if (p.fr > h2End) p.y = -14 * Math.max(0, 1 - (p.fr - h2End) / Math.max(1, m.t - h2End));
+          }
           if (m.floatY) {
             // 旋風脚など：発生で宙に浮き、持続中は浮遊をキープし、硬直で滑らかに着地する
             const actEnd = m.s + (m.a || 0);
@@ -4255,7 +4630,7 @@
     }
 
     function tryHit(p, o, m, hitIdx = 0) {
-      if (isInv(o, 0)) return;
+      if (isInv(o, 0) && !(m.revWave && o.s === 'atk' && o.m && o.m.inv)) return;
       if (!m.th && o.s === 'atk' && o.m.strikeInv && o.fr <= o.m.strikeInv) return;
       if (o.s === 'atk' && o.m.aaInv && o.fr <= o.m.aaInv && (p.y < 0 || p.s === 'air')) return;
 
@@ -4361,6 +4736,12 @@
         if (m.crossupGuard && Math.abs(o.x - p.x) < 120) {
           // 近距離でシャドウスライドをガードさせた場合：瞬間移動(ワープ)はせず、そのまま滑って相手の体を通り抜ける。
           // （通り抜けは「押し合い無効」(pCross/eCross)で実現。向きも技の最中は反転させない。技の後は自動で相手を向く）
+        } else if (m.guardPull) {
+          const curDist = Math.abs(o.x - p.x);
+          const nextDist = Math.max(CW + 6, curDist - m.guardPull);
+          const goalX = Math.max(20, Math.min(W - 20, p.x + dir * nextDist));
+          o.pulledFromX = o.x; o.pulledToX = goalX; o.pulledMax = 8; o.pulledT = 8;
+          p.pullAnimMax = 10; p.pullAnimT = 10;
         } else {
           o.x += dir * (m.lightPush ? 5 : TUNE.blockPushDef);
           if (p.s === 'atk' && !m.noPush && !m.lightPush && !m.air) p.x -= p.f * TUNE.blockPushAtk;
@@ -4374,6 +4755,25 @@
 
       const isCmdHit = fbSpec ? !!m.cmdBonus : !!p.cmdBonus;
       const cmdMul = isCmdHit ? TUNE.cmdDmgMul : 1;
+
+      // ★当て身判定（打撃・飛び道具のみ成立。通常投げ・コマ投げ・ガードブレイクは貫通）
+      const isParryActive = o.s === 'atk' && o.m && o.m.parry && o.fr >= o.m.parryStart && o.fr <= o.m.parryEnd;
+      if (isParryActive && !m.gb && !m.th) {
+        const nxt = CHARS[o.cid].M[o.m.parryTo];
+        if (nxt) {
+          o.f = p.x >= o.x ? 1 : -1;
+          o.y = 0; o.vy = 0; o.vx = 0; o.cr = 0;
+          go(o, nxt);
+          o.exGlow = 24;
+          cutT = 14; cutTxt = ''; cutCol = '#38d9a9'; cutSide = (o === P ? 1 : 2);
+          pop(o, nxt.k === 'XDP' ? 'EX COUNTER!!' : 'COUNTER!!');
+          se('tech'); se('ex');
+          addSpark(o.x + o.f * 18, G - 50, '#38d9a9');
+          addSpark(o.x + o.f * 18, G - 50, '#ffe250');
+          SHK = Math.max(SHK, 10);
+          return;
+        }
+      }
 
       // ★スーパーアーマー判定（通常攻撃はGB発動3F〜発生直前まで2発耐える。
       //   相手のGBに対しては自分のGBのアーマーで発動直後(0F)から耐えてそのまま反撃＝GB返しが可能。超必殺・投げはアーマー貫通）
@@ -4450,6 +4850,10 @@
         executeThrowAnim(p, o, Object.assign({}, m, { thType: 'wallAa' }), dir);
         return;
       }
+      if (m.tempestLock && o.hp > 0 && !fbSpec) {
+        executeThrowAnim(p, o, Object.assign({}, m, { thType: 'tempest' }), dir);
+        return;
+      }
 
       const forceSpin = !!m.spinLaunch;
       if ((wasAir || forceSpin) && n < COMBO_LAST && (o.s !== 'spin' || o.spinHits < (o.pun ? TUNE.spinPunishMaxJuggle : TUNE.spinMaxJuggle))) {
@@ -4479,7 +4883,18 @@
       } else {
         o.y = 0; o.vy = 0; o.vx = 0;
         o.s = 'hs'; o.t = Math.max(2, rem + m.v + (o.pun && n === 0 ? TUNE.counterStunBonus : 0)); o._noDec = 1;
-        o.x += dir * (m.lightPush ? 4 : (m.pushFar ? TUNE.hitPushFar : TUNE.hitPush));
+        if (m.pullTo) {
+          const curDist = Math.abs(o.x - p.x);
+          if (curDist > m.pullTo) {
+            const goalX = Math.max(20, Math.min(W - 20, p.x + dir * m.pullTo));
+            o.pulledFromX = o.x; o.pulledToX = goalX; o.pulledMax = 11; o.pulledT = 11;
+          }
+          p.pullAnimMax = 13; p.pullAnimT = 13;
+          pop(p, '引き寄せ！');
+          addSpark(o.x, G - 48, '#38d9a9');
+        } else {
+          o.x += dir * (m.lightPush ? 4 : (m.pushFar ? TUNE.hitPushFar : TUNE.hitPush));
+        }
       }
     }
 
@@ -4519,6 +4934,7 @@
           if (TRN.rev === 1) { i.d = 1; i.pr.P = 1; return }
           if (TRN.rev === 2) {
             if (c.cid === 2) { i[bk] = 1; i.pr.X = 1; return }
+            if (c.cid === 4) { i.d = 1; i.pr.X = 1; return }
             i[fw] = 1; i.pr.X = 1; return;
           }
           if (TRN.rev === 4) { i.pr.T = 1; return }
@@ -4562,7 +4978,8 @@
         if (c.cid === 0) pool = d > 250 ? ['w', 'NS', 'NS', 'b', 'x'] : d > 130 ? ['w', 'NK', 'FK', 'NS', 'FS', 'b'] : ['DP', 'NP', 'NK', 'BS', 'T', 'c', 'b', 'DK', 'FP'];
         else if (c.cid === 1) pool = d > 220 ? ['w', 'w', 'BS', 'NS', 'b'] : d > 110 ? ['w', 'FK', 'NS', 'FS', 'b'] : ['DP', 'NP', 'DS', 'T', 'FP', 'DK', 'c', 'b'];
         else if (c.cid === 2) pool = d > 220 ? ['NS', 'FS', 'BS', 'w', 'b'] : d > 120 ? ['FS', 'NK', 'FK', 'BS', 'b'] : ['DP', 'DS', 'T', 'FP', 'DK', 'BP', 'c', 'b'];
-        else pool = d > 230 ? ['NS', 'BS', 'DS', 'w', 'b'] : d > 120 ? ['w', 'FK', 'NS', 'DS', 'FS', 'BS', 'b'] : ['DP', 'NP', 'FP', 'DK', 'DS', 'FS', 'T', 'c', 'b'];
+        else if (c.cid === 3) pool = d > 230 ? ['NS', 'BS', 'DS', 'w', 'b'] : d > 120 ? ['w', 'FK', 'NS', 'DS', 'FS', 'BS', 'b'] : ['DP', 'NP', 'FP', 'DK', 'DS', 'FS', 'T', 'c', 'b'];
+        else pool = d > 220 ? ['NS', 'NS', 'FS', 'BS', 'w'] : d > 120 ? ['FS', 'BS', 'NS', 'FK', 'DS', 'b'] : ['DP', 'NP', 'FP', 'DK', 'DS', 'BS', 'T', 'c', 'b'];
         if (c.g >= 1 && Math.random() < .2) pool.push('XF', 'XB');
         if (c.g >= .25 && d < 110 && Math.random() < .15) pool.push('GB');
         if (canSuper(c) && Math.random() < .25) pool.push('SUP');
@@ -4588,6 +5005,11 @@
       }
       if (c.cid === 1 && c.s === 'atk' && c.m.k === 'BS' && c.fr === 12) {
         i.pr[Math.random() < .5 ? 'P' : 'K'] = 1;
+      }
+      if (c.cid === 4 && c.s === 'atk' && c.m && c.m.toggleDash) {
+        if (d < 95 && c.fr >= 4) i.pr[Math.random() < .55 ? 'P' : 'K'] = 1;
+        else if (c.fr >= 26) i.pr.S = 1;
+        else i[fw] = 1;
       }
     }
 
@@ -5163,8 +5585,8 @@
       proj:    { x: 80,  y: 176, w: 72, h: 72,  px: 36, py: 36 },
       projEx:  { x: 160, y: 176, w: 72, h: 72,  px: 36, py: 36 }
     };
-    const CHAR_IMG_BASE = ['assets/char0_zoner', 'assets/char1_brawler', 'assets/char2_trick', 'assets/char3_shura'];
-    const SPRITES = [null, null, null, null];
+    const CHAR_IMG_BASE = ['assets/char0_zoner', 'assets/char1_brawler', 'assets/char2_trick', 'assets/char3_shura', 'assets/char4_gale'];
+    const SPRITES = [null, null, null, null, null];
 
     function buildCharSprite(img) {
       const mkTint = (fill) => {
@@ -5292,12 +5714,13 @@
       0: { head: 'visor', back: 'jet',   hand: 'cannon', aura: 'none',  accCol: '#6fe3ff' },
       1: { head: 'band',  back: 'none',  hand: 'glove',  aura: 'none',  accCol: '#ffd34d' },
       2: { head: 'hood',  back: 'scarf', hand: 'none',   aura: 'none',  accCol: '#ff77e9' },
-      3: { head: 'spiky', back: 'belt',  hand: 'wrap',   aura: 'flame', accCol: '#ff922b' }
+      3: { head: 'spiky', back: 'belt',  hand: 'wrap',   aura: 'flame', accCol: '#ff922b' },
+      4: { head: 'shades', back: 'scarf', hand: 'claw',  aura: 'elec',  accCol: '#ffe250' }
     };
     const mkVisDef = () => ({ style: 'classic', color: '', accCol: '', head: 'auto', back: 'auto', hand: 'auto', aura: 'auto' });
     const VIS_CFG = {
-      p1: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef() },
-      p2: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef() }
+      p1: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef(), 4: mkVisDef() },
+      p2: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef(), 4: mkVisDef() }
     };
     const NET_VIS = { p1: null, p2: null };
     try {
@@ -5307,12 +5730,12 @@
           const src = sv[sk];
           if (!src || typeof src !== 'object') continue;
           if (src[0] && typeof src[0] === 'object') {
-            for (let cid = 0; cid < 4; cid++) {
+            for (let cid = 0; cid < CHARS.length; cid++) {
               if (src[cid]) Object.assign(VIS_CFG[sk][cid], src[cid]);
             }
           } else if ('style' in src || 'color' in src) {
             // 旧バージョン(v4.2.0)設定からの自動移行
-            for (let cid = 0; cid < 4; cid++) {
+            for (let cid = 0; cid < CHARS.length; cid++) {
               if (src.style) VIS_CFG[sk][cid].style = src.style;
               if (src.color) VIS_CFG[sk][cid].color = src.color;
             }
@@ -6102,7 +6525,8 @@
           hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
           stock: q.cid === 2 ? 2 : 0, boomLv: 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0,
           popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
-          armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: []
+          armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
+          pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0
         });
       }
       if (st.pStock !== undefined) P.stock = st.pStock;
@@ -6322,6 +6746,32 @@
       if (p.s === 'atk' && p.m && (p.m.strikeInv || p.m.ghost)) {
         X.globalAlpha = 0.48;
       }
+      if (p.s === 'atk' && p.m && p.m.parry && p.fr >= p.m.parryStart && p.fr <= p.m.parryEnd) {
+        X.save();
+        const pa = 0.55 + 0.35 * Math.sin(FR * 0.45);
+        X.strokeStyle = `rgba(56,217,169,${pa.toFixed(2)})`;
+        X.lineWidth = 2.6;
+        X.beginPath(); X.arc(4, -46, 30 + Math.sin(FR * 0.4) * 3, 0, 7); X.stroke();
+        X.strokeStyle = `rgba(255,226,80,${(pa * 0.7).toFixed(2)})`;
+        X.lineWidth = 1.4;
+        X.beginPath(); X.arc(4, -46, 22, -1.3, 1.3); X.stroke();
+        X.restore();
+      }
+      if (p.s === 'atk' && p.m && p.m.toggleDash) {
+        X.save();
+        const dirS = p.w < 0 ? 1 : -1;
+        X.strokeStyle = p.m.armor ? 'rgba(255,226,80,0.65)' : 'rgba(56,217,169,0.58)';
+        X.lineWidth = 2;
+        for (let wi = 0; wi < 4; wi++) {
+          const wy = -18 - wi * 16;
+          const wl = 18 + ((FR * 7 + wi * 13) % 24);
+          X.beginPath();
+          X.moveTo(dirS * 12, wy);
+          X.lineTo(dirS * (12 + wl), wy);
+          X.stroke();
+        }
+        X.restore();
+      }
       if (p.exGlow > 0) {
         const ga = Math.min(1, p.exGlow / 12);
         const grd = X.createRadialGradient(0, -45, 6, 0, -45, 58);
@@ -6398,7 +6848,11 @@
         const isKick = m.k.includes('K') || m.k === 'BS' || m.k === 'XB';
         const focus = isKick ? po.footF : po.handF;
         X.save();
-        if (m.gb) {
+        if (m.highDive && p.fr <= (m.diveHold || 12)) {
+          // 頂点タメまではプレス・コマ投げ共通の風オーラ（色で見分けられない）
+          X.strokeStyle = 'rgba(111,227,255,.85)'; X.lineWidth = 2;
+          X.beginPath(); X.arc(p.x, G + p.y - 42, 16 + 10 * (1 - w), 0, 7); X.stroke();
+        } else if (m.gb) {
           X.strokeStyle = '#ff9f43'; X.lineWidth = 2.5;
           X.beginPath(); X.arc(focus.x, focus.y, 6 + 10 * (1 - w), 0, 7); X.stroke();
           X.fillStyle = 'rgba(255,159,67,.45)';
@@ -6438,8 +6892,9 @@
       }
 
       const labelY = s === 'dn' && p.t > 15 ? y - 34 : y - h - 14;
+      const dispName = (s === 'atk' && p.m && p.m.highDive && p.fr <= (p.m.diveHold || 12)) ? 'ハイジャンプ！' : p.n;
       X.fillStyle = '#fff'; X.font = '11px system-ui'; X.textAlign = 'center';
-      X.fillText(p.n, p.x, labelY);
+      X.fillText(dispName, p.x, labelY);
       if (p.popT > 0) {
         X.fillStyle = '#ffe250'; X.font = 'bold 13px system-ui';
         X.fillText(p.pop, p.x, labelY - 16 - (48 - p.popT) * .3);
@@ -6699,6 +7154,8 @@
       // 超必殺発動・弾キャラ対空ヒット時のカメラワーク（ズームイン）
       const isSuperZoom = (cutT > 0 && cutTxt && cutSide > 0);
       const wallAaAtk = (P.s === 'thAtk' && P.thType === 'wallAa') ? P : (E.s === 'thAtk' && E.thType === 'wallAa') ? E : null;
+      const diveGrabAtk = (P.s === 'thAtk' && P.thType === 'diveGrab') ? P : (E.s === 'thAtk' && E.thType === 'diveGrab') ? E : null;
+      const tempestAtk = (P.s === 'thAtk' && P.thType === 'tempest') ? P : (E.s === 'thAtk' && E.thType === 'tempest') ? E : null;
       let wallZoomK = 0;
       X.save();
       if (isSuperZoom) {
@@ -6729,6 +7186,29 @@
         X.translate(tx, ty);
         X.scale(z, z);
         X.translate(-fx, -fy);
+      } else if (diveGrabAtk) {
+        const dfr = diveGrabAtk.fr || 0;
+        if (dfr <= 8) wallZoomK = dfr / 8;
+        else if (dfr <= 26) wallZoomK = 1;
+        else if (dfr <= 38) wallZoomK = Math.max(0, 1 - (dfr - 26) / 12);
+        else wallZoomK = 0;
+        const z = lerpVal(1.0, 1.56, wallZoomK);
+        const focusX = Math.max(95, Math.min(W - 95, diveGrabAtk.x + (diveGrabAtk.thDir || 1) * 14));
+        const focusY = Math.max(68, Math.min(G - 22, G + diveGrabAtk.y - 36));
+        X.translate(W / 2, lerpVal(180, 176, wallZoomK));
+        X.scale(z, z);
+        X.translate(-lerpVal(W / 2, focusX, wallZoomK), -lerpVal(180, focusY, wallZoomK));
+      } else if (tempestAtk) {
+        const tfr = tempestAtk.fr || 0;
+        if (tfr <= 8) wallZoomK = tfr / 8;
+        else if (tfr <= 38) wallZoomK = 1;
+        else wallZoomK = Math.max(0, 1 - (tfr - 38) / 14);
+        const z = lerpVal(1.0, 1.44, wallZoomK);
+        const focusX = Math.max(105, Math.min(W - 105, tempestAtk.x + (tempestAtk.thDir || 1) * 26));
+        const focusY = Math.max(76, Math.min(G - 24, G + tempestAtk.y - 44));
+        X.translate(W / 2, lerpVal(180, 176, wallZoomK));
+        X.scale(z, z);
+        X.translate(-lerpVal(W / 2, focusX, wallZoomK), -lerpVal(180, focusY, wallZoomK));
       }
 
       X.fillStyle = '#232738'; X.fillRect(-W, G, W * 3, 360 - G + 200);
@@ -6887,6 +7367,108 @@
         X.restore();
       }
 
+      // 疾風キャラ専用エフェクト：フリッカー衝撃波 / 引き寄せライン / ベガ風ダブルニー残像 / 当て身広範囲衝撃波
+      for (const q of [P, E]) {
+        const opp = (q === P) ? E : P;
+        // 1) フリッカー：腕を伸ばさず、拳先からリーチ先端までの鋭い衝撃波ブレードで長さを表現
+        if (q.s === 'atk' && q.m && q.m.flicker && q.fr >= q.m.s && q.fr < q.m.s + q.m.a + 5 && q.pullAnimT <= 0) {
+          const qpo = getPose(q);
+          const xStart = qpo.handF.x;
+          const xTip = q.x + q.f * (CW + q.m.r * CW);
+          const wy = qpo.handF.y;
+          const isMag = !!q.m.pullTo;
+          const fade = Math.max(0, 1 - Math.max(0, q.fr - (q.m.s + q.m.a - 1)) / 6);
+          X.save();
+          X.globalAlpha = fade;
+          const grad = X.createLinearGradient(xStart, wy, xTip, wy);
+          grad.addColorStop(0, isMag ? 'rgba(255,226,80,0.95)' : 'rgba(56,217,169,0.95)');
+          grad.addColorStop(0.55, isMag ? 'rgba(56,217,169,0.85)' : 'rgba(111,227,255,0.8)');
+          grad.addColorStop(1, 'rgba(255,255,255,0.95)');
+          X.fillStyle = grad;
+          X.beginPath();
+          X.moveTo(xStart, wy - (isMag ? 10 : 7));
+          X.lineTo(xTip, wy);
+          X.lineTo(xStart, wy + (isMag ? 10 : 7));
+          X.closePath();
+          X.fill();
+          X.strokeStyle = '#ffffff';
+          X.lineWidth = isMag ? 2.4 : 1.6;
+          X.beginPath();
+          X.moveTo(xStart, wy); X.lineTo(xTip, wy);
+          X.moveTo(xStart + q.f * 12, wy - 6); X.lineTo(xTip - q.f * 14, wy - 2);
+          X.moveTo(xStart + q.f * 12, wy + 6); X.lineTo(xTip - q.f * 14, wy + 2);
+          X.stroke();
+          X.strokeStyle = isMag ? '#ffe250' : '#38d9a9';
+          X.lineWidth = 2.2;
+          X.beginPath();
+          X.ellipse(xTip - q.f * 8, wy, 4, isMag ? 14 : 10, 0, 0, 7);
+          X.stroke();
+          X.restore();
+        }
+        // 2) 引き寄せ中：後ろへ引き切る拳と相手をつなぐエネルギー引っ張りライン
+        if (q.pullAnimT > 0 && opp.pulledT > 0) {
+          const qpo = getPose(q);
+          const alpha = Math.min(1, opp.pulledT / Math.max(1, opp.pulledMax) + 0.25);
+          const hx = qpo.handF.x, hy = qpo.handF.y;
+          const ox = opp.x, oy = G + opp.y - 46;
+          X.save();
+          X.globalAlpha = alpha;
+          X.strokeStyle = '#38d9a9'; X.lineWidth = 4.5;
+          X.beginPath(); X.moveTo(hx, hy); X.lineTo(ox, oy); X.stroke();
+          X.strokeStyle = '#ffe250'; X.lineWidth = 2;
+          X.beginPath(); X.moveTo(hx, hy); X.lineTo(ox, oy); X.stroke();
+          X.strokeStyle = '#ffe250'; X.lineWidth = 2.4;
+          X.beginPath(); X.arc(ox, oy, 12 + (1 - alpha) * 8, 0, 7); X.stroke();
+          X.restore();
+        }
+        // 3) ベガ風ダブルニー：水平突進オーラ＆膝の残像ライン
+        if (q.s === 'atk' && q.m && q.m.doubleKnee && q.fr >= q.m.s && q.fr <= (q.m.hit2 ? q.m.hit2.s + q.m.hit2.a + 3 : q.m.s + q.m.a + 3)) {
+          const isEx = q.m.k === 'XB';
+          const cy = G + q.y - 44;
+          X.save();
+          for (let ri = 1; ri <= 3; ri++) {
+            X.globalAlpha = 0.28 / ri;
+            X.fillStyle = isEx ? '#ffe250' : '#c07aff';
+            X.beginPath();
+            X.ellipse(q.x - q.f * ri * 14, cy, 26, 10, 0, 0, 7);
+            X.fill();
+          }
+          X.globalAlpha = 0.78;
+          X.strokeStyle = isEx ? '#ffe250' : '#38d9a9';
+          X.lineWidth = 2.6;
+          X.beginPath();
+          X.moveTo(q.x - q.f * 36, cy - 8); X.lineTo(q.x + q.f * 32, cy - 8);
+          X.moveTo(q.x - q.f * 44, cy + 8); X.lineTo(q.x + q.f * 26, cy + 8);
+          X.stroke();
+          X.restore();
+        }
+        // 4) 当て身広範囲衝撃波
+        if (q.s === 'atk' && q.m && q.m.revWave && q.fr >= 1 && q.fr <= 14) {
+          const k = q.fr / 14;
+          const maxR = CW + q.m.r * CW;
+          X.save();
+          X.globalAlpha = Math.max(0, 1 - k * 0.92);
+          X.strokeStyle = '#38d9a9'; X.lineWidth = 6 * (1 - k * 0.5);
+          X.beginPath(); X.ellipse(q.x, G - 48, 22 + maxR * k, 18 + 56 * k, 0, 0, 7); X.stroke();
+          X.strokeStyle = '#ffe250'; X.lineWidth = 3;
+          X.beginPath(); X.ellipse(q.x, G - 48, 12 + maxR * k * 0.78, 10 + 42 * k, 0, 0, 7); X.stroke();
+          X.fillStyle = 'rgba(56,217,169,0.22)';
+          X.beginPath(); X.ellipse(q.x, G - 48, 20 + maxR * k * 0.9, 16 + 50 * k, 0, 0, 7); X.fill();
+          X.restore();
+        }
+      }
+      if (diveGrabAtk && diveGrabAtk.fr >= 25 && diveGrabAtk.fr <= 36) {
+        const dk = (diveGrabAtk.fr - 25) / 11;
+        const ix = diveGrabAtk.thTarget ? diveGrabAtk.thTarget.x : diveGrabAtk.thEndX;
+        X.save();
+        X.globalAlpha = Math.max(0, 1 - dk);
+        X.strokeStyle = '#ffe250'; X.lineWidth = 4.5;
+        X.beginPath(); X.ellipse(ix, G - 6, 22 + dk * 82, 8 + dk * 16, 0, 0, 7); X.stroke();
+        X.strokeStyle = '#38d9a9'; X.lineWidth = 3;
+        X.beginPath(); X.arc(ix, G - 10, 16 + dk * 64, Math.PI, 0); X.stroke();
+        X.restore();
+      }
+
       for (const s of sparks) {
         X.save();
         X.globalAlpha = s.t / 12;
@@ -6896,8 +7478,9 @@
       }
       X.restore(); // カメラズーム終了（ここからHUD・カットイン・カウントダウンを画面固定で描画）
 
-      // 弾キャラ対空ズーム中の集中線＆ビネット演出
-      if (wallAaAtk && wallZoomK > 0.15) {
+      // 弾キャラ対空・疾風ダイブグラブ／超必殺ズーム中の集中線＆ビネット演出
+      const activeZoomAtk = wallAaAtk || diveGrabAtk || tempestAtk;
+      if (activeZoomAtk && wallZoomK > 0.15) {
         X.save();
         const ga = wallZoomK * 0.42;
         const vg = X.createRadialGradient(W / 2, 176, 135, W / 2, 176, 360);
@@ -6905,10 +7488,11 @@
         vg.addColorStop(1, `rgba(6,14,32,${ga.toFixed(3)})`);
         X.fillStyle = vg;
         X.fillRect(0, 0, W, 360);
-        X.strokeStyle = `rgba(111,227,255,${(wallZoomK * 0.28).toFixed(3)})`;
+        const lineRgb = wallAaAtk ? '111,227,255' : '56,217,169';
+        X.strokeStyle = `rgba(${lineRgb},${(wallZoomK * 0.28).toFixed(3)})`;
         X.lineWidth = 2;
         for (let li = 0; li < 16; li++) {
-          const ang = (li / 16) * Math.PI * 2 + (wallAaAtk.fr || 0) * 0.03;
+          const ang = (li / 16) * Math.PI * 2 + (activeZoomAtk.fr || 0) * 0.03;
           X.beginPath();
           X.moveTo(W / 2 + Math.cos(ang) * 215, 176 + Math.sin(ang) * 140);
           X.lineTo(W / 2 + Math.cos(ang) * 380, 176 + Math.sin(ang) * 240);
@@ -7077,7 +7661,28 @@
       }
 
       if (cutT > 0) {
-        if (!cutTxt) {
+        if (!cutTxt && cutCol === '#38d9a9') {
+          // 当て身成立の専用フラッシュ暗転＆カウンター閃光演出
+          const pTarget = cutSide === 1 ? P : E;
+          const fade = Math.min(1, cutT / 4);
+          X.save();
+          X.fillStyle = `rgba(6,24,20,${(0.58 * fade).toFixed(3)})`;
+          X.fillRect(0, 0, W, 360);
+          const rProg = 1 - cutT / 14;
+          X.strokeStyle = '#38d9a9'; X.lineWidth = 4;
+          X.beginPath(); X.arc(pTarget.x, G - 48, 18 + rProg * 74, 0, 7); X.stroke();
+          X.strokeStyle = '#ffe250'; X.lineWidth = 2.5;
+          X.beginPath();
+          X.moveTo(pTarget.x - 58, G - 48); X.lineTo(pTarget.x + 58, G - 48);
+          X.moveTo(pTarget.x, G - 96); X.lineTo(pTarget.x, G);
+          X.stroke();
+          X.font = 'italic 900 32px system-ui'; X.textAlign = 'center';
+          X.strokeStyle = '#000'; X.lineWidth = 5;
+          X.strokeText('COUNTER!', W / 2, 130);
+          X.fillStyle = '#38d9a9';
+          X.fillText('COUNTER!', W / 2, 130);
+          X.restore();
+        } else if (!cutTxt) {
           // 文字なしの暗転（無敵切り返し）：画面全体をスッと暗くして、終わり際にスッと戻す
           const fade = Math.max(0, Math.min(1, (TUNE.revCutFrames - cutT + 1) / 4, cutT / 5));
           X.fillStyle = 'rgba(0,0,0,' + (TUNE.revDimAlpha * fade).toFixed(3) + ')'; X.fillRect(0, 0, W, 360);
@@ -7476,11 +8081,11 @@
       if (kmArrow[e.code] && (LOCAL_VS.active || ARCADE_MODE)) e.preventDefault();
       if (LOCAL_VS.active && ph === 2) {
         if (e.code === 'KeyA' || e.code === 'KeyD') {
-          NET.myCid = (NET.myCid + (e.code === 'KeyD' ? 1 : 3)) % 4;
+          NET.myCid = (NET.myCid + (e.code === 'KeyD' ? 1 : CHARS.length - 1)) % CHARS.length;
           syncLocal2PResUI(); se('chg'); return;
         }
         if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
-          LOCAL_VS.c2 = (LOCAL_VS.c2 + (e.code === 'ArrowRight' ? 1 : 3)) % 4;
+          LOCAL_VS.c2 = (LOCAL_VS.c2 + (e.code === 'ArrowRight' ? 1 : CHARS.length - 1)) % CHARS.length;
           syncLocal2PResUI(); se('chg'); return;
         }
         if (e.code === 'Enter' || kb[e.code] === 'P' || kb2[e.code] === 'P') {
@@ -7625,7 +8230,8 @@
         ['5P / 6P / 2P / 4P', `${c.M.NP.n} / ${c.M.FP.n} / ${c.M.DP.n} / ${c.M.BP.n}`],
         ['5K / 6K / 2K / 4K', `${c.M.NK.n} / ${c.M.FK.n} / ${c.M.DK.n} / ${c.M.BK.n}`],
         ['空中で P / K', `${c.M.JP.n} / ${c.M.JK.n}（中段・着地まで1回）`],
-        ['5SP', `${c.M.NS.n}（最大タメ30Fで「${c.M[c.chTo].n}」）`],
+        ['5SP', c.chKey === 'NS' ? `${c.M.NS.n}（最大タメ30Fで「${c.M[c.chTo].n}」）` : `${c.M.NS.n}`],
+        ['30Fタメ技', `${c.chKey === 'NP' ? '5P' : c.chKey === 'FS' ? '6SP' : '5SP'}長押し30F → 「${c.M[c.chTo].n}」`],
         ['6SP / 2SP / 4SP', `${c.M.FS.n} / ${c.M.DS.n} / ${c.M.BS.n}`],
         ['EX（1本消費）', `${c.M.XN.n} / ${c.M.XF.n} / ${c.M.XD.n} / ${c.M.XB.n}（SP+P/Kでも可）`],
         ['ガードブレイク', `6+S（0.25本・<b>P技からキャンセル可</b>）：${c.M.GB.n}（ガード時：60Fブレイク＋<b>相手ゲージ1本減少</b> / ヒット時：<b>1000ダメージ＆長ダウン</b> / <b>アーマー2発・相手のGBを耐えて反撃可</b>）`],
@@ -7647,6 +8253,13 @@
         rows.push(['コマンド必殺技（威力1.2倍）', '↓↘→+P：焔波 / →↓↘+P：昇焔拳 / ↓↙←+K：旋風脚 / ↓↙←+P：影歩（EXボタンでEX強化版も可）']);
         rows.push(['超必殺コマンド（威力1.2倍）', 'ゲージ満タン時に「P・P・→・K」または「↓↘→↓↘→+P/K/SP」で滅殺・天衝（ガード不能コマ投げ）']);
         rows.push(['基礎体力', '9000（他キャラは10000）']);
+      }
+      if (c.id === 4) {
+        rows.push(['疾風ダッシュ（5SP / 5EX）', 'トグル式高速ダッシュ（前・後ろ入力で前後ダッシュ／再度SPでブレーキ終了）。ダッシュ中 <b>P：高速ダイビングプレス（中段）</b> / <b>K：エア・ダイブグラブ（コマ投げ・専用演出付き）</b>。両技とも<b>高く跳び上がって頂点タメまで完全共通モーション</b>から素早く急降下して分岐するため、相手を惑わせる二択が可能。EX版はダッシュ中1発アーマー付き']);
+        rows.push(['フリッカー＆タメ引き寄せ（6SP / 6EX）', '腕を伸ばさず拳先からの衝撃波エフェクトで超長リーチを表現。<b>6SPを30F最大タメで「マグネットフリッカー」</b>となり、ヒット／ガード時に大きく引っ張るモーション＆エネルギーラインで相手を引き寄せ（ヒット時+14F大幅有利／ガード時+4F有利）']);
+        rows.push(['当て身（2SP / 2EX）', '打撃・飛び道具をカウンターで弾き返す（<b>通常3F〜 / EXは0Fから受付</b>／投げ・GBは貫通）。成立時は専用演出＋切り返し級の広範囲衝撃波で吹き飛ばす']);
+        rows.push(['ダブルニー（4SP / 4EX）', 'ベガ風の低く鋭い水平前傾・2段スイッチ膝蹴り（残像オーラ付き／同一技ID）。EX版はガード+2F有利＆2段目ヒットできりもみ浮き追撃可能']);
+        rows.push(['移動特性', '通常の歩き速度は特殊キャラより遅い（1.6）が、疾風ダッシュは肉弾キャラの歩きより速い（8.2 / EX 9.4）']);
       }
       $('mlt').textContent = `技表：${c.name}（${c.role}）`;
       $('mlb').innerHTML = `<table><tr><th>コマンド</th><th>技名・効果</th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><div style="font-size:12px;color:#b8bfd8;line-height:1.6">・相手の背後へ飛んだ弾は「相手側（右）」へレバーを入れるとガード可能。削りダメージ付きの技で体力が0になると<b>削りK.O.</b>になります。<br>・コンボ補正（技数ごとに減少）：1技目100% → 2技目80% → 3技目60% → 4技目40% → 5技目20% → 6技目で強制ダウン（0%）。<br>・1Pキーボード：WASD移動, J=P, K=K, L=SP, U=投げ, I=EX, O=S, H=超必殺, R=リセット<br>・2Pキーボード(1台2P対戦時)：矢印移動, Z=P, X=K, C=SP, V=投げ, B=EX, N=S, M=超必殺</div>`;
@@ -8837,7 +9450,16 @@
     /* ======================= 変更内容（設定⚙ → 📝 変更内容） ======================= */
     const CHANGELOG = [
       {
-        v: GAME_VER, date: '2026/12/03', items: [
+        v: GAME_VER, date: '2026/12/04', items: [
+          '<b>メジャーアップデート v5.0.0：新キャラクター「疾風キャラ」（5人目）を追加</b>（基礎体力 10,000）：通常の歩き速度は特殊キャラより遅い（<code>1.6</code>）代わりに、肉弾キャラより速いトグル式ダッシュと当て身・長リーチ牽制で戦う緩急特化キャラクターです',
+          '<b>疾風キャラ・疾風ダッシュ＆高跳躍二択派生（5SP / 5EX）</b>：入力でダッシュ状態へ移行し、前後入力で高速前後ダッシュ（再度SPでブレーキ終了／EX版はダッシュ中1発アーマー）。ダッシュ中 <b>P：高速ダイビングプレス（中段）</b>／<b>K：エア・ダイブグラブ（コマ投げ・専用ズーム叩きつけ演出付き）</b>は、<b>高く跳び上がって頂点タメまで完全共通モーション＆共通演出</b>で相手を惑わせた後、素早く急降下して攻撃・掴みに分岐します',
+          '<b>疾風キャラ・当て身（2SP / 2EX）</b>：打撃・飛び道具のみ成立するカウンター技（通常 <b>3F〜</b> / EXは <b>0F〜</b> 受付／投げ・GBは貫通）。成立時は専用フラッシュ演出から切り返し級の広範囲衝撃波で相手を吹き飛ばします',
+          '<b>疾風キャラ・フリッカー＆引き寄せモーション強化（6SP / 6EX）</b>：腕を伸ばさず通常長のまま、拳先からの鋭い衝撃波エフェクトで超長リーチを表現。<b>30F最大タメ（マグネットフリッカー）やEX版</b>の引き寄せ時は、腰を引いて大きく引っ張る本体モーション＋エネルギーライン＋滑らかな引きずり移動を追加しました',
+          '<b>疾風キャラ・ベガ風ダブルニー＆超必殺技（4SP / 4EX / 超必殺）</b>：4SP「ダブルニー」をストリートファイターのベガのような低く鋭い水平前傾・2段スイッチ膝蹴りモーション＋残像オーラに刷新（EX版は2段目できりもみ浮き追撃可）。超必殺技は高速突進乱舞「テンペスト・ブレイク」'
+        ]
+      },
+      {
+        v: '4.5.2', date: '2026/12/03', items: [
           '<b>対戦中のダイナミックズーム＆地面下げ表示を廃止</b>：対戦中のカメラを通常の固定視点（1.0倍・標準地面位置）に戻しました（フレームメーター非表示は維持）',
           '<b>特殊キャラ（EXエナジーソウ調整）</b>：攻撃発生を <b>20F</b> に変更し、入力直後から前進するようにしました。あわせてアーマーを <b>5F目〜攻撃発生前（19F）まで・1発のみ耐える</b> 仕様（上半身／下段以外）へ調整しました'
         ]
