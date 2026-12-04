@@ -1,4 +1,4 @@
-// ws_server_2_3_8.js — 2D対戦格闘ゲーム用 HTTP + WebSocket ロビー・観戦・キャラ別レート対応サーバー
+// ws_server_2_3_9.js — 2D対戦格闘ゲーム用 HTTP + WebSocket ロビー・観戦・キャラ別レート・ランダムランク・オンライン一覧・チャット対応サーバー (v5.1.0対応)
 // 外部ライブラリ不要（Node.js標準機能のみで動作）
 // 永続化：環境変数 GIST_ID / GIST_TOKEN が設定されている場合は GitHub Gist（feedback.json / ratings.json）に保存、
 //         未設定時はローカルの feedback.json / ratings.json に保存
@@ -26,7 +26,9 @@ const USE_GIST = !!(GIST_ID && GIST_TOKEN);
 const MAX_FEEDBACK_ITEMS = 200;
 const VALID_FB_CATS = new Set(['要望', 'バランス', 'バグ報告', '感想']);
 
-const NUM_CHARS = 4;
+const NUM_CHARS = 5;      // 0:弾 / 1:肉弾 / 2:特殊 / 3:修羅 / 4:疾風
+const MAX_CHAT_HISTORY = 60;
+const CHAT_COOLDOWN_MS = 600;
 const INIT_RATE = 1500;
 const MIN_RATE = 1000;
 const K_PLACEMENT = 40;   // 各キャラ最初の10戦（仮レート期間）
@@ -370,6 +372,8 @@ let quickWaiter = null;
 const rooms = new Map();
 const clients = new Set();
 const matches = new Map();
+const rankQueue = [];
+const chatHistory = [];
 let totalMatches = 0;
 let nextClientId = 1;
 let nextMatchId = 1;
@@ -452,6 +456,122 @@ function broadcastLobby() {
   }
 }
 
+function getOnlineUsers() {
+  const list = [];
+  for (const c of clients) {
+    if (c.closed || c.socket.destroyed) continue;
+    if (!(c.present || c.inLobby || c.partner || c.inRankQueue || c.spectating)) continue;
+    let status = 'training';
+    if (c.partner) status = 'playing';
+    else if (c.spectating) status = 'spectating';
+    else if (c.inRankQueue) status = 'queue';
+    else if (c.inLobby) status = 'waiting';
+    const cs = getPlayerCharStats(c, c.cid);
+    list.push({
+      id: c.id,
+      name: c.name || '名無し',
+      cid: c.cid | 0,
+      status,
+      rate: cs.rate,
+      maxRate: cs.maxRate,
+      wins: cs.wins,
+      losses: cs.losses,
+      streak: cs.streak,
+      ranked: !!(c.match && c.match.ranked),
+      matchId: c.match ? c.match.id : 0
+    });
+  }
+  return list;
+}
+
+function broadcastOnlineUsers() {
+  const users = getOnlineUsers();
+  const qCount = rankQueue.length;
+  for (const c of clients) {
+    if (c.closed || c.socket.destroyed) continue;
+    // 対戦中はロールバック入力帯域を圧迫しないようスキップ（試合終了後の復帰時に最新を再配信）
+    if (c.partner) continue;
+    sendJson(c, { t: 'online_users', selfId: c.id, users, queueCount: qCount });
+  }
+}
+
+function pruneRankQueue() {
+  for (let i = rankQueue.length - 1; i >= 0; i--) {
+    const c = rankQueue[i];
+    if (!c || c.closed || c.socket.destroyed || c.partner || !c.inRankQueue) {
+      if (c) c.inRankQueue = false;
+      rankQueue.splice(i, 1);
+    }
+  }
+}
+
+function broadcastRankQueueStatus() {
+  pruneRankQueue();
+  const count = rankQueue.length;
+  for (const c of rankQueue) {
+    sendJson(c, { t: 'rank_queue_status', count });
+  }
+}
+
+function removeFromRankQueue(client, silent) {
+  if (!client) return;
+  const wasQueued = !!client.inRankQueue;
+  client.inRankQueue = false;
+  const idx = rankQueue.indexOf(client);
+  if (idx !== -1) rankQueue.splice(idx, 1);
+  if (wasQueued && !silent) {
+    broadcastRankQueueStatus();
+    broadcastOnlineUsers();
+  }
+}
+
+function tryMatchRankQueue() {
+  pruneRankQueue();
+  let matchedAny = false;
+  while (rankQueue.length >= 2) {
+    let pairA = null;
+    let pairB = null;
+    for (let i = 0; i < rankQueue.length; i++) {
+      const a = rankQueue[i];
+      const sameVerCands = [];
+      for (let j = i + 1; j < rankQueue.length; j++) {
+        const b = rankQueue[j];
+        if (a.ver && b.ver && a.ver !== b.ver) continue;
+        sameVerCands.push(b);
+      }
+      if (!sameVerCands.length) continue;
+      // 別のプレイヤーIDがいれば優先（同一プレイヤーの2タブ確認も他に誰もいなければ許可）
+      const diffPidCands = sameVerCands.filter(b => !a.pid || !b.pid || a.pid !== b.pid);
+      const pool = diffPidCands.length ? diffPidCands : sameVerCands;
+      pairA = a;
+      pairB = pool[Math.floor(Math.random() * pool.length)];
+      break;
+    }
+    if (!pairA || !pairB) break;
+
+    removeFromRankQueue(pairA, true);
+    removeFromRankQueue(pairB, true);
+
+    const swap = Math.random() < 0.5;
+    const p1 = swap ? pairB : pairA;
+    const p2 = swap ? pairA : pairB;
+    sendJson(p1, { t: 'rank_match_found' });
+    sendJson(p2, { t: 'rank_match_found' });
+    pairClients(p1, p2, true);
+    matchedAny = true;
+  }
+  broadcastRankQueueStatus();
+  if (!matchedAny) broadcastOnlineUsers();
+}
+
+function broadcastChatMsg(item) {
+  const payload = JSON.stringify({ t: 'chat_msg', msg: item });
+  for (const c of clients) {
+    if (c.closed || c.socket.destroyed) continue;
+    sendText(c, payload);
+  }
+}
+
 function clearPending(client) {
   if (client.pendingTo) {
     const t = client.pendingTo;
@@ -507,6 +627,7 @@ function cleanupClient(client) {
     quickWaiter = null;
   }
 
+  removeFromRankQueue(client, true);
   clearPending(client);
   leaveSpectate(client);
 
@@ -529,10 +650,14 @@ function cleanupClient(client) {
   }
 
   try { client.socket.destroy(); } catch (e) { }
+  broadcastRankQueueStatus();
   broadcastLobby();
+  broadcastOnlineUsers();
 }
 
 function pairClients(p1, p2, ranked) {
+  removeFromRankQueue(p1, true);
+  removeFromRankQueue(p2, true);
   clearPending(p1);
   clearPending(p2);
   leaveSpectate(p1);
@@ -574,6 +699,7 @@ function pairClients(p1, p2, ranked) {
   });
   sendJson(p1, { t: 'peer_joined' });
   broadcastLobby();
+  broadcastOnlineUsers();
 }
 
 function findClientById(id) {
@@ -728,6 +854,9 @@ function handleMessage(client, rawText) {
       !rawText.startsWith('{"t":"quick"') &&
       !rawText.startsWith('{"t":"join"') &&
       !rawText.startsWith('{"t":"lobby_') &&
+      !rawText.startsWith('{"t":"presence_') &&
+      !rawText.startsWith('{"t":"rank_queue_') &&
+      !rawText.startsWith('{"t":"chat_') &&
       !rawText.startsWith('{"t":"match_result"') &&
       !rawText.startsWith('{"t":"start"') &&
       !rawText.startsWith('{"t":"rematch_go"')
@@ -773,8 +902,119 @@ function handleMessage(client, rawText) {
     return;
   }
 
+  // オンラインプレゼンス登録（起動時・バックグラウンド接続でログイン中ユーザー一覧＆チャットに参加）
+  if (msg.t === 'presence_join') {
+    client.cid = clampCid(msg.cid);
+    client.ver = String(msg.ver || client.ver || '').slice(0, 16);
+    ensureClientAuth(client, msg.pid, msg.sec, msg.name);
+    client.present = true;
+    sendProfileSync(client);
+    sendJson(client, { t: 'chat_history', list: chatHistory });
+    broadcastOnlineUsers();
+    return;
+  }
+
+  // プレゼンス状態（名前・キャラ・トレモ/待機など）の更新
+  if (msg.t === 'presence_update') {
+    client.present = true;
+    if (msg.name !== undefined) {
+      client.name = String(msg.name || '名無し').trim().slice(0, 12) || '名無し';
+      if (client.authed && client.pid && ratingsStore.players[client.pid]) {
+        ratingsStore.players[client.pid].name = client.name;
+      }
+    }
+    if (msg.cid !== undefined) {
+      client.cid = clampCid(msg.cid);
+    }
+    if (client.inLobby) broadcastLobby();
+    broadcastOnlineUsers();
+    return;
+  }
+
+  // ランダムランクマッチ待機キューへ参加（待ち時間中はクライアント側でトレモ可）
+  if (msg.t === 'rank_queue_join') {
+    clearPending(client);
+    leaveSpectate(client);
+    if (client.match) {
+      closeMatch(client.match, '対戦相手がランダムランク待機へ移動しました');
+    }
+    if (client.partner) {
+      const p = client.partner;
+      client.partner = null;
+      p.partner = null;
+      sendJson(p, { t: 'peer_left' });
+    }
+    client.inLobby = false;
+    client.present = true;
+    client.cid = clampCid(msg.cid);
+    client.ver = String(msg.ver || client.ver || '').slice(0, 16);
+    ensureClientAuth(client, msg.pid, msg.sec, msg.name);
+    sendProfileSync(client);
+    if (!client.inRankQueue) {
+      client.inRankQueue = true;
+      client.queueJoinedAt = Date.now();
+      if (!rankQueue.includes(client)) rankQueue.push(client);
+    }
+    broadcastLobby();
+    tryMatchRankQueue();
+    return;
+  }
+
+  // ランダムランク待機中のキャラ・名前変更
+  if (msg.t === 'rank_queue_update') {
+    if (msg.name !== undefined) {
+      client.name = String(msg.name || '名無し').trim().slice(0, 12) || '名無し';
+      if (client.authed && client.pid && ratingsStore.players[client.pid]) {
+        ratingsStore.players[client.pid].name = client.name;
+      }
+    }
+    if (msg.cid !== undefined) {
+      client.cid = clampCid(msg.cid);
+    }
+    broadcastOnlineUsers();
+    return;
+  }
+
+  // ランダムランク待機キャンセル
+  if (msg.t === 'rank_queue_leave') {
+    removeFromRankQueue(client, false);
+    return;
+  }
+
+  // オンラインチャット送信
+  if (msg.t === 'chat_send') {
+    const now = Date.now();
+    if (now - (client.lastChatAt || 0) < CHAT_COOLDOWN_MS) return;
+    const text = String(msg.text || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 140);
+    if (!text) return;
+    client.lastChatAt = now;
+    client.present = true;
+    if (msg.name !== undefined) {
+      client.name = String(msg.name || '名無し').trim().slice(0, 12) || '名無し';
+    }
+    if (msg.cid !== undefined) {
+      client.cid = clampCid(msg.cid);
+    }
+    const cs = getPlayerCharStats(client, client.cid);
+    const chatItem = {
+      id: now.toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      selfId: client.id,
+      pid: client.pid || sanitizeId(msg.pid, 32),
+      name: client.name || '名無し',
+      cid: client.cid | 0,
+      rate: cs.rate,
+      text,
+      ts: now
+    };
+    chatHistory.push(chatItem);
+    if (chatHistory.length > MAX_CHAT_HISTORY) chatHistory.shift();
+    broadcastChatMsg(chatItem);
+    return;
+  }
+
   // ロビー入室
   if (msg.t === 'lobby_join') {
+    removeFromRankQueue(client, true);
     clearPending(client);
     leaveSpectate(client);
     if (client.match) {
@@ -788,9 +1028,13 @@ function handleMessage(client, rawText) {
     }
     client.cid = clampCid(msg.cid);
     ensureClientAuth(client, msg.pid, msg.sec, msg.name);
+    client.present = true;
     client.inLobby = true;
     sendProfileSync(client);
+    sendJson(client, { t: 'chat_history', list: chatHistory });
+    broadcastRankQueueStatus();
     broadcastLobby();
+    broadcastOnlineUsers();
     return;
   }
 
@@ -806,6 +1050,7 @@ function handleMessage(client, rawText) {
       client.cid = clampCid(msg.cid);
     }
     broadcastLobby();
+    broadcastOnlineUsers();
     return;
   }
 
@@ -880,6 +1125,7 @@ function handleMessage(client, rawText) {
   // 観戦開始
   if (msg.t === 'lobby_spectate') {
     if (client.partner) return;
+    removeFromRankQueue(client, true);
     clearPending(client);
     leaveSpectate(client);
     const mid = Number(msg.matchId);
@@ -902,7 +1148,9 @@ function handleMessage(client, rawText) {
       p2: Object.assign({ name: match.p2.name }, p2s)
     });
     sendJson(match.p1, { t: 'spec_count', count: match.spectators.size });
+    broadcastRankQueueStatus();
     broadcastLobby();
+    broadcastOnlineUsers();
     return;
   }
 
@@ -911,6 +1159,7 @@ function handleMessage(client, rawText) {
     leaveSpectate(client);
     client.inLobby = true;
     broadcastLobby();
+    broadcastOnlineUsers();
     return;
   }
 
@@ -1153,6 +1402,10 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({
       ok: true,
       clients: clients.size,
+      online: getOnlineUsers().length,
+      rankQueue: rankQueue.length,
+      chatMessages: chatHistory.length,
+      numChars: NUM_CHARS,
       waiting: lobbyUsers.filter(u => u.status === 'waiting').length + (quickWaiter ? 1 : 0),
       lobby: lobbyUsers,
       matches: totalMatches,
@@ -1238,7 +1491,12 @@ server.on('upgrade', (req, socket) => {
     authed: false,
     name: '名無し',
     cid: 0,
+    ver: '',
+    present: false,
     inLobby: false,
+    inRankQueue: false,
+    queueJoinedAt: 0,
+    lastChatAt: 0,
     pendingTo: null,
     pendingFrom: null,
     pendingRanked: false,

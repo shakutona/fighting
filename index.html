@@ -889,6 +889,136 @@
     body.arcade #resOverlay {
       bottom: 18px;
     }
+
+    /* v5.1.0: ランダムランク待機バー・チャット・オンライン一覧 */
+    #queueBar {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 34px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      background: rgba(24, 20, 10, .94);
+      border: 2px solid #ffd34d;
+      border-radius: 12px;
+      padding: 5px 11px;
+      display: none;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      color: #eceef6;
+      box-shadow: 0 6px 20px rgba(0,0,0,.6);
+      max-width: 94vw;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    #queueBar.open { display: flex; }
+    .q-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #ffd34d; display: inline-block;
+      animation: pl .6s infinite alternate;
+    }
+    #onlineModal, #chatModal {
+      position: fixed;
+      inset: 0;
+      z-index: 26;
+      background: rgba(8, 10, 16, .92);
+      color: #eceef6;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      touch-action: pan-y;
+    }
+    #onlineModal.open, #chatModal.open { display: flex; }
+    .chat-badge {
+      display: inline-block;
+      min-width: 15px;
+      height: 15px;
+      line-height: 15px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: bold;
+      border-radius: 999px;
+      background: #ff4d6d;
+      color: #fff;
+      padding: 0 4px;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+    .chat-log {
+      background: #10131e;
+      border: 1px solid #353b52;
+      border-radius: 10px;
+      padding: 8px;
+      height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .chat-msg {
+      background: #191e2e;
+      border: 1px solid #30374f;
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .chat-msg.me {
+      background: #1b2b3d;
+      border-color: #4aa3ff;
+    }
+    .chat-msg.sys {
+      background: rgba(56, 217, 169, .1);
+      border-color: rgba(56, 217, 169, .35);
+      color: #8ce9cf;
+      font-size: 11.5px;
+      text-align: center;
+    }
+    .chat-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #9ba3be;
+      margin-bottom: 2px;
+      flex-wrap: wrap;
+    }
+    #chatToast {
+      position: fixed;
+      left: 10px;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 146px);
+      z-index: 8;
+      background: rgba(16, 20, 34, .94);
+      border: 1.5px solid #6fe3ff;
+      border-radius: 10px;
+      padding: 6px 10px;
+      max-width: min(86vw, 340px);
+      font-size: 12px;
+      color: #eceef6;
+      display: none;
+      box-shadow: 0 6px 18px rgba(0,0,0,.55);
+      cursor: pointer;
+    }
+    #chatToast.open { display: block; }
+    .st-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: bold;
+    }
+    .st-pill.wait { background: rgba(56,217,169,.16); color: #38d9a9; border: 1px solid #38d9a9; }
+    .st-pill.queue { background: rgba(255,211,77,.18); color: #ffd34d; border: 1px solid #ffd34d; }
+    .st-pill.play { background: rgba(255,107,107,.18); color: #ff8787; border: 1px solid #ff6b6b; }
+    .st-pill.trn { background: rgba(111,227,255,.14); color: #6fe3ff; border: 1px solid #4aa3ff; }
+    @media (orientation:landscape) {
+      #chatToast { bottom: 14px; }
+    }
   </style>
 </head>
 
@@ -899,8 +1029,10 @@
       <button class="tbtn" id="bonlBtn">⚡ 対戦スタート</button>
       <button class="tbtn" id="bTutBtn" style="border-color:#38d9a9;color:#38d9a9">📘 チュートリアル</button>
       <button class="tbtn" id="bVisBtn" style="border-color:#c07aff;color:#e0b8ff">🎨 見た目</button>
+      <button class="tbtn" id="bOnlineUsersBtn" style="border-color:#38d9a9;color:#38d9a9">🟢 オンライン</button>
+      <button class="tbtn" id="bChatBtn" style="border-color:#6fe3ff;color:#6fe3ff">💬 チャット<span id="chatBadge" class="chat-badge" style="display:none">0</span></button>
       <button class="tbtn" id="bRankBtn" style="border-color:#ffd34d;color:#ffd34d">🏆 ランク</button>
-      <button class="tbtn" id="bFbBtn" style="border-color:#6fe3ff;color:#6fe3ff">💬 意見</button>
+      <button class="tbtn" id="bFbBtn" style="border-color:#6fe3ff;color:#6fe3ff">📝 意見</button>
       <button class="tbtn" id="bResetBtn">↺ リセット</button>
       <button class="tbtn" id="bRecBtn">● 録画</button>
     </div>
@@ -917,8 +1049,10 @@
     <button id="bKeyCfgMatch">🎮 キー設定</button>
     <button id="bml">技表</button>
     <button id="bcl">📝 変更内容</button>
+    <button id="bOnlineMenu">🟢 ログイン中</button>
+    <button id="bChatMenu">💬 チャット</button>
     <button id="bRankMenu">🏆 ランキング</button>
-    <button id="bfbMenu">💬 意見・要望</button>
+    <button id="bfbMenu">📝 意見・要望</button>
     <button id="bzoom">🔍 拡大解除</button>
     <button id="bsnd">音:ON</button>
   </div>
@@ -940,6 +1074,13 @@
     <span id="specInfo">👁 観戦中</span>
     <button class="obtn grn" id="btnSpecLeave" style="padding:3px 8px;font-size:11px">ロビーに戻る</button>
   </div>
+  <div id="queueBar">
+    <span class="q-dot"></span>
+    <span id="queueInfo" style="font-weight:bold;color:#ffd34d">🎲 ランダムランクマッチ検索中... (00:00)</span>
+    <span style="font-size:11px;color:#b8bfd8">※待ち時間中トレモ可能</span>
+    <button class="obtn dan" id="btnQueueCancel" style="padding:3px 8px;font-size:11px">キャンセル</button>
+  </div>
+  <div id="chatToast"></div>
   <div id="resOverlay">
     <div id="resRateBox" style="display:none"></div>
     <div id="resCharBox" style="width:100%;text-align:center">
@@ -1179,11 +1320,29 @@
     <div class="ocard" id="oQuickCards">
       <h3>2. ロビー・対戦方法</h3>
 
+      <button class="obtn sel big" id="btnRandomRank" style="margin-bottom:6px;border-color:#ffd34d;background:#3a3117;color:#ffd34d">
+        🎲 ランダムランクマッチ（自動マッチング・待ち時間トレモ可）
+      </button>
+      <div style="font-size:11px;color:#b8bfd8;margin-bottom:10px;line-height:1.45">
+        対戦相手をランダムに自動マッチングするランク戦です。開始するとトレーニングモードへ戻り、<b>待ち時間のあいだ自由に練習</b>できます。
+      </div>
+
       <button class="obtn pri big" id="btnNetQuick" style="margin-bottom:8px">
         🌐 ロビーに入室する（相手を選んで対戦）
       </button>
       <div style="font-size:11px;color:#b8bfd8;margin-bottom:10px;line-height:1.45">
         ロビーに入ると待機中のプレイヤー一覧が表示されます。相手ごとに「🏆 ランク戦（キャラ別レート変動）」または「☕ カジュアル戦（変動なし）」を選んで申し込めます。
+      </div>
+
+      <div id="oOnlineSummary" style="margin-bottom:10px;padding:8px 10px;background:#131622;border:1px solid #353b52;border-radius:10px;font-size:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <span id="oOnlineCountTxt" style="color:#38d9a9;font-weight:bold">🟢 ログイン中ユーザー：未接続</span>
+          <div class="orow">
+            <button class="vbtn" id="oOpenOnlineModalBtn">👥 全員を見る</button>
+            <button class="vbtn" id="oOpenChatBtn" style="border-color:#6fe3ff;color:#6fe3ff">💬 チャット</button>
+          </div>
+        </div>
+        <div id="oOnlineMiniList" style="margin-top:5px;font-size:11px;color:#b8bfd8;line-height:1.5"></div>
       </div>
 
       <div id="oLobbyArea" style="display:none;margin-bottom:12px;border-top:1px solid #33384d;padding-top:10px">
@@ -1395,6 +1554,54 @@
     </div>
   </div>
 
+
+  <!-- ログイン中ユーザー一覧モーダル（v5.1.0） -->
+  <div id="onlineModal">
+    <div class="modal-box" style="width:min(94vw,490px)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:15px;font-weight:bold;color:#38d9a9">🟢 ログイン中のユーザー（<span id="onlineTotalCnt">0</span>人）</span>
+        <button class="obtn" id="onlineCloseBtn" style="padding:4px 10px;font-size:12px">閉じる</button>
+      </div>
+      <div style="font-size:11.5px;color:#b8bfd8;margin-bottom:8px;line-height:1.45">
+        現在オンラインのプレイヤーと状態（トレモ中 / ロビー待機 / ランク検索中 / 対戦中）を確認できます。
+      </div>
+      <div class="orow" style="margin-bottom:8px">
+        <button class="obtn sel" id="onlineStartRandBtn" style="font-size:12px;padding:6px 10px">🎲 ランダムランクマッチ</button>
+        <button class="obtn pri" id="onlineOpenLobbyBtn" style="font-size:12px;padding:6px 10px">🏠 対戦ロビーへ</button>
+        <button class="obtn" id="onlineOpenChatBtn" style="font-size:12px;padding:6px 10px;border-color:#6fe3ff;color:#6fe3ff">💬 チャット</button>
+        <button class="vbtn" id="onlineReconnectBtn" style="margin-left:auto">🔄 更新</button>
+      </div>
+      <div id="onlineUserList" style="max-height:300px;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- オンラインチャットモーダル（v5.1.0） -->
+  <div id="chatModal">
+    <div class="modal-box" style="width:min(94vw,480px)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:15px;font-weight:bold;color:#6fe3ff">💬 オンラインチャット</span>
+        <div class="orow">
+          <span id="chatOnlineStat" style="font-size:11px;color:#38d9a9"></span>
+          <button class="obtn" id="chatCloseBtn" style="padding:4px 10px;font-size:12px">閉じる</button>
+        </div>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="orow" id="chatStampRow" style="margin-bottom:7px">
+        <button class="vbtn" data-stamp="よろしく！">よろしく！</button>
+        <button class="vbtn" data-stamp="GG！">GG！</button>
+        <button class="vbtn" data-stamp="ナイス！">ナイス！</button>
+        <button class="vbtn" data-stamp="もう1戦！">もう1戦！</button>
+        <button class="vbtn" data-stamp="ランダムランク待機中です！">ランダムランク待機中！</button>
+        <button class="vbtn" data-stamp="観戦してます！">観戦してます！</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input class="oinp" id="chatInp" type="text" maxlength="140" placeholder="メッセージを入力（Enterで送信）" style="flex:1">
+        <button class="obtn pri" id="chatSendBtn" style="padding:8px 14px;font-size:13px;white-space:nowrap">送信</button>
+      </div>
+      <div id="chatHint" style="font-size:10.5px;color:#8d94ad;margin-top:5px"></div>
+    </div>
+  </div>
+
   <!-- キャラ別レートランキングモーダル -->
   <div id="rankModal">
     <div class="modal-box" style="width:min(94vw,490px)">
@@ -1431,7 +1638,7 @@
 
     const STEP_MS = 19.6;
     const SUP_CD_MAX = 900;
-    const GAME_VER = '5.0.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '5.1.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
@@ -1594,7 +1801,7 @@
       hopStartY: -36, hopVy: -6.8, hopGravity: .34,
 
       /* --- 飛び道具の共通設定 --- */
-      fbSpawnX: 3,               // 飛び道具が出る位置（自分の前方 px）
+      fbSpawnX: 45,               // 飛び道具が出る位置（自分の前方 px）
       fbSpawnY: 45,               // 〃 高さ（地面から px）
       fbSpawnYAirType: 42,        // 〃 斜め下に飛ぶ弾(vy指定あり)の高さ
       beamLife: 20,               // ビーム(超必殺)が残るフレーム
@@ -1899,24 +2106,24 @@
           BK:  { n: '引き蹴り',                 s: 10, a: 3,  t: 32, d: 650,  r: 1.65, h: 'h', g: 1,   v: 2,  mv: -1.6 },
           JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 850,  r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
           JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 600,  r: 1.5,  backR: 1.35, h: 'm', g: -3, v: 3, air: 1 },
-          NS:  { n: '疾風ダッシュ',             s: 1,  a: 0,  t: 90, toggleDash: 1, dashFwd: 8.2, dashBack: 6.8, dashDerive: { P: 'NSP', K: 'NSK', S: 'NSB' } },
+          NS:  { n: '疾風ダッシュ',             s: 1,  a: 0,  toggleDash: 1, dashFwd: 8.2, dashBack: 6.8, dashDerive: { P: 'NSP', K: 'NSK', S: 'NSB' } },
           NSB: { n: 'ダッシュブレーキ',         s: 1,  a: 0,  t: 11, mv: 1.5, mvEnd: 4 },
-          NSP: { n: '高速ダイビングプレス',     s: 16, a: 6,  t: 38, d: 1050, r: 1.5,  h: 'm', g: -2,  v: 6,  mv: 5.8, mvEnd: 18, divePress: 1, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12 },
+          NSP: { n: '高速ダイビングプレス',     s: 6, a: 16,  t: 38, d: 1050, r: 1.5,  h: 'm', g: 3,  v: 10,  mv: 8.8, mvEnd: 18, divePress: 1, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12 },
           NSK: { n: 'エア・ダイブグラブ',       s: 16, a: 5,  t: 58, d: 1700, r: 1.45, th: 1, thType: 'diveGrab', cmd: 1, mv: 5.8, mvEnd: 18, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12, kd: 75 },
-          FS:  { n: 'フリッカー',               s: 9,  a: 3,  t: 32, d: 650,  r: 2.35, h: 'h', g: -4,  v: 3,  flicker: 1, exC: 1 },
-          FSM: { n: 'マグネットフリッカー(引き寄せ)', s: 2, a: 4, t: 30, d: 900, r: 2.85, h: 'h', g: 4, v: 14, pullTo: 54, guardPull: 38, flicker: 1, exC: 1 },
-          DS:  { n: 'カウンターショック(当て身)', s: 3, a: 18, t: 42, parry: 1, parryStart: 3, parryEnd: 21, parryTo: 'DSP' },
+          FS:  { n: 'フリッカー',               s: 6,  a: 3,  t: 32, d: 950,  r: 2.85, h: 'h', g: -4,  v: 3,  flicker: 1, exC: 1 },
+          FSM: { n: 'マグネットフリッカー(引き寄せ)', s: 2, a: 4, t: 30, d: 1200, r: 3.85, h: 'h', g: 4, v: 14, pullTo: 54, guardPull: 38, flicker: 1, exC: 1 },
+          DS:  { n: 'カウンターショック(当て身)', s: 3, a: 6, t: 72, parry: 1, parryStart: 3, parryEnd: 9, parryTo: 'DSP' },
           DSP: { n: 'カウンター衝撃波',         s: 1,  a: 6,  t: 30, d: 1000, r: 2.2,  backR: 2.2, h: 'h', g: 0, v: 0, kd: 95, pushFar: 1, inv: 30, revWave: 1 },
-          BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 36, d: 450,  r: 1.35, h: 'h', g: -3,  v: 4,  mv: 4.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 1.5, h: 'h', g: -3, v: 4 } },
-          XN:  { n: 'EX疾風ダッシュ',           s: 1,  a: 0,  t: 90, toggleDash: 1, dashFwd: 9.4, dashBack: 7.6, armor: 1, armorStart: 1, armorEnd: 91, dashDerive: { P: 'XNP', K: 'XNK', S: 'NSB' } },
-          XNP: { n: 'EX高速ダイビングプレス',   s: 13, a: 6,  t: 34, d: 1250, r: 1.65, h: 'm', g: 2,   v: 8,  mv: 6.8, mvEnd: 15, divePress: 1, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10 },
+          BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 36, d: 450,  r: 1.35, h: 'l', g: -3,  v: 4,  mv: 6.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 1.5, h: 'l', g: -3, v: 4 } },
+          XN:  { n: 'EX疾風ダッシュ',           s: 1,  a: 0,   toggleDash: 1, dashFwd: 10.4, dashBack: 9.6, armor: 2, armorStart: 1, armorEnd: 91, dashDerive: { P: 'XNP', K: 'XNK', S: 'NSB' } },
+          XNP: { n: 'EX高速ダイビングプレス',   s: 13, a: 6,  t: 34, d: 1250, r: 1.65, h: 'm', g: 5,   v: 16,  mv: 6.8, mvEnd: 15, divePress: 1, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10 },
           XNK: { n: 'EXエア・ダイブグラブ',     s: 13, a: 5,  t: 54, d: 2200, r: 1.55, th: 1, thType: 'diveGrab', cmd: 1, mv: 6.8, mvEnd: 15, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10, kd: 82 },
-          XF:  { n: 'EXフリッカー',             s: 6,  a: 3,  t: 28, d: 950,  r: 2.55, h: 'h', g: 2,   v: 10, pullTo: 72, guardPull: 22, flicker: 1 },
-          XD:  { n: 'EXカウンターショック(0F当て身)', s: 0, a: 23, t: 38, parry: 1, parryStart: 0, parryEnd: 23, parryTo: 'XDP' },
+          XF:  { n: 'EXフリッカー',             s: 6,  a: 3,  t: 28, d: 1350,  r: 3.55, h: 'h', g: 2,   v: 10, pullTo: 72, guardPull: 22, flicker: 1 },
+          XD:  { n: 'EXカウンターショック(0F当て身)', s: 0, a: 8, t: 98, parry: 1, parryStart: 0, parryEnd: 8, parryTo: 'XDP' },
           XDP: { n: 'EXカウンター衝撃波',       s: 1,  a: 6,  t: 28, d: 1350, r: 2.4,  backR: 2.4, h: 'h', g: 0, v: 0, kd: 115, pushFar: 1, inv: 28, revWave: 1 },
-          XB:  { n: 'EXダブルニー',             s: 8,  a: 4,  t: 33, d: 600,  r: 1.45, h: 'h', g: 2,   v: 8,  mv: 5.8, mvEnd: 20, lightPush: 1, doubleKnee: 1, hit2: { s: 15, a: 4, d: 750, r: 1.6, h: 'h', g: 2, v: 6, spinLaunch: 1, spinVy: -6.8, spinVx: 0.75 } },
+          XB:  { n: 'EXダブルニー',             s: 8,  a: 4,  t: 33, d: 600,  r: 1.45, h: 'l', g: 2,   v: 8,  mv: 8.8, mvEnd: 20, lightPush: 1, doubleKnee: 1, hit2: { s: 15, a: 4, d: 750, r: 1.6, h: 'l', g: 2, v: 6, spinLaunch: 1, spinVy: -6.8, spinVx: 0.75 } },
           GB:  { n: 'ソニックブレイカー(GB)',   s: 26, a: 3,  t: 52, d: 1000, r: 1.7,  h: 'h', kd: 95,  gb: 60, mv: 1.8, armor: 2 },
-          SUP: { n: 'テンペスト・ブレイク',     s: 5,  a: 12, t: 58, d: 3800, r: 1.65, h: 'h', g: -38, v: 0,  kd: 85, inv: 16, mv: 16, mvAfterStart: 1, tempestLock: 1 },
+          SUP: { n: 'テンペスト・ブレイク',     s: 5,  a: 12, t: 58, d: 3800, r: 1.65, th: 1, thType: 'tempest', cmd: 1, kd: 85, inv: 16, mv: 16, mvAfterStart: 1 },
           T:   { n: '投げ',                     s: 5,  a: 1,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
@@ -1965,11 +2172,12 @@
         chaosQ: 0, chaosT: 0, chaosIdx: 0, pop: '', popT: 0, w: 0, cf: 0,
         cd: 0, dn: 0, cs: 0, pun: false, lsid: 0, cmbSids: [], mid: 0, twT: 0, twK: '', twSid: 0, chaosSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
         armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
-        pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0
+        pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0,
+        crossDive: 0, crossDir: 1
       };
     };
     let P = mk(210, 0), E = mk(430, 1);
-    let fbs = [], sparks = [], ph = 0, pt = 0, msg = '', rw = [0, 0], ai = { t: 0, a: 'x', f: 0 }, FR = 0, pnT = 0, cutT = 0, cutTxt = '', cutCol = '#fff', cutSide = 0, goT = 0, koSlowT = 0, endType = '', winSide = -1;
+    let fbs = [], sparks = [], ph = 0, pt = 0, msg = '', rw = [0, 0], ai = { t: 0, a: 'x', f: 0 }, FR = 0, pnT = 0, cutT = 0, cutTxt = '', cutCol = '#fff', cutSide = 0, cutCid = 0, goT = 0, koSlowT = 0, endType = '', winSide = -1;
     let T = TUNE.roundFrames, HS = 0, SHK = 0, SID = 0;
 
     function canSuper(p) { return p.g >= 4 && p.supCd <= 0 }
@@ -2044,7 +2252,8 @@
       p2Stats: { cid: 1, rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
       ranked: 0, pendingRanked: 1, lastRateResult: null,
       inLobby: 0, selfId: 0, lobbyUsers: [], peerRematchCid: -1,
-      pendingTargetName: '', spectate: 0, specCount: 0, specTick: 0, specLastAt: 0, specSyncTimer: null, wakeTimer: null, resultReported: 0
+      pendingTargetName: '', spectate: 0, specCount: 0, specTick: 0, specLastAt: 0, specSyncTimer: null, wakeTimer: null, resultReported: 0,
+      onlineUsers: [], inRankQueue: 0, rankQueueSince: 0, rankQueueCount: 0, rankQueueTimer: null, presenceConnected: 0
     };
 
     function genRandHex(len) {
@@ -2190,7 +2399,8 @@
         wakeupBuf: p.wakeupBuf ? { ...p.wakeupBuf, pr: { ...p.wakeupBuf.pr } } : null,
         pullAnimT: p.pullAnimT || 0, pullAnimMax: p.pullAnimMax || 12,
         pulledT: p.pulledT || 0, pulledMax: p.pulledMax || 10,
-        pulledFromX: p.pulledFromX || 0, pulledToX: p.pulledToX || 0
+        pulledFromX: p.pulledFromX || 0, pulledToX: p.pulledToX || 0,
+        crossDive: p.crossDive || 0, crossDir: p.crossDir || 1
       };
     }
 
@@ -2222,6 +2432,7 @@
       p.pullAnimT = st.pullAnimT || 0; p.pullAnimMax = st.pullAnimMax || 12;
       p.pulledT = st.pulledT || 0; p.pulledMax = st.pulledMax || 10;
       p.pulledFromX = st.pulledFromX || 0; p.pulledToX = st.pulledToX || 0;
+      p.crossDive = st.crossDive || 0; p.crossDir = st.crossDir || 1;
     }
 
     function cloneInpObj(inp) {
@@ -2258,7 +2469,7 @@
         prev1: NET.prev1,
         prev2: NET.prev2,
         ph, pt, msg, rw: [rw[0], rw[1]],
-        FR, pnT, cutT, cutTxt, cutCol, cutSide, goT, koSlowT, endType, winSide, T, HS, SHK, SID,
+        FR, pnT, cutT, cutTxt, cutCol, cutSide, cutCid, goT, koSlowT, endType, winSide, T, HS, SHK, SID,
         FM: NET.active ? null : {
           max: FM.max,
           p: FM.p.map(x => ({ t: x.t, inv: x.inv, lbl: x.lbl })),
@@ -2289,7 +2500,7 @@
       NET.prev1 = snap.prev1;
       NET.prev2 = snap.prev2;
       ph = snap.ph; pt = snap.pt; msg = snap.msg; rw = [snap.rw[0], snap.rw[1]];
-      FR = snap.FR; pnT = snap.pnT; cutT = snap.cutT; cutTxt = snap.cutTxt; cutCol = snap.cutCol; cutSide = snap.cutSide || 0; koSlowT = snap.koSlowT || 0;
+      FR = snap.FR; pnT = snap.pnT; cutT = snap.cutT; cutTxt = snap.cutTxt; cutCol = snap.cutCol; cutSide = snap.cutSide || 0; cutCid = snap.cutCid || 0; koSlowT = snap.koSlowT || 0;
       goT = snap.goT || 0; endType = snap.endType || ''; winSide = snap.winSide !== undefined ? snap.winSide : -1;
       T = snap.T; HS = snap.HS; SHK = snap.SHK; SID = snap.SID;
       if (snap.FM) {
@@ -2540,6 +2751,10 @@
       NET.mode = '';
       NET.side = 0;
       NET.inLobby = 0;
+      NET.presenceConnected = 0;
+      NET._hasOnlineUsersEvent = 0;
+      NET.onlineUsers = [];
+      if (typeof stopRankQueueUI === 'function') stopRankQueueUI(1);
       NET.spectate = 0;
       NET.specCount = 0;
       NET.ranked = 0;
@@ -2613,6 +2828,8 @@
       const bVis = document.getElementById('bVisBtn');
       const bRank = document.getElementById('bRankBtn');
       const bFb = document.getElementById('bFbBtn');
+      const bOnlU = document.getElementById('bOnlineUsersBtn');
+      const bChat = document.getElementById('bChatBtn');
       const stat = document.getElementById('oStat');
       const remBtn = document.getElementById('oRematchBtn');
       const backLobbyBtn = document.getElementById('oBackLobbyBtn');
@@ -2635,6 +2852,8 @@
         if (bVis) bVis.style.display = 'none';
         if (bRank) bRank.style.display = 'none';
         if (bFb) bFb.style.display = 'none';
+        if (bOnlU) bOnlU.style.display = 'none';
+        if (bChat) bChat.style.display = 'none';
         stat.style.color = '#6fe3ff';
         stat.textContent = customMsg || `観戦中(${NET.ranked ? 'ランク戦' : 'カジュアル'})：${NET.p1Name} vs ${NET.p2Name}`;
         remBtn.style.display = 'none';
@@ -2652,6 +2871,8 @@
         if (bVis) bVis.style.display = 'none';
         if (bRank) bRank.style.display = 'none';
         if (bFb) bFb.style.display = 'none';
+        if (bOnlU) bOnlU.style.display = 'none';
+        if (bChat) bChat.style.display = 'none';
         stat.style.color = '#38d9a9';
         stat.textContent = customMsg || (modeTitle + ' あなたは ' + (NET.side === 1 ? '1P（左側）' : '2P（右側）') + ' / 遅延:' + NET.delay + 'F');
         remBtn.style.display = 'inline-block';
@@ -2667,6 +2888,8 @@
         if (bVis) bVis.style.display = 'none';
         if (bRank) bRank.style.display = 'none';
         if (bFb) bFb.style.display = 'none';
+        if (bOnlU) bOnlU.style.display = 'none';
+        if (bChat) bChat.style.display = 'none';
         stat.style.color = '#38d9a9';
         stat.textContent = customMsg || '1端末ローカル2P対戦中（通信ゼロ・2本先取）';
         remBtn.style.display = 'none';
@@ -2683,6 +2906,8 @@
         if (bVis) bVis.style.display = TUT.active ? 'none' : 'inline-block';
         if (bRank) bRank.style.display = TUT.active ? 'none' : 'inline-block';
         if (bFb) bFb.style.display = TUT.active ? 'none' : 'inline-block';
+        if (bOnlU) bOnlU.style.display = TUT.active ? 'none' : 'inline-block';
+        if (bChat) bChat.style.display = TUT.active ? 'none' : 'inline-block';
         syncRecButtons();
         stat.style.color = '#ffd34d';
         if (customMsg) stat.textContent = customMsg;
@@ -2803,7 +3028,7 @@
     function round() {
       for (const q of [P, E]) {
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
-        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [], pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0 });
+        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [], pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0, crossDive: 0, crossDir: 1 });
       }
       P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; resetFM(); T = TUNE.roundFrames; HS = 0;
       const ro = document.getElementById('resOverlay'); if (ro) ro.classList.remove('open');
@@ -2820,7 +3045,8 @@
           stock: (cid === 2 ? (TRN.infStock ? 4 : 1) : 0), boomLv: 0,
           thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
           armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
-          pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0
+          pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0,
+          crossDive: 0, crossDir: 1
         });
         if (TRN.gaugeMode >= 1) q.g = 4;
         else q.g = 0;
@@ -2914,7 +3140,7 @@
       const dur = thType === 'wallAa' ? TUNE.throwAnimWallAa : thType === 'diveGrab' ? TUNE.throwAnimDiveGrab : thType === 'tempest' ? TUNE.throwAnimTempest : thType === 'shun' ? TUNE.throwAnimShun : thType === 'suplex' ? TUNE.throwAnimSuplex : thType === 'drain' ? TUNE.throwAnimDrain : TUNE.throwAnimSlam;
       const oppCorner = dir > 0 ? W - 26 : 26;
       const selfCorner = dir > 0 ? 34 : W - 34;
-      const isSpecialLock = (thType === 'wallAa' || thType === 'tempest');
+      const isSpecialLock = (thType === 'wallAa');
       atk.s = 'thAtk'; atk.fr = 0; atk.thDur = dur; atk.thType = thType; atk.thM = m; atk.thDir = dir; atk.thTarget = def; atk.thWin = 0; atk.thBy = null;
       atk.thStartX = atk.x; atk.thStartY = atk.y;
       atk.thEndX = thType === 'wallAa' ? selfCorner : thType === 'diveGrab' ? Math.max(40, Math.min(W - 40, atk.x + dir * 36)) : atk.x;
@@ -3198,7 +3424,7 @@
         const k = pfr, t0 = m.s, t1 = m.s + (m.a || 0);   // ※持続aが無い技(ダッシュステップ等)でもNaNにならないように
         isWindup = k < t0;
         wup = isWindup ? dsin((k / Math.max(1, t0)) * Math.PI * .5) : 0;
-        const e = isWindup ? 0 : k < t1 ? 1 : Math.max(0, 1 - (k - t1) / Math.max(1, m.t - t1));
+        const e = isWindup ? 0 : k < t1 ? 1 : Math.max(0, 1 - (k - t1) / Math.max(1, (m.t || 90) - t1));
         const q = Math.max(0, e);
         const reachPx = Math.max(0, (m.r || 1) * CW * 0.48) * q;
 
@@ -3257,7 +3483,8 @@
             extF = 10 * (1 - rec);
           } else {
             // 急降下分岐：ダイビングプレス（体を浴びせる鋭い打撃急降下）
-            const u = Math.min(1, (k - hold) / Math.max(1, m.s - hold));
+            const landFr = Math.max(m.s, hold + 4);
+            const u = Math.min(1, (k - hold) / Math.max(1, landFr - hold));
             const rec = k > t1 ? Math.min(1, (k - t1) / Math.max(1, m.t - t1)) : 0;
             pivY = 44; tilt = lerpVal(0.95 * Math.max(u, q), 0, rec);
             hh = lerpVal(34, 38, rec); ln = lerpVal(16, 0, rec);
@@ -3269,10 +3496,45 @@
           }
         } else if (m.parry) {
           const actP = k >= m.parryStart && k <= m.parryEnd;
-          hh = 34; ln = actP ? -6 : -2;
-          aF = actP ? [65, 148] : [35, 120];
-          aB = actP ? [10, 138] : [20, 110];
-          lF = [36, 4]; lB = [-34, -14];
+          if (k < m.parryStart) {
+            hh = 35; ln = -4;
+            aF = [55, 140]; aB = [15, 130];
+            lF = [32, 6]; lB = [-30, -12];
+          } else if (actP) {
+            // 当て身受付中（重心を落とした受け構え）
+            hh = 32; ln = -8;
+            aF = [68, 152]; aB = [12, 142];
+            lF = [40, 4]; lB = [-38, -16];
+          } else {
+            // ★当て身空振り後の分かりやすい後隙モーション（大きく前へつんのめり無防備によろめく）
+            const recFr = k - m.parryEnd;
+            const recTot = Math.max(1, (m.t || 72) - m.parryEnd);
+            const recU = Math.min(1, recFr / recTot);
+            if (recU < 0.16) {
+              const u1 = recU / 0.16;
+              pivY = 38; tilt = lerpVal(0, 0.36, u1);
+              hh = lerpVal(32, 25, u1); ln = lerpVal(-8, 18, u1);
+              aF = lerpArr([68, 152], [-60, -22], u1);
+              aB = lerpArr([12, 142], [-76, -38], u1);
+              lF = lerpArr([40, 4], [64, -16], u1);
+              lB = lerpArr([-38, -16], [-52, -48], u1);
+            } else if (recU < 0.84) {
+              const wob = dsin(recFr * 0.34);
+              pivY = 38; tilt = 0.34 + wob * 0.07;
+              hh = 24 + wob * 1.6; ln = 18 + wob * 2.5;
+              aF = [-58 + wob * 9, -20 + wob * 11];
+              aB = [-74 - wob * 9, -36 - wob * 11];
+              lF = [64, -18]; lB = [-50, -52];
+            } else {
+              const u3 = (recU - 0.84) / 0.16;
+              pivY = 40; tilt = lerpVal(0.34, 0, u3);
+              hh = lerpVal(24, 38, u3); ln = lerpVal(18, 0, u3);
+              aF = lerpArr([-58, -20], [40, 120], u3);
+              aB = lerpArr([-74, -36], [20, 110], u3);
+              lF = lerpArr([64, -18], [22, 8], u3);
+              lB = lerpArr([-50, -52], [-22, -8], u3);
+            }
+          }
         } else if (m.revWave) {
           hh = 36; ln = 4 * q;
           aF = [138 * q + 40 * (1 - q), 162 * q + 120 * (1 - q)];
@@ -4057,7 +4319,7 @@
       const C0 = CHARS[p.cid];
       p.g = 0;
       p.supCd = SUP_CD_MAX;
-      cutT = 30; cutTxt = C0.name + '：' + C0.superName + (isCmd ? '★！' : '！'); cutCol = C0.col; cutSide = (p === P ? 1 : 2);
+      cutT = 30; cutTxt = C0.name + '：' + C0.superName + (isCmd ? '★！' : '！'); cutCol = C0.col; cutSide = (p === P ? 1 : 2); cutCid = p.cid;
       se('sup');
       go(p, C0.M.SUP, isCmd);
       // カオス・ジェネレーターは「発動した瞬間」に効果を確定させ、ブーメランも確実に展開できるようにする
@@ -4339,17 +4601,7 @@
               syncGuardState(p, o, i);
               break;
             }
-            if (p.thType === 'tempest') {
-              p.y = 0; p.vy = 0; p.vx = 0;
-              if (def) {
-                def.y = 0;
-                startDown(def, (m && m.kd) || 85, dir * 3.0, -5.2);
-              }
-              p.thTarget = null;
-              p.s = 'i';
-              syncGuardState(p, o, i);
-              break;
-            }
+            // tempest は掴み超必殺のため、下のダメージ＆ダウン処理へそのまま合流させる
             if (def) {
               def.y = 0;
               const dmg = Math.round(m.d * (def.pun ? TUNE.counterDmgMul : 1) * (p.cmdBonus ? TUNE.cmdDmgMul : 1));   // パニッシュ・コマンド入力でダメージ増加
@@ -4433,14 +4685,47 @@
             p.w = dirSign;
             if (dirSign > 0) {
               const distToO = (o.x - p.x) * p.f;
-              const stopGap = CW + 2;
-              if (distToO > stopGap) p.x += Math.min(spd, distToO - stopGap) * p.f;
+              if (o.y < -14) {
+                // ★相手がジャンプ中なら下をくぐり抜ける
+                p.x += spd * p.f;
+              } else if (distToO > CW) {
+                const move = Math.min(spd, distToO - CW);
+                p.x += move * p.f;
+                const rem = spd - move;
+                if (rem > 0 && o.s !== 'thAtk' && o.s !== 'thDef') {
+                  const push = rem * 0.55;
+                  o.x = Math.max(20, Math.min(W - 20, o.x + push * p.f));
+                  p.x = o.x - CW * p.f;
+                }
+              } else if (o.s !== 'thAtk' && o.s !== 'thDef') {
+                // ★地上の相手に接触中：ダッシュの勢いで相手を画面端へ押し込む
+                const push = spd * 0.55;
+                o.x = Math.max(20, Math.min(W - 20, o.x + push * p.f));
+                p.x = o.x - CW * p.f;
+              }
             } else {
               p.x -= spd * p.f;
             }
           }
+          if (m.divePress && p.fr === 1) {
+            // ★ダッシュP派生：近距離で発動した場合は相手の頭上を飛び越えて裏側へ回る（めくり）
+            const dX = (o.x - p.x) * p.f;
+            p.crossDir = p.f;
+            p.crossDive = (dX >= -10 && dX <= 140) ? 1 : 0;
+          }
           if (m.mv) {
-            if (m.mvAfterStart) {
+            if (m.divePress && p.crossDive) {
+              if (p.fr <= (m.mvEnd || 18)) {
+                const past = (p.x - o.x) * p.crossDir;
+                if (past < 52) {
+                  const cSpd = Math.max(m.mv, 8.6);
+                  p.x += Math.min(cSpd, 56 - past) * p.crossDir;
+                }
+                if ((p.x - o.x) * p.crossDir > 8) {
+                  p.f = o.x >= p.x ? 1 : -1;
+                }
+              }
+            } else if (m.mvAfterStart) {
               // 攻撃発生(m.s)まではその場にとどまり、発生と同時に急加速して突進（相手の裏に抜けないよう手前で止まる）
               if (p.fr >= m.s && p.fr < m.s + m.a + 2 && !p.hit) {
                 const distToO = (o.x - p.x) * p.f;
@@ -4468,6 +4753,7 @@
             const rise = m.diveRise || 10;
             const hold = m.diveHold || 12;
             const peak = m.divePeakY || -108;
+            const landFr = Math.max(m.s, hold + 4);
             if (p.fr <= rise) {
               // 急上昇（通常ジャンプより一気に高く跳び上がる）
               const u = p.fr / rise;
@@ -4475,9 +4761,9 @@
             } else if (p.fr <= hold) {
               // 頂点での一瞬のタメ（プレスかコマ投げか判別不能）
               p.y = peak;
-            } else if (p.fr <= m.s) {
+            } else if (p.fr <= landFr) {
               // 急降下（一気に地上へ急襲）
-              const u = (p.fr - hold) / Math.max(1, m.s - hold);
+              const u = (p.fr - hold) / Math.max(1, landFr - hold);
               p.y = peak * (1 - u * u);
             } else {
               p.y = 0;
@@ -4642,8 +4928,8 @@
       }
 
       if (m.th) {
-        const isShun = m.thType === 'shun';
-        if (o.y < 0 || o.s === 'js' || o.s === 'air' || o.s === 'dn' || o.s === 'hs' || (!isShun && o.s === 'bs')) return;   // ヒット硬直(hs)中は投げ不可（滅殺・天衝はガード中も掴める）
+        const isUnblockableSuper = (m.thType === 'shun' || m.thType === 'tempest');
+        if (o.y < 0 || o.s === 'js' || o.s === 'air' || o.s === 'dn' || o.s === 'hs' || (!isUnblockableSuper && o.s === 'bs')) return;   // ヒット硬直(hs)中は投げ不可（滅殺・天衝はガード中も掴める）
         const hitThrow = hBoxes.some(hb => dBoxes.some(db => rectsOverlap(hb, db)));
         if (!hitThrow) return;
         // 通常投げと相手のコマ投げが同フレームでかち合った場合はコマ投げを優先（1P/2Pの処理順による有利不利を防止）
@@ -4850,10 +5136,7 @@
         executeThrowAnim(p, o, Object.assign({}, m, { thType: 'wallAa' }), dir);
         return;
       }
-      if (m.tempestLock && o.hp > 0 && !fbSpec) {
-        executeThrowAnim(p, o, Object.assign({}, m, { thType: 'tempest' }), dir);
-        return;
-      }
+
 
       const forceSpin = !!m.spinLaunch;
       if ((wasAir || forceSpin) && n < COMBO_LAST && (o.s !== 'spin' || o.spinHits < (o.pun ? TUNE.spinPunishMaxJuggle : TUNE.spinMaxJuggle))) {
@@ -6526,7 +6809,8 @@
           stock: q.cid === 2 ? 2 : 0, boomLv: 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0,
           popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
           armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
-          pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0
+          pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0,
+          crossDive: 0, crossDir: 1
         });
       }
       if (st.pStock !== undefined) P.stock = st.pStock;
@@ -6755,6 +7039,37 @@
         X.strokeStyle = `rgba(255,226,80,${(pa * 0.7).toFixed(2)})`;
         X.lineWidth = 1.4;
         X.beginPath(); X.arc(4, -46, 22, -1.3, 1.3); X.stroke();
+        X.restore();
+      }
+      if (p.s === 'atk' && p.m && p.m.parry && p.fr > p.m.parryEnd) {
+        const rf = p.fr - p.m.parryEnd;
+        const rTot = Math.max(1, (p.m.t || 72) - p.m.parryEnd);
+        X.save();
+        if (rf <= 10) {
+          // 当て身受付終了の瞬間：青いリングが砕け散る演出
+          const bk = rf / 10;
+          X.strokeStyle = `rgba(140,220,255,${(0.75 * (1 - bk)).toFixed(2)})`;
+          X.lineWidth = 2;
+          for (let si = 0; si < 5; si++) {
+            const ang = si * 1.25 + 0.3;
+            const r0 = 28 + bk * 18;
+            X.beginPath();
+            X.arc(4, -46, r0, ang, ang + 0.45);
+            X.stroke();
+          }
+        }
+        if (rf < rTot - 6) {
+          // 硬直中：無防備な汗粒＆よろめき線
+          const pulse = 0.45 + 0.45 * Math.sin(FR * 0.38);
+          X.fillStyle = `rgba(111,227,255,${pulse.toFixed(2)})`;
+          const dropY = -66 + ((rf * 2) % 14);
+          X.beginPath(); X.ellipse(26, dropY, 2.2, 4.2, 0.3, 0, 7); X.fill();
+          X.strokeStyle = `rgba(255,107,107,${(0.35 + 0.3 * pulse).toFixed(2)})`;
+          X.lineWidth = 1.8;
+          X.beginPath();
+          X.arc(10, -76, 8, -2.5, -0.6);
+          X.stroke();
+        }
         X.restore();
       }
       if (p.s === 'atk' && p.m && p.m.toggleDash) {
@@ -6995,7 +7310,7 @@
 
       // SF6風 ヘッダー情報（発生 / 硬直差 / 全体 / 技名）
       const startF = FM.lastData ? FM.lastData.s : '-';
-      const totalF = FM.lastData ? FM.lastData.t : '-';
+      const totalF = (FM.lastData && FM.lastData.t) ? FM.lastData.t : '-';
       const advVal = FM.adv;
       const advStr = advVal === null ? '--' : ((advVal > 0 ? '+' : '') + advVal + 'F');
       const advCol = advVal === null ? '#9ba3be' : (advVal > 0 ? '#00e676' : advVal < 0 ? '#ff4d6d' : '#ffd43b');
@@ -7267,10 +7582,41 @@
         }
         X.fillStyle = d.col;
         if (d.beam) {
-          const bx = b.dir > 0 ? b.o.x + 20 : 0, bw = b.dir > 0 ? W - b.o.x - 20 : b.o.x - 20;
-          X.fillRect(bx, G - 68, bw, 36);
-          X.fillStyle = '#fff';
-          X.fillRect(bx, G - 56, bw, 12);
+          const mx = b.o.x + b.dir * 20;
+          const bx = b.dir > 0 ? mx : 0, bw = b.dir > 0 ? W - mx : mx;
+          const cy = G - 50;
+          const pulse = Math.sin(FR * 0.9) * 4;
+          X.save();
+          // 外側プラズマオーラ
+          const bGrd = X.createLinearGradient(0, cy - 32, 0, cy + 32);
+          bGrd.addColorStop(0, 'rgba(74,163,255,0)');
+          bGrd.addColorStop(0.25, 'rgba(74,163,255,0.75)');
+          bGrd.addColorStop(0.5, 'rgba(140,240,255,0.98)');
+          bGrd.addColorStop(0.75, 'rgba(74,163,255,0.75)');
+          bGrd.addColorStop(1, 'rgba(74,163,255,0)');
+          X.fillStyle = bGrd;
+          X.fillRect(bx, cy - 28 - pulse * 0.6, bw, 56 + pulse * 1.2);
+          // レーザー本体コア
+          X.fillStyle = '#6fe3ff';
+          X.fillRect(bx, cy - 18 - pulse * 0.3, bw, 36 + pulse * 0.6);
+          X.fillStyle = '#ffffff';
+          X.fillRect(bx, cy - 8 - pulse * 0.15, bw, 16 + pulse * 0.3);
+          // 発射口の多重衝撃波リング
+          for (let ri = 0; ri < 4; ri++) {
+            const rOff = ((FR * 10 + ri * 28) % 110);
+            X.strokeStyle = ri % 2 === 0 ? '#ffffff' : '#6fe3ff';
+            X.lineWidth = 2.6;
+            X.beginPath();
+            X.ellipse(mx + b.dir * rOff, cy, 6 + ri * 2, 24 + pulse * 0.8, 0, 0, 7);
+            X.stroke();
+          }
+          // 高速エネルギー粒子＆電撃線
+          X.strokeStyle = '#ffffff'; X.lineWidth = 1.6;
+          for (let ei = 0; ei < 3; ei++) {
+            const sy = cy + (ei - 1) * 14 + Math.sin(FR * 0.8 + ei * 2) * 5;
+            X.beginPath(); X.moveTo(bx, sy); X.lineTo(bx + bw, sy + Math.cos(FR + ei) * 4); X.stroke();
+          }
+          X.restore();
           if (showHb()) {
             X.strokeStyle = '#ff415a'; X.lineWidth = 2;
             X.strokeRect(bx, G - 68, bw, 36);
@@ -7457,6 +7803,109 @@
           X.restore();
         }
       }
+      // ★v5.1.0 各キャラ超必殺の発動中豪華エフェクト
+      for (const q of [P, E]) {
+        // 肉弾キャラ：ファイナル・ブレイカー突進中の紅蓮残像＆衝撃波コーン
+        if (q.cid === 1 && q.s === 'atk' && q.m && q.m.k === 'SUP' && q.fr >= q.m.s && q.fr <= q.m.s + q.m.a + 8) {
+          X.save();
+          for (let ri = 1; ri <= 3; ri++) {
+            X.globalAlpha = 0.34 / ri;
+            X.fillStyle = ri === 1 ? '#ffd34d' : '#ff4d4d';
+            X.beginPath();
+            X.ellipse(q.x - q.f * ri * 18, G - 44, 24, 34, q.f * 0.2, 0, 7);
+            X.fill();
+          }
+          X.globalAlpha = 0.82;
+          const coneX = q.x + q.f * 26, coneY = G - 48;
+          const cGrd = X.createLinearGradient(coneX - q.f * 40, coneY, coneX + q.f * 65, coneY);
+          cGrd.addColorStop(0, 'rgba(255,77,77,0)');
+          cGrd.addColorStop(0.5, 'rgba(255,146,43,0.75)');
+          cGrd.addColorStop(1, 'rgba(255,240,150,0.95)');
+          X.fillStyle = cGrd;
+          X.beginPath();
+          X.moveTo(coneX + q.f * 62, coneY);
+          X.lineTo(coneX - q.f * 36, coneY - 34);
+          X.lineTo(coneX - q.f * 36, coneY + 34);
+          X.closePath();
+          X.fill();
+          X.strokeStyle = '#ffd34d'; X.lineWidth = 3;
+          X.beginPath(); X.ellipse(coneX + q.f * 16, coneY, 8, 30, 0, 0, 7); X.stroke();
+          X.restore();
+        }
+        // 特殊キャラ：カオス・ジェネレーター稼働中の背景魔法陣
+        if (q.cid === 2 && (q.chaosQ > 0 || fbs.some(b => b.o === q && (b.kind === 's_chaos_m' || b.kind === 's_chaos_l')))) {
+          X.save();
+          X.translate(W / 2, 148);
+          X.rotate(FR * 0.025);
+          X.globalAlpha = 0.22;
+          X.strokeStyle = '#c07aff'; X.lineWidth = 2;
+          X.beginPath(); X.arc(0, 0, 96, 0, 7); X.stroke();
+          X.beginPath(); X.arc(0, 0, 72, 0, 7); X.stroke();
+          for (let ti = 0; ti < 2; ti++) {
+            X.beginPath();
+            for (let vi = 0; vi < 3; vi++) {
+              const a = (vi * 2 * Math.PI / 3) + (ti ? Math.PI / 3 : 0);
+              const vx = Math.cos(a) * 92, vy = Math.sin(a) * 92;
+              if (vi === 0) X.moveTo(vx, vy); else X.lineTo(vx, vy);
+            }
+            X.closePath(); X.stroke();
+          }
+          X.restore();
+        }
+      }
+      // 疾風キャラ：テンペスト・ブレイク（掴み乱舞中のエメラルド大竜巻・音速分身・落雷フィニッシュ）
+      if (tempestAtk) {
+        const tfr = tempestAtk.fr || 0;
+        const tdir = tempestAtk.thDir || 1;
+        const def = tempestAtk.thTarget;
+        const tx = def ? def.x : (tempestAtk.x + tdir * 36);
+        const ty = def ? (G + def.y - 46) : (G - 46);
+        X.save();
+        if (tfr <= 32) {
+          // 巨大なエメラルド竜巻の渦＋高速分身斬撃
+          for (let wi = 0; wi < 6; wi++) {
+            const ry = G - 10 - wi * 20;
+            const rw = 20 + wi * 9 + Math.sin(FR * 0.6 + wi) * 6;
+            X.strokeStyle = wi % 2 === 0 ? 'rgba(56,217,169,0.72)' : 'rgba(255,226,80,0.6)';
+            X.lineWidth = 3.2;
+            X.beginPath();
+            X.ellipse(tx, ry, rw, 7 + wi * 1.2, 0, 0, 7);
+            X.stroke();
+          }
+          // 左右から音速で切り込む緑の分身シルエット＆斬撃弧
+          const sideSign = (tfr % 4 < 2) ? 1 : -1;
+          X.fillStyle = 'rgba(56,217,169,0.42)';
+          X.beginPath(); X.ellipse(tx + sideSign * 42, ty, 14, 34, sideSign * 0.35, 0, 7); X.fill();
+          X.strokeStyle = '#ffffff'; X.lineWidth = 2.6;
+          X.beginPath();
+          X.moveTo(tx - 46, ty - 26 + ((tfr * 11) % 36));
+          X.lineTo(tx + 46, ty + 18 - ((tfr * 13) % 36));
+          X.stroke();
+        } else if (tfr <= 44) {
+          // エメラルド＆黄金の落雷フィニッシュ！
+          const fk = (tfr - 32) / 12;
+          X.globalAlpha = Math.max(0, 1 - fk * 0.85);
+          X.strokeStyle = '#38d9a9'; X.lineWidth = 10 * (1 - fk * 0.5);
+          X.beginPath();
+          X.moveTo(tx - 14, 0); X.lineTo(tx + 12, 85); X.lineTo(tx - 10, 170); X.lineTo(tx, G);
+          X.stroke();
+          X.strokeStyle = '#ffffff'; X.lineWidth = 4;
+          X.beginPath();
+          X.moveTo(tx - 14, 0); X.lineTo(tx + 12, 85); X.lineTo(tx - 10, 170); X.lineTo(tx, G);
+          X.stroke();
+          X.strokeStyle = '#ffe250'; X.lineWidth = 4;
+          X.beginPath(); X.arc(tx, ty, 24 + fk * 78, 0, 7); X.stroke();
+        } else {
+          // 地面クレーター衝撃波
+          const ck = (tfr - 44) / 8;
+          X.globalAlpha = Math.max(0, 1 - ck);
+          X.strokeStyle = '#38d9a9'; X.lineWidth = 4.5;
+          X.beginPath(); X.ellipse(tx, G - 4, 28 + ck * 95, 10 + ck * 18, 0, 0, 7); X.stroke();
+          X.strokeStyle = '#ffe250'; X.lineWidth = 2.5;
+          X.beginPath(); X.ellipse(tx, G - 4, 16 + ck * 68, 6 + ck * 12, 0, 0, 7); X.stroke();
+        }
+        X.restore();
+      }
       if (diveGrabAtk && diveGrabAtk.fr >= 25 && diveGrabAtk.fr <= 36) {
         const dk = (diveGrabAtk.fr - 25) / 11;
         const ix = diveGrabAtk.thTarget ? diveGrabAtk.thTarget.x : diveGrabAtk.thEndX;
@@ -7632,27 +8081,55 @@
         X.font = 'bold 14px system-ui'; X.fillText(q.cd + ' ダメージ' + (q.pun ? '（パニッシュ）' : ''), x, yOff + 20);
       }
 
-      // 滅殺・天衝（超必殺コマンド投げ）暗転＆「滅」演出
+      // 滅殺・天衝（超必殺コマンド投げ）暗転＆閃光斬撃＆「滅」豪華演出
       const shunAtk = (P.s === 'thAtk' && P.thType === 'shun') ? P : (E.s === 'thAtk' && E.thType === 'shun') ? E : null;
       if (shunAtk) {
         X.save();
-        X.fillStyle = 'rgba(0,0,0,0.82)';
+        X.fillStyle = 'rgba(4,2,8,0.88)';
         X.fillRect(0, 0, W, 360);
+        // 連打に合わせた紅蓮・白熱の閃光斬撃ライン
+        if (shunAtk.fr >= 6 && shunAtk.fr <= 46) {
+          for (let si = 0; si < 4; si++) {
+            const phS = (shunAtk.fr * 19 + si * 73) % 360;
+            const ang = (phS * Math.PI) / 180;
+            const cx = W / 2 + Math.cos(ang * 2) * 85, cy = 180 + Math.sin(ang * 3) * 55;
+            const len = 170 + (si * 45);
+            X.strokeStyle = si % 2 === 0 ? 'rgba(255,60,60,0.82)' : 'rgba(255,230,130,0.92)';
+            X.lineWidth = si === 0 ? 5 : 2.5;
+            X.beginPath();
+            X.moveTo(cx - Math.cos(ang) * len, cy - Math.sin(ang) * len);
+            X.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+            X.stroke();
+          }
+        }
         for (const spk of sparks) {
           X.globalAlpha = spk.t / 12;
           X.strokeStyle = spk.col; X.lineWidth = 4;
-          X.beginPath(); X.arc(spk.x, spk.y, (13 - spk.t) * 3.2, 0, 7); X.stroke();
+          X.beginPath(); X.arc(spk.x, spk.y, (13 - spk.t) * 3.4, 0, 7); X.stroke();
         }
         X.globalAlpha = 1;
         if (shunAtk.fr >= 42) {
           const prog = Math.min(1, (shunAtk.fr - 42) / 10);
+          // 背後から広がる紅蓮の衝撃波リング＆火の粉
+          const ringR = 40 + prog * 170;
+          const rg = X.createRadialGradient(W / 2, 185, 10, W / 2, 185, ringR);
+          rg.addColorStop(0, 'rgba(255,60,40,0.45)');
+          rg.addColorStop(0.6, 'rgba(255,146,43,0.18)');
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          X.fillStyle = rg;
+          X.beginPath(); X.arc(W / 2, 185, ringR, 0, 7); X.fill();
+          X.strokeStyle = `rgba(255,211,77,${(1 - prog * 0.65).toFixed(2)})`;
+          X.lineWidth = 4;
+          X.beginPath(); X.arc(W / 2, 185, 28 + prog * 145, 0, 7); X.stroke();
+
           X.translate(W / 2, 185);
-          X.scale(1.6 - 0.5 * prog, 1.6 - 0.5 * prog);
-          X.font = '900 130px serif';
+          X.scale(1.65 - 0.52 * prog, 1.65 - 0.52 * prog);
+          X.shadowColor = '#ff2a3c'; X.shadowBlur = 24;
+          X.font = '900 134px serif';
           X.textAlign = 'center';
           X.textBaseline = 'middle';
           X.strokeStyle = '#ffd34d';
-          X.lineWidth = 6;
+          X.lineWidth = 7;
           X.strokeText('滅', 0, 0);
           X.fillStyle = '#ff2a3c';
           X.fillText('滅', 0, 0);
@@ -7687,11 +8164,216 @@
           const fade = Math.max(0, Math.min(1, (TUNE.revCutFrames - cutT + 1) / 4, cutT / 5));
           X.fillStyle = 'rgba(0,0,0,' + (TUNE.revDimAlpha * fade).toFixed(3) + ')'; X.fillRect(0, 0, W, 360);
         } else {
-          X.fillStyle = 'rgba(0,0,0,.45)'; X.fillRect(0, 0, W, 360);
-          X.fillStyle = 'rgba(10,12,20,.78)'; X.fillRect(0, 238, W, 56);
-          X.fillStyle = cutCol; X.fillRect(0, 238, W, 3); X.fillRect(0, 291, W, 3);
-          X.fillStyle = '#fff'; X.font = 'italic 900 28px system-ui'; X.textAlign = 'center';
-          X.fillText(cutTxt, W / 2, 275);
+          // ★v5.1.0 各キャラクター固有の豪華超必殺カットイン演出
+          const caster = cutSide === 1 ? P : cutSide === 2 ? E : P;
+          const foe = caster === P ? E : P;
+          const prog = Math.max(0, Math.min(1, 1 - cutT / 30));
+          const fade = cutT < 5 ? cutT / 5 : 1;
+          const slide = prog < 0.2 ? (1 - prog / 0.2) * 160 : 0;
+          const scid = cutSide ? caster.cid : cutCid;
+          X.save();
+          X.globalAlpha = fade;
+
+          if (scid === 0) {
+            // === 弾キャラ：サイバー衛星ロックオン＆プラズマ充填 ===
+            X.fillStyle = 'rgba(4, 14, 34, 0.62)';
+            X.fillRect(0, 0, W, 360);
+            // スクロールする電子グリッド
+            X.strokeStyle = 'rgba(74, 163, 255, 0.22)'; X.lineWidth = 1;
+            const gOff = (prog * 120) % 28;
+            for (let gx = -28 + gOff; gx < W + 28; gx += 28) {
+              X.beginPath(); X.moveTo(gx, 0); X.lineTo(gx, 360); X.stroke();
+            }
+            for (let gy = 0; gy < 360; gy += 28) {
+              X.beginPath(); X.moveTo(0, gy); X.lineTo(W, gy); X.stroke();
+            }
+            // 相手への照準ロックオンレティクル
+            const rx = Math.max(70, Math.min(W - 70, foe.x)), ry = 160;
+            const rad = 74 - prog * 40;
+            X.save();
+            X.translate(rx, ry);
+            X.rotate(prog * 2.4);
+            X.strokeStyle = prog > 0.55 ? '#ff5d5d' : '#6fe3ff';
+            X.lineWidth = 2.6;
+            X.beginPath(); X.arc(0, 0, Math.max(20, rad), 0, 7); X.stroke();
+            X.strokeRect(-rad * 0.65, -rad * 0.65, rad * 1.3, rad * 1.3);
+            X.restore();
+            X.fillStyle = prog > 0.55 ? '#ff5d5d' : '#6fe3ff';
+            X.font = 'bold 10px monospace'; X.textAlign = 'center';
+            X.fillText(prog > 0.55 ? 'TARGET LOCKED' : 'CHARGING...', rx, ry - 46);
+            // 中央プラズマ収束フラッシュ
+            const pGrd = X.createRadialGradient(W / 2, 168, 4, W / 2, 168, 45 + prog * 120);
+            pGrd.addColorStop(0, 'rgba(255,255,255,0.65)');
+            pGrd.addColorStop(0.4, 'rgba(74,163,255,0.35)');
+            pGrd.addColorStop(1, 'rgba(74,163,255,0)');
+            X.fillStyle = pGrd;
+            X.beginPath(); X.arc(W / 2, 168, 45 + prog * 120, 0, 7); X.fill();
+            // テック系斜めバナー
+            X.fillStyle = 'rgba(6, 18, 42, 0.88)';
+            X.beginPath(); X.moveTo(0, 234); X.lineTo(W, 224); X.lineTo(W, 294); X.lineTo(0, 304); X.closePath(); X.fill();
+            X.fillStyle = '#6fe3ff'; X.fillRect(0, 232, W, 3); X.fillRect(0, 296, W, 3);
+            X.fillStyle = '#6fe3ff'; X.font = 'bold 11px monospace'; X.textAlign = 'center';
+            X.fillText('ORBITAL CANNON // GIGA BLASTER', W / 2 - slide * 0.6, 250);
+            X.fillStyle = '#fff'; X.font = 'italic 900 30px system-ui';
+            X.fillText(cutTxt, W / 2 + slide, 282);
+
+          } else if (scid === 1) {
+            // === 肉弾キャラ：紅蓮闘気爆発＆マグマ粉砕 ===
+            X.fillStyle = 'rgba(32, 6, 8, 0.62)';
+            X.fillRect(0, 0, W, 360);
+            // 画面中央からの激しい紅蓮・黄金の集中線
+            for (let li = 0; li < 24; li++) {
+              const ang = (li / 24) * Math.PI * 2 + prog * 0.35;
+              X.strokeStyle = li % 2 === 0 ? 'rgba(255, 82, 82, 0.45)' : 'rgba(255, 211, 77, 0.42)';
+              X.lineWidth = li % 3 === 0 ? 4 : 2;
+              X.beginPath();
+              X.moveTo(W / 2 + Math.cos(ang) * (90 - prog * 25), 165 + Math.sin(ang) * (60 - prog * 15));
+              X.lineTo(W / 2 + Math.cos(ang) * 390, 165 + Math.sin(ang) * 260);
+              X.stroke();
+            }
+            // 下から噴き上がるマグマ火柱＆飛び散る岩片
+            for (let fi = 0; fi < 7; fi++) {
+              const fx = 55 + fi * 90;
+              const fh = 65 + Math.sin(prog * 9 + fi * 1.4) * 35 + prog * 55;
+              const fg = X.createLinearGradient(0, 360, 0, 360 - fh);
+              fg.addColorStop(0, 'rgba(255,60,30,0.75)');
+              fg.addColorStop(0.6, 'rgba(255,180,40,0.4)');
+              fg.addColorStop(1, 'rgba(255,240,120,0)');
+              X.fillStyle = fg;
+              X.fillRect(fx - 18, 360 - fh, 36, fh);
+            }
+            // 黄金の稲妻アーク
+            X.strokeStyle = '#ffd34d'; X.lineWidth = 3;
+            X.beginPath();
+            X.moveTo(0, 120); X.lineTo(180, 155); X.lineTo(310, 108); X.lineTo(460, 175); X.lineTo(W, 130);
+            X.stroke();
+            // 紅蓮インパクトバナー
+            X.fillStyle = 'rgba(42, 8, 12, 0.9)';
+            X.fillRect(0, 232, W, 64);
+            X.fillStyle = '#ffd34d'; X.fillRect(0, 232, W, 4); X.fillRect(0, 292, W, 4);
+            X.fillStyle = '#ff922b'; X.font = 'italic 900 11px system-ui'; X.textAlign = 'center';
+            X.fillText('MAXIMUM OVERDRIVE // FINAL BREAKER', W / 2 - slide * 0.5, 249);
+            X.strokeStyle = '#000'; X.lineWidth = 5;
+            X.font = 'italic 900 31px system-ui';
+            X.strokeText(cutTxt, W / 2 + slide, 282);
+            X.fillStyle = '#ffd34d';
+            X.fillText(cutTxt, W / 2 + slide, 282);
+
+          } else if (scid === 2) {
+            // === 特殊キャラ：異空間展開＆二重六芒星魔法陣 ===
+            X.fillStyle = prog < 0.12 ? 'rgba(220,160,255,0.35)' : 'rgba(18, 6, 36, 0.68)';
+            X.fillRect(0, 0, W, 360);
+            // 巨大な回転魔導幾何学陣
+            X.save();
+            X.translate(W / 2, 160);
+            const mScale = 0.55 + prog * 0.65;
+            X.scale(mScale, mScale);
+            X.rotate(prog * 1.4);
+            X.strokeStyle = '#c07aff'; X.lineWidth = 3;
+            X.beginPath(); X.arc(0, 0, 118, 0, 7); X.stroke();
+            X.strokeStyle = '#ff77e9'; X.lineWidth = 2;
+            X.beginPath(); X.arc(0, 0, 96, 0, 7); X.stroke();
+            for (let ti = 0; ti < 2; ti++) {
+              X.strokeStyle = ti === 0 ? '#ffe250' : '#5ce1e6';
+              X.lineWidth = 2.4;
+              X.beginPath();
+              for (let vi = 0; vi < 3; vi++) {
+                const a = (vi * 2 * Math.PI / 3) + (ti ? Math.PI / 3 : 0);
+                const vx = Math.cos(a) * 112, vy = Math.sin(a) * 112;
+                if (vi === 0) X.moveTo(vx, vy); else X.lineTo(vx, vy);
+              }
+              X.closePath(); X.stroke();
+            }
+            // 周囲を回るカオス結晶
+            for (let oi = 0; oi < 8; oi++) {
+              const oa = oi * (Math.PI / 4) - prog * 3;
+              X.fillStyle = oi % 2 === 0 ? '#ff6b9d' : '#5ce1e6';
+              X.beginPath(); X.arc(Math.cos(oa) * 128, Math.sin(oa) * 128, 5, 0, 7); X.fill();
+            }
+            X.restore();
+            // 異空間バナー
+            X.fillStyle = 'rgba(20, 8, 38, 0.9)';
+            X.fillRect(0, 234, W, 62);
+            X.fillStyle = '#c07aff'; X.fillRect(0, 234, W, 3);
+            X.fillStyle = '#ff77e9'; X.fillRect(0, 293, W, 3);
+            X.fillStyle = '#e5b8ff'; X.font = 'bold 11px monospace'; X.textAlign = 'center';
+            X.fillText('DIMENSION RIFT // CHAOS GENERATOR', W / 2 - slide * 0.5, 250);
+            X.fillStyle = '#fff'; X.font = 'italic 900 29px system-ui';
+            X.fillText(cutTxt, W / 2 + slide, 282);
+
+          } else if (scid === 3) {
+            // === 修羅キャラ：漆黒墨絵＆紅蓮鬼神 ===
+            X.fillStyle = 'rgba(8, 4, 6, 0.72)';
+            X.fillRect(0, 0, W, 360);
+            // 巨大な透かし筆文字「修羅」
+            X.save();
+            X.globalAlpha = 0.22 * fade;
+            X.fillStyle = '#ff3b30';
+            X.font = '900 175px serif';
+            X.textAlign = 'center'; X.textBaseline = 'middle';
+            X.fillText('修羅', W / 2, 160);
+            X.restore();
+            // 筆致の荒々しい紅蓮スラッシュ帯＆墨飛沫
+            X.fillStyle = 'rgba(255, 70, 30, 0.35)';
+            X.beginPath();
+            X.moveTo(0, 195); X.lineTo(W, 85); X.lineTo(W, 132); X.lineTo(0, 245);
+            X.closePath(); X.fill();
+            for (let bi = 0; bi < 10; bi++) {
+              const bx = ((bi * 71 + Math.round(prog * 90)) % W);
+              const by = 45 + ((bi * 43) % 210);
+              X.fillStyle = bi % 2 === 0 ? '#ff4d4d' : '#ff922b';
+              X.beginPath(); X.arc(bx, by, 3 + (bi % 4) * 2, 0, 7); X.fill();
+            }
+            // 和風・紅蓮バナー
+            X.fillStyle = 'rgba(18, 6, 6, 0.92)';
+            X.fillRect(0, 232, W, 64);
+            X.fillStyle = '#ff4d4d'; X.fillRect(0, 232, W, 4);
+            X.fillStyle = '#ff922b'; X.fillRect(0, 292, W, 4);
+            X.fillStyle = '#ff922b'; X.font = 'bold 12px serif'; X.textAlign = 'center';
+            X.fillText('鬼神奥義 // 瞬獄の極み', W / 2 - slide * 0.5, 250);
+            X.strokeStyle = '#ff2a3c'; X.lineWidth = 4;
+            X.font = '900 31px serif';
+            X.strokeText(cutTxt, W / 2 + slide, 282);
+            X.fillStyle = '#fff5d6';
+            X.fillText(cutTxt, W / 2 + slide, 282);
+
+          } else {
+            // === 疾風キャラ：エメラルド暴風＆音速雷撃 ===
+            X.fillStyle = 'rgba(4, 22, 18, 0.64)';
+            X.fillRect(0, 0, W, 360);
+            // 音速の斜めウィンドストリーク
+            for (let wi = 0; wi < 18; wi++) {
+              const wy = (wi * 24 + prog * 180) % 360;
+              X.strokeStyle = wi % 3 === 0 ? 'rgba(255,226,80,0.6)' : 'rgba(56,217,169,0.5)';
+              X.lineWidth = wi % 3 === 0 ? 3 : 1.8;
+              X.beginPath();
+              X.moveTo(0, wy + 30); X.lineTo(W, wy - 45);
+              X.stroke();
+            }
+            // 中央を貫くエメラルド＆黄金の双竜巻リング
+            for (let ti = 0; ti < 5; ti++) {
+              const rx = W / 2, ry = 70 + ti * 38;
+              X.strokeStyle = ti % 2 === 0 ? '#38d9a9' : '#ffe250';
+              X.lineWidth = 3;
+              X.beginPath();
+              X.ellipse(rx, ry, 55 + ti * 16 + Math.sin(prog * 14 + ti) * 14, 10, -0.12, 0, 7);
+              X.stroke();
+            }
+            // 音速エメラルドバナー
+            X.fillStyle = 'rgba(6, 28, 24, 0.92)';
+            X.beginPath(); X.moveTo(0, 228); X.lineTo(W, 238); X.lineTo(W, 300); X.lineTo(0, 290); X.closePath(); X.fill();
+            X.fillStyle = '#38d9a9'; X.fillRect(0, 232, W, 3);
+            X.fillStyle = '#ffe250'; X.fillRect(0, 293, W, 3);
+            X.fillStyle = '#ffe250'; X.font = 'italic 900 11px system-ui'; X.textAlign = 'center';
+            X.fillText('SUPERSONIC GRAB // TEMPEST BREAK', W / 2 - slide * 0.5, 250);
+            X.strokeStyle = '#000'; X.lineWidth = 5;
+            X.font = 'italic 900 30px system-ui';
+            X.strokeText(cutTxt, W / 2 + slide, 282);
+            X.fillStyle = '#38d9a9';
+            X.fillText(cutTxt, W / 2 + slide, 282);
+          }
+
+          X.restore();
         }
       }
 
@@ -8175,7 +8857,17 @@
     $('tOpenOnline').addEventListener('pointerdown', () => { $('trn').classList.remove('open'); openOnlineModal() });
 
     document.querySelectorAll('#tC1Row .obtn').forEach(btn => {
-      btn.addEventListener('pointerdown', () => { cSel[0] = Number(btn.dataset.c1); setChars(); resetTrainingPos(1) });
+      btn.addEventListener('pointerdown', () => {
+        cSel[0] = Number(btn.dataset.c1);
+        NET.myCid = cSel[0];
+        document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
+        setChars(); resetTrainingPos(1);
+        if (NET.ws && NET.ws.readyState === 1) {
+          if (NET.inRankQueue) NET.ws.send(JSON.stringify({ t: 'rank_queue_update', name: NET.myName, cid: NET.myCid }));
+          sendPresenceUpdate();
+        }
+        renderQueueBar();
+      });
     });
     document.querySelectorAll('#tC2Row .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', () => { cSel[1] = Number(btn.dataset.c2); setChars(); resetTrainingPos(1) });
@@ -8255,11 +8947,12 @@
         rows.push(['基礎体力', '9000（他キャラは10000）']);
       }
       if (c.id === 4) {
-        rows.push(['疾風ダッシュ（5SP / 5EX）', 'トグル式高速ダッシュ（前・後ろ入力で前後ダッシュ／再度SPでブレーキ終了）。ダッシュ中 <b>P：高速ダイビングプレス（中段）</b> / <b>K：エア・ダイブグラブ（コマ投げ・専用演出付き）</b>。両技とも<b>高く跳び上がって頂点タメまで完全共通モーション</b>から素早く急降下して分岐するため、相手を惑わせる二択が可能。EX版はダッシュ中1発アーマー付き']);
+        rows.push(['疾風ダッシュ（5SP / 5EX）', 'トグル式高速ダッシュ（相手を押すことができ、<b>相手がジャンプすると下をくぐり抜けられる</b>／再度SPでブレーキ終了）。ダッシュ中 <b>P：高速ダイビングプレス（中段・近距離発動で相手の裏側へ回るめくり対応）</b> / <b>K：エア・ダイブグラブ（コマ投げ・専用演出付き）</b>。EX版はダッシュ中アーマー付き']);
         rows.push(['フリッカー＆タメ引き寄せ（6SP / 6EX）', '腕を伸ばさず拳先からの衝撃波エフェクトで超長リーチを表現。<b>6SPを30F最大タメで「マグネットフリッカー」</b>となり、ヒット／ガード時に大きく引っ張るモーション＆エネルギーラインで相手を引き寄せ（ヒット時+14F大幅有利／ガード時+4F有利）']);
-        rows.push(['当て身（2SP / 2EX）', '打撃・飛び道具をカウンターで弾き返す（<b>通常3F〜 / EXは0Fから受付</b>／投げ・GBは貫通）。成立時は専用演出＋切り返し級の広範囲衝撃波で吹き飛ばす']);
-        rows.push(['ダブルニー（4SP / 4EX）', 'ベガ風の低く鋭い水平前傾・2段スイッチ膝蹴り（残像オーラ付き／同一技ID）。EX版はガード+2F有利＆2段目ヒットできりもみ浮き追撃可能']);
-        rows.push(['移動特性', '通常の歩き速度は特殊キャラより遅い（1.6）が、疾風ダッシュは肉弾キャラの歩きより速い（8.2 / EX 9.4）']);
+        rows.push(['当て身（2SP / 2EX）', '打撃・飛び道具をカウンターで弾き返す（<b>通常3F〜 / EXは0Fから受付</b>／投げ・GBは貫通／空振り時は大きなよろめき後隙モーションあり）。成立時は専用演出＋切り返し級の広範囲衝撃波で吹き飛ばす']);
+        rows.push(['ダブルニー（4SP / 4EX）', 'ベガ風の低く鋭い水平前傾・下段2段スイッチ膝蹴り（残像オーラ付き／同一技ID）。EX版はガード+2F有利＆2段目ヒットできりもみ浮き追撃可能']);
+        rows.push(['超必殺（掴み属性）', '<b>テンペスト・ブレイク</b>：ガード不能の高速突進掴み超必殺技（エメラルド大竜巻＆音速分身乱舞・3800ダメージ）']);
+        rows.push(['移動特性', '通常の歩き速度は特殊キャラより遅い（1.6）が、疾風ダッシュは肉弾キャラの歩きより速い（8.2 / EX 10.4）']);
       }
       $('mlt').textContent = `技表：${c.name}（${c.role}）`;
       $('mlb').innerHTML = `<table><tr><th>コマンド</th><th>技名・効果</th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><div style="font-size:12px;color:#b8bfd8;line-height:1.6">・相手の背後へ飛んだ弾は「相手側（右）」へレバーを入れるとガード可能。削りダメージ付きの技で体力が0になると<b>削りK.O.</b>になります。<br>・コンボ補正（技数ごとに減少）：1技目100% → 2技目80% → 3技目60% → 4技目40% → 5技目20% → 6技目で強制ダウン（0%）。<br>・1Pキーボード：WASD移動, J=P, K=K, L=SP, U=投げ, I=EX, O=S, H=超必殺, R=リセット<br>・2Pキーボード(1台2P対戦時)：矢印移動, Z=P, X=K, C=SP, V=投げ, B=EX, N=S, M=超必殺</div>`;
@@ -8301,8 +8994,9 @@
       const v = oNameInp.value.trim().slice(0, 12);
       NET.myName = v || '名無し';
       try { localStorage.setItem('fgt2d_player_name', v); } catch (e) { }
-      if (NET.inLobby && NET.ws && NET.ws.readyState === 1) {
-        NET.ws.send(JSON.stringify({ t: 'lobby_update', name: NET.myName, cid: NET.myCid }));
+      if (NET.ws && NET.ws.readyState === 1) {
+        if (NET.inLobby) NET.ws.send(JSON.stringify({ t: 'lobby_update', name: NET.myName, cid: NET.myCid }));
+        sendPresenceUpdate();
       }
     });
 
@@ -8342,9 +9036,12 @@
         NET.myCid = Number(btn.dataset.cid);
         renderMyCharRateUI();
         if (!NET.active) { cSel[0] = NET.myCid; setChars(); resetTrainingPos(1) }
-        if (NET.inLobby && NET.ws && NET.ws.readyState === 1) {
-          NET.ws.send(JSON.stringify({ t: 'lobby_update', name: NET.myName, cid: NET.myCid }));
+        if (NET.ws && NET.ws.readyState === 1) {
+          if (NET.inLobby) NET.ws.send(JSON.stringify({ t: 'lobby_update', name: NET.myName, cid: NET.myCid }));
+          if (NET.inRankQueue) NET.ws.send(JSON.stringify({ t: 'rank_queue_update', name: NET.myName, cid: NET.myCid }));
+          sendPresenceUpdate();
         }
+        if (NET.inRankQueue) renderQueueBar();
       });
     });
 
@@ -8551,13 +9248,25 @@
 
       ws.onopen = () => {
         if (NET.wakeTimer) { clearTimeout(NET.wakeTimer); NET.wakeTimer = null; }
+        NET.presenceConnected = 1;
         if (cableMode) {
           ws.send(JSON.stringify({ t: 'quick', name: NET.myName, cid: NET.myCid, pid: PLAYER_AUTH.pid, sec: PLAYER_AUTH.sec }));
+        } else if (NET._pendingConnectAction === 'presence') {
+          NET._pendingConnectAction = '';
+          ws.send(JSON.stringify({ t: 'presence_join', name: NET.myName, cid: NET.myCid, pid: PLAYER_AUTH.pid, sec: PLAYER_AUTH.sec, ver: GAME_VER, status: getMyPresenceStatus() }));
+          renderOnlineUsersUI();
+        } else if (NET._pendingConnectAction === 'rank_queue') {
+          NET._pendingConnectAction = '';
+          ws.send(JSON.stringify({ t: 'presence_join', name: NET.myName, cid: NET.myCid, pid: PLAYER_AUTH.pid, sec: PLAYER_AUTH.sec, ver: GAME_VER, status: 'queue' }));
+          enterRankQueueOnOpenWs();
         } else {
+          NET._pendingConnectAction = '';
           NET.inLobby = 1;
+          ws.send(JSON.stringify({ t: 'presence_join', name: NET.myName, cid: NET.myCid, pid: PLAYER_AUTH.pid, sec: PLAYER_AUTH.sec, ver: GAME_VER, status: 'waiting' }));
           ws.send(JSON.stringify({ t: 'lobby_join', name: NET.myName, cid: NET.myCid, pid: PLAYER_AUTH.pid, sec: PLAYER_AUTH.sec }));
           updateModeUI('ロビーに入室しました！相手を選んで対戦を開始できます');
           renderLobbyList();
+          renderOnlineUsersUI();
         }
       };
       ws.onmessage = ev => {
@@ -8569,10 +9278,45 @@
           applyMyCharRates(m.chars);
           return;
         }
+        if (m.t === 'online_users') {
+          NET._hasOnlineUsersEvent = 1;
+          if (m.selfId) NET.selfId = Number(m.selfId) || NET.selfId;
+          NET.onlineUsers = Array.isArray(m.users) ? m.users : [];
+          if (typeof m.queueCount === 'number') { NET.rankQueueCount = m.queueCount; renderQueueBar(); }
+          renderOnlineUsersUI();
+          return;
+        }
+        if (m.t === 'rank_queue_status') {
+          NET.rankQueueCount = Number(m.count) || 1;
+          renderQueueBar();
+          return;
+        }
+        if (m.t === 'rank_match_found') {
+          stopRankQueueUI(1);
+          se('fight');
+          pop(P, '🎲 ランクマッチ成立！');
+          return;
+        }
+        if (m.t === 'chat_history') {
+          if (Array.isArray(m.list)) {
+            CHAT_LOGS.length = 0;
+            for (const item of m.list.slice(-60)) CHAT_LOGS.push(item);
+            renderChatLog();
+          }
+          return;
+        }
+        if (m.t === 'chat_msg' && m.msg) {
+          receiveChatMessage(m.msg);
+          return;
+        }
         if (m.t === 'lobby_list') {
-          NET.inLobby = 1;
+          if (!NET.inRankQueue) NET.inLobby = 1;
           NET.selfId = Number(m.selfId) || 0;
           NET.lobbyUsers = Array.isArray(m.users) ? m.users : [];
+          if (!NET.onlineUsers.length || !NET._hasOnlineUsersEvent) {
+            NET.onlineUsers = NET.lobbyUsers.slice();
+            renderOnlineUsersUI();
+          }
           renderLobbyList();
           return;
         }
@@ -8685,6 +9429,7 @@
           return;
         }
         if (m.t === 'joined') {
+          if (NET.inRankQueue) { stopRankQueueUI(1); se('fight'); }
           NET.inLobby = 0;
           NET.pendingTargetName = '';
           NET.ranked = m.ranked ? 1 : 0;
@@ -8755,8 +9500,14 @@
         }
       };
       ws.onclose = () => {
+        if (NET.ws === ws) {
+          NET.presenceConnected = 0;
+          NET.onlineUsers = [];
+          stopRankQueueUI(1);
+          renderOnlineUsersUI();
+        }
         if (NET.active) stopNetMatch('サーバーから切断されました');
-        else if (NET.ws === ws) updateModeUI('接続が終了しました（ローカルサーバーが起動しているか確認してください）');
+        else if (NET.ws === ws && NET.inLobby) updateModeUI('接続が終了しました（ローカルサーバーが起動しているか確認してください）');
       };
       ws.onerror = () => {
         if (cableMode) {
@@ -8767,15 +9518,30 @@
       };
     }
 
-    function startNetQuickMatch() {
-      let customWs = (netWsUrlInp.value || '').trim();
+    function getPreferredWsUrl() {
+      let customWs = (netWsUrlInp && netWsUrlInp.value || '').trim();
       try { if (!customWs) customWs = (new URLSearchParams(location.search).get('ws') || '').trim() } catch (e) { }
       if (!customWs) customWs = DEFAULT_NET_WS_URL;
       if (!customWs && (location.protocol === 'http:' || location.protocol === 'https:') && !location.hostname.endsWith('github.io')) {
         const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
         customWs = `${wsProto}//${location.host}`;
       }
+      return customWs;
+    }
+
+    function startNetQuickMatch() {
+      if (NET.inRankQueue) cancelRandomRankQueue();
+      const customWs = getPreferredWsUrl();
       if (customWs) {
+        if (NET.ws && NET.ws.readyState === 1 && NET.mode === 'ws' && !NET.active) {
+          NET.inLobby = 1;
+          NET.ws.send(JSON.stringify({ t: 'lobby_join', name: NET.myName, cid: NET.myCid, pid: PLAYER_AUTH.pid, sec: PLAYER_AUTH.sec }));
+          sendPresenceUpdate();
+          updateModeUI('ロビーに入室しました！相手を選んで対戦を開始できます');
+          renderLobbyList();
+          return;
+        }
+        NET._pendingConnectAction = 'lobby';
         connectViaWsQuick(customWs, false);
         return;
       }
@@ -8862,6 +9628,7 @@
         NET.active = 0; NET.side = 0; NET.inLobby = 1;
         resetTrainingPos(1);
         NET.ws.send(JSON.stringify({ t: 'lobby_join', name: NET.myName, cid: NET.myCid, pid: PLAYER_AUTH.pid, sec: PLAYER_AUTH.sec }));
+        sendPresenceUpdate();
         updateModeUI('ロビーに戻りました！相手を選んで対戦できます');
         renderLobbyList();
       } else {
@@ -8901,7 +9668,7 @@
       const st = {
         P: packP(P), E: packP(E),
         fbs: fbs.map(b => ({ oId: b.o === P ? 1 : 2, kind: b.kind, x: Math.round(b.x), y: Math.round(b.y), dir: b.dir, wait: b.wait })),
-        rw: [rw[0], rw[1]], v1: NET_VIS.p1, v2: NET_VIS.p2, T, ph, msg, endType, winSide, cutT, cutTxt, cutCol, cutSide, goT, pnT, FR
+        rw: [rw[0], rw[1]], v1: NET_VIS.p1, v2: NET_VIS.p2, T, ph, msg, endType, winSide, cutT, cutTxt, cutCol, cutSide, cutCid, goT, pnT, FR
       };
       NET.ws.send(JSON.stringify({ t: 'spec_state', st }));
     }
@@ -8921,7 +9688,7 @@
       if (st.v1) NET_VIS.p1 = st.v1;
       if (st.v2) NET_VIS.p2 = st.v2;
       T = st.T; ph = st.ph; msg = st.msg; endType = st.endType; winSide = st.winSide;
-      cutT = st.cutT; cutTxt = st.cutTxt; cutCol = st.cutCol; cutSide = st.cutSide;
+      cutT = st.cutT; cutTxt = st.cutTxt; cutCol = st.cutCol; cutSide = st.cutSide; cutCid = st.cutCid || 0;
       goT = st.goT; pnT = st.pnT; FR = st.FR;
     }
 
@@ -9451,11 +10218,19 @@
     const CHANGELOG = [
       {
         v: GAME_VER, date: '2026/12/04', items: [
+          '<b>ログイン中ユーザー表示を追加</b>：画面上部に「🟢 オンライン」人数ボタン＆ログイン中ユーザー一覧モーダルを追加し、誰が現在オンラインで何をしているか（トレモ中／ロビー待機／ランク検索中／対戦中）を一目で確認できるようになりました',
+          '<b>ランダムランクマッチ＆待ち時間トレーニングモードを追加</b>：従来の相手指名ランク戦とは別に、対戦相手をランダムに自動マッチングする「🎲 ランダムランクマッチ」を追加しました。マッチング待機中は自動でトレーニングモードへ戻り、待ち時間にコンボや立ち回りを練習しながら相手を待てます',
+          '<b>オンラインチャット機能を追加</b>：画面上部の「💬 チャット」ボタン（未読バッジ＆新着トースト通知付き）から、ログイン中のプレイヤー同士でリアルタイムに会話できます。ワンタップ定型スタンプも搭載',
+          '<b>全5キャラの超必殺演出を個別デザインで大幅豪華化</b>：弾キャラ（衛星ロックオン＆極太プラズマビーム）、肉弾キャラ（紅蓮闘気＆マグマ火柱＆炎残像）、特殊キャラ（異空間・回転二重六芒星魔法陣）、修羅キャラ（墨絵スラッシュ＆閃光斬撃＆「滅」）、疾風キャラ（音速暴風＆エメラルド大竜巻・分身乱舞・落雷）それぞれ専用の豪華演出へ刷新しました'
+        ]
+      },
+      {
+        v: '5.0.0', date: '2026/12/04', items: [
           '<b>メジャーアップデート v5.0.0：新キャラクター「疾風キャラ」（5人目）を追加</b>（基礎体力 10,000）：通常の歩き速度は特殊キャラより遅い（<code>1.6</code>）代わりに、肉弾キャラより速いトグル式ダッシュと当て身・長リーチ牽制で戦う緩急特化キャラクターです',
-          '<b>疾風キャラ・疾風ダッシュ＆高跳躍二択派生（5SP / 5EX）</b>：入力でダッシュ状態へ移行し、前後入力で高速前後ダッシュ（再度SPでブレーキ終了／EX版はダッシュ中1発アーマー）。ダッシュ中 <b>P：高速ダイビングプレス（中段）</b>／<b>K：エア・ダイブグラブ（コマ投げ・専用ズーム叩きつけ演出付き）</b>は、<b>高く跳び上がって頂点タメまで完全共通モーション＆共通演出</b>で相手を惑わせた後、素早く急降下して攻撃・掴みに分岐します',
-          '<b>疾風キャラ・当て身（2SP / 2EX）</b>：打撃・飛び道具のみ成立するカウンター技（通常 <b>3F〜</b> / EXは <b>0F〜</b> 受付／投げ・GBは貫通）。成立時は専用フラッシュ演出から切り返し級の広範囲衝撃波で相手を吹き飛ばします',
-          '<b>疾風キャラ・フリッカー＆引き寄せモーション強化（6SP / 6EX）</b>：腕を伸ばさず通常長のまま、拳先からの鋭い衝撃波エフェクトで超長リーチを表現。<b>30F最大タメ（マグネットフリッカー）やEX版</b>の引き寄せ時は、腰を引いて大きく引っ張る本体モーション＋エネルギーライン＋滑らかな引きずり移動を追加しました',
-          '<b>疾風キャラ・ベガ風ダブルニー＆超必殺技（4SP / 4EX / 超必殺）</b>：4SP「ダブルニー」をストリートファイターのベガのような低く鋭い水平前傾・2段スイッチ膝蹴りモーション＋残像オーラに刷新（EX版は2段目できりもみ浮き追撃可）。超必殺技は高速突進乱舞「テンペスト・ブレイク」'
+          '<b>疾風キャラ・疾風ダッシュ＆高跳躍二択派生（5SP / 5EX）</b>：ダッシュで<b>地上の相手を押し込むことができ、相手がジャンプすると下をくぐり抜けられる</b>ように調整。ダッシュ中 <b>P：高速ダイビングプレス（中段）</b>は<b>近距離発動で相手の裏側へ回るめくり対応</b>、<b>K：エア・ダイブグラブ（コマ投げ）</b>と途中まで完全共通の高跳躍モーションで相手を惑わせます',
+          '<b>疾風キャラ・当て身（2SP / 2EX）の後隙モーション追加</b>：打撃・飛び道具を弾き返すカウンター技の空振り硬直中に、大きく前へよろめいて無防備になる分かりやすい後隙モーション＆リング破砕エフェクトを追加しました',
+          '<b>疾風キャラ・フリッカー＆引き寄せモーション強化（6SP / 6EX）</b>：腕を伸ばさず通常長のまま拳先からの衝撃波エフェクトで超長リーチを表現。引き寄せ時は腰を引いて大きく引っ張る本体モーション＋エネルギーラインを追加',
+          '<b>疾風キャラ・ベガ風ダブルニー＆掴み超必殺（4SP / 4EX / 超必殺）</b>：ダブルニーを下段・水平前傾2段スイッチ膝蹴りモーションへ刷新。超必殺技「テンペスト・ブレイク」を<b>ガード不能の掴み属性</b>に変更しました（フレーム・性能バランス微調整含む）'
         ]
       },
       {
@@ -10050,6 +10825,352 @@ ${it.text}`
     syncTransferCodeUI();
     renderMyCharRateUI();
 
+
+    /* ======================= v5.1.0: ログイン中一覧 / ランダムランクマッチ / チャット ======================= */
+    const CHAT_LOGS = [];
+    let chatUnread = 0;
+    let chatToastTimer = null;
+
+    function getMyPresenceStatus() {
+      if (NET.active) return 'playing';
+      if (NET.spectate) return 'spectating';
+      if (NET.inRankQueue) return 'queue';
+      if (NET.inLobby) return 'waiting';
+      return 'training';
+    }
+    function sendPresenceUpdate() {
+      if (NET.ws && NET.ws.readyState === 1 && NET.mode === 'ws') {
+        try {
+          NET.ws.send(JSON.stringify({
+            t: 'presence_update',
+            name: NET.myName,
+            cid: NET.myCid,
+            status: getMyPresenceStatus()
+          }));
+        } catch (e) { }
+      }
+    }
+    function connectPresenceSilently() {
+      if (NET.active || NET.spectate || LOCAL_VS.active) return;
+      if (NET.ws && (NET.ws.readyState === 0 || NET.ws.readyState === 1)) return;
+      const wsUrl = getPreferredWsUrl();
+      if (!wsUrl) return;
+      NET._pendingConnectAction = 'presence';
+      connectViaWsQuick(wsUrl, false);
+    }
+
+    function formatPresenceStatus(st) {
+      if (st === 'playing') return '<span class="st-pill play">⚔ 対戦中</span>';
+      if (st === 'queue') return '<span class="st-pill queue">🎲 ランク検索中</span>';
+      if (st === 'waiting') return '<span class="st-pill wait">🏠 ロビー待機</span>';
+      if (st === 'spectating') return '<span class="st-pill trn">👁 観戦中</span>';
+      return '<span class="st-pill trn">🥊 トレモ中</span>';
+    }
+
+    function renderOnlineUsersUI() {
+      const users = NET.onlineUsers || [];
+      const n = users.length;
+      const topBtn = $('bOnlineUsersBtn');
+      if (topBtn) {
+        topBtn.textContent = NET.presenceConnected ? `🟢 オンライン(${n})` : '🟢 オンライン';
+      }
+      const cntEl = $('onlineTotalCnt');
+      if (cntEl) cntEl.textContent = String(n);
+      const chatStat = $('chatOnlineStat');
+      if (chatStat) chatStat.textContent = NET.presenceConnected ? `🟢 ${n}人オンライン` : '⚪ オフライン';
+
+      // ロビーモーダル内のコンパクト一覧
+      const sumTxt = $('oOnlineCountTxt');
+      const miniEl = $('oOnlineMiniList');
+      if (sumTxt) {
+        sumTxt.textContent = NET.presenceConnected
+          ? `🟢 ログイン中ユーザー：${n}人`
+          : '⚪ ログイン中ユーザー：未接続（サーバー接続で表示）';
+      }
+      if (miniEl) {
+        if (!NET.presenceConnected) {
+          miniEl.textContent = 'ロビー入室またはサーバーURL設定でオンライン一覧が表示されます。';
+        } else if (!n) {
+          miniEl.textContent = '現在オンラインのプレイヤーを取得中...';
+        } else {
+          miniEl.innerHTML = users.slice(0, 12).map(u => {
+            const isSelf = u.id === NET.selfId;
+            const stIcon = u.status === 'playing' ? '⚔' : u.status === 'queue' ? '🎲' : u.status === 'waiting' ? '🏠' : '🥊';
+            return `<span style="display:inline-block;margin:2px 6px 2px 0;color:${isSelf ? '#ffd34d' : '#eceef6'}">${stIcon} ${escHtml(u.name || '名無し')}${isSelf ? '(あなた)' : ''}</span>`;
+          }).join('') + (n > 12 ? ` ほか${n - 12}人` : '');
+        }
+      }
+
+      // モーダル内の詳細一覧
+      const listEl = $('onlineUserList');
+      if (!listEl) return;
+      if (!NET.presenceConnected) {
+        listEl.innerHTML = '<div style="font-size:12px;color:#8d94ad;padding:12px;text-align:center">サーバーに接続されていません。「🔄 更新」または対戦ロビーから接続してください。</div>';
+        return;
+      }
+      if (!n) {
+        listEl.innerHTML = '<div style="font-size:12px;color:#8d94ad;padding:12px;text-align:center">オンラインユーザー情報を取得中...</div>';
+        return;
+      }
+      listEl.innerHTML = users.map(u => {
+        const isSelf = u.id === NET.selfId;
+        const cName = (CHARS[u.cid] && CHARS[u.cid].name) || '弾キャラ';
+        const rVal = Number(u.rate) || 1500;
+        const rk = getRankInfo(rVal);
+        const ttl = getTitleForStats(u);
+        let actBtn = formatPresenceStatus(u.status);
+        if (!isSelf && u.status === 'playing' && u.matchId) {
+          actBtn += ` <button class="vbtn" data-onl-spec="${u.matchId}" style="margin-left:4px;border-color:#4aa3ff;color:#6fe3ff">👁 観戦</button>`;
+        }
+        return `<div class="lobby-item${isSelf ? ' self' : ''}" style="flex-wrap:wrap">
+          <div>
+            <b>${escHtml(u.name || '名無し')}</b>${isSelf ? '<span style="color:#ffd34d;font-size:11px;margin-left:4px">(あなた)</span>' : ''}
+            <span class="lobby-badge">${cName}</span>
+            <span class="rank-pill" style="color:${rk.col}">${rk.name} ${rVal}</span>
+            <span class="title-pill" style="color:${ttl.col}">${ttl.name}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px">${actBtn}</div>
+        </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('button[data-onl-spec]').forEach(b => {
+        b.addEventListener('pointerdown', () => {
+          const mid = Number(b.dataset.onlSpec);
+          if (NET.ws && NET.ws.readyState === 1) {
+            $('onlineModal').classList.remove('open');
+            NET.ws.send(JSON.stringify({ t: 'lobby_spectate', matchId: mid }));
+            updateModeUI('観戦に接続中...');
+          }
+        });
+      });
+    }
+
+    function openOnlineUsersModal() {
+      for (const id of ['tb', 'trn', 'ml', 'cl', 'fbModal', 'rankModal', 'chatModal']) $(id).classList.remove('open');
+      $('onlineModal').classList.add('open');
+      if (!NET.presenceConnected) connectPresenceSilently();
+      renderOnlineUsersUI();
+    }
+
+    // ---- ランダムランクマッチ（待ち時間トレーニングモード） ----
+    function formatMmSs(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+    function renderQueueBar() {
+      const bar = $('queueBar'), info = $('queueInfo');
+      if (!bar || !info) return;
+      if (!NET.inRankQueue) { bar.classList.remove('open'); return; }
+      bar.classList.add('open');
+      const sec = Math.max(0, Math.floor((Date.now() - (NET.rankQueueSince || Date.now())) / 1000));
+      const cName = (CHARS[NET.myCid] && CHARS[NET.myCid].name) || '弾キャラ';
+      const rVal = (MY_CHAR_RATES[NET.myCid] && MY_CHAR_RATES[NET.myCid].rate) || 1500;
+      const cntTxt = NET.rankQueueCount > 0 ? ` / 待機:${NET.rankQueueCount}人` : '';
+      info.textContent = `🎲 ランダムランク検索中 [${cName} R:${rVal}] ${formatMmSs(sec)}${cntTxt}`;
+    }
+    function enterRankQueueOnOpenWs() {
+      if (!NET.ws || NET.ws.readyState !== 1) return;
+      NET.inLobby = 0;
+      NET.inRankQueue = 1;
+      NET.rankQueueSince = Date.now();
+      NET.rankQueueCount = Math.max(1, NET.rankQueueCount || 1);
+      NET.ws.send(JSON.stringify({
+        t: 'rank_queue_join',
+        name: NET.myName,
+        cid: NET.myCid,
+        pid: PLAYER_AUTH.pid,
+        sec: PLAYER_AUTH.sec,
+        ver: GAME_VER
+      }));
+      sendPresenceUpdate();
+      if (NET.rankQueueTimer) clearInterval(NET.rankQueueTimer);
+      NET.rankQueueTimer = setInterval(renderQueueBar, 1000);
+      renderQueueBar();
+      renderLobbyList();
+      renderOnlineUsersUI();
+      // 待ち時間中はそのままトレーニングモードで練習可能にする
+      $('onl').classList.remove('open');
+      $('onlineModal').classList.remove('open');
+      $('trn').classList.remove('open');
+      cSel[0] = NET.myCid; setChars(); resetTrainingPos(1);
+      pop(P, '🎲 ランダムランク検索開始！（練習しながら待機）');
+      updateModeUI('🎲 ランダムランクマッチ検索中...（待ち時間中はトレーニングモードで練習できます）');
+    }
+    function startRandomRankQueue() {
+      if (NET.active) return;
+      const wsUrl = getPreferredWsUrl();
+      if (!wsUrl) {
+        updateModeUI('ランダムランクマッチにはWebSocketサーバーURLの設定が必要です（詳細から入力）');
+        openOnlineModal();
+        return;
+      }
+      if (NET.ws && NET.ws.readyState === 1 && NET.mode === 'ws') {
+        enterRankQueueOnOpenWs();
+      } else {
+        NET._pendingConnectAction = 'rank_queue';
+        connectViaWsQuick(wsUrl, false);
+      }
+    }
+    function stopRankQueueUI(silent) {
+      NET.inRankQueue = 0;
+      NET.rankQueueCount = 0;
+      if (NET.rankQueueTimer) { clearInterval(NET.rankQueueTimer); NET.rankQueueTimer = null; }
+      renderQueueBar();
+      if (!silent) {
+        sendPresenceUpdate();
+        renderOnlineUsersUI();
+        pop(P, 'マッチングをキャンセルしました');
+        updateModeUI('ランダムランクマッチの待機をキャンセルしました');
+      }
+    }
+    function cancelRandomRankQueue() {
+      if (NET.inRankQueue && NET.ws && NET.ws.readyState === 1) {
+        try { NET.ws.send(JSON.stringify({ t: 'rank_queue_leave' })); } catch (e) { }
+      }
+      stopRankQueueUI(0);
+    }
+
+    // ---- オンラインチャット機能 ----
+    function fmtChatTime(ts) {
+      try {
+        const d = new Date(ts || Date.now());
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      } catch (e) { return ''; }
+    }
+    function updateChatBadge() {
+      const b = $('chatBadge');
+      if (!b) return;
+      if (chatUnread > 0) {
+        b.style.display = 'inline-block';
+        b.textContent = chatUnread > 99 ? '99+' : String(chatUnread);
+      } else {
+        b.style.display = 'none';
+      }
+    }
+    function showChatToast(m) {
+      if ($('chatModal').classList.contains('open') || NET.active || LOCAL_VS.active) return;
+      const el = $('chatToast');
+      if (!el) return;
+      el.innerHTML = `<span style="color:#6fe3ff;font-weight:bold">💬 ${escHtml(m.name || '名無し')}</span>：${escHtml(m.text || '')}`;
+      el.classList.add('open');
+      if (chatToastTimer) clearTimeout(chatToastTimer);
+      chatToastTimer = setTimeout(() => el.classList.remove('open'), 3600);
+    }
+    function renderChatLog() {
+      const box = $('chatLog');
+      if (!box) return;
+      if (!CHAT_LOGS.length) {
+        box.innerHTML = '<div style="font-size:12px;color:#8d94ad;text-align:center;margin:auto">まだメッセージはありません。挨拶や対戦募集を送ってみましょう！</div>';
+        return;
+      }
+      box.innerHTML = CHAT_LOGS.map(m => {
+        if (m.sys) {
+          return `<div class="chat-msg sys">${escHtml(m.text)} <span style="opacity:.65;font-size:10px">${fmtChatTime(m.ts)}</span></div>`;
+        }
+        const isMe = (m.pid && m.pid === PLAYER_AUTH.pid) || (m.selfId && m.selfId === NET.selfId);
+        const cName = (CHARS[m.cid] && CHARS[m.cid].name) || '';
+        const rk = getRankInfo(m.rate || 1500);
+        return `<div class="chat-msg${isMe ? ' me' : ''}">
+          <div class="chat-meta">
+            <b style="color:${isMe ? '#ffd34d' : '#eceef6'}">${escHtml(m.name || '名無し')}</b>
+            ${cName ? `<span class="lobby-badge" style="margin-left:0">${cName}</span>` : ''}
+            ${m.rate ? `<span class="rank-pill" style="margin-left:0;color:${rk.col}">${rk.name} ${m.rate}</span>` : ''}
+            <span style="margin-left:auto">${fmtChatTime(m.ts)}</span>
+          </div>
+          <div>${escHtml(m.text || '')}</div>
+        </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+    function receiveChatMessage(m) {
+      CHAT_LOGS.push(m);
+      if (CHAT_LOGS.length > 80) CHAT_LOGS.shift();
+      renderChatLog();
+      const isMe = (m.pid && m.pid === PLAYER_AUTH.pid) || (m.selfId && m.selfId === NET.selfId);
+      if (!$('chatModal').classList.contains('open') && !isMe) {
+        chatUnread++;
+        updateChatBadge();
+        showChatToast(m);
+        se('chg');
+      }
+    }
+    function sendChatMessage(rawText) {
+      const text = String(rawText || '').trim().slice(0, 140);
+      if (!text) return;
+      const myRate = (MY_CHAR_RATES[NET.myCid] && MY_CHAR_RATES[NET.myCid].rate) || 1500;
+      if (NET.ws && NET.ws.readyState === 1 && NET.mode === 'ws') {
+        NET.ws.send(JSON.stringify({
+          t: 'chat_send',
+          name: NET.myName,
+          cid: NET.myCid,
+          rate: myRate,
+          pid: PLAYER_AUTH.pid,
+          text
+        }));
+      } else {
+        receiveChatMessage({
+          name: NET.myName,
+          cid: NET.myCid,
+          rate: myRate,
+          pid: PLAYER_AUTH.pid,
+          text,
+          ts: Date.now()
+        });
+        const hint = $('chatHint');
+        if (hint) hint.textContent = '※オフラインのため自分の画面のみに表示しています（オンライン接続で全員に届きます）';
+      }
+      const inp = $('chatInp');
+      if (inp) inp.value = '';
+    }
+    function openChatModal() {
+      for (const id of ['tb', 'trn', 'ml', 'cl', 'fbModal', 'rankModal', 'onlineModal']) $(id).classList.remove('open');
+      $('chatToast').classList.remove('open');
+      $('chatModal').classList.add('open');
+      chatUnread = 0;
+      updateChatBadge();
+      if (!NET.presenceConnected) connectPresenceSilently();
+      const hint = $('chatHint');
+      if (hint) {
+        hint.textContent = NET.presenceConnected
+          ? 'オンライン全員とリアルタイムに会話できます（最大140文字）'
+          : 'サーバーに接続するとオンライン全員とリアルタイムに会話できます';
+      }
+      renderOnlineUsersUI();
+      renderChatLog();
+    }
+
+    $('bOnlineUsersBtn').addEventListener('pointerdown', e => { e.stopPropagation(); openOnlineUsersModal(); });
+    $('bOnlineMenu').addEventListener('pointerdown', openOnlineUsersModal);
+    $('oOpenOnlineModalBtn').addEventListener('pointerdown', openOnlineUsersModal);
+    $('onlineCloseBtn').addEventListener('pointerdown', () => $('onlineModal').classList.remove('open'));
+    $('onlineStartRandBtn').addEventListener('pointerdown', startRandomRankQueue);
+    $('onlineOpenLobbyBtn').addEventListener('pointerdown', () => { $('onlineModal').classList.remove('open'); openOnlineModal(); });
+    $('onlineOpenChatBtn').addEventListener('pointerdown', openChatModal);
+    $('onlineReconnectBtn').addEventListener('pointerdown', () => {
+      if (NET.ws && NET.ws.readyState === 1) sendPresenceUpdate();
+      else connectPresenceSilently();
+      renderOnlineUsersUI();
+    });
+
+    $('btnRandomRank').addEventListener('pointerdown', startRandomRankQueue);
+    $('btnQueueCancel').addEventListener('pointerdown', e => { e.stopPropagation(); cancelRandomRankQueue(); });
+
+    $('bChatBtn').addEventListener('pointerdown', e => { e.stopPropagation(); openChatModal(); });
+    $('bChatMenu').addEventListener('pointerdown', openChatModal);
+    $('oOpenChatBtn').addEventListener('pointerdown', openChatModal);
+    $('chatToast').addEventListener('pointerdown', openChatModal);
+    $('chatCloseBtn').addEventListener('pointerdown', () => $('chatModal').classList.remove('open'));
+    $('chatSendBtn').addEventListener('pointerdown', () => sendChatMessage($('chatInp').value));
+    $('chatInp').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        sendChatMessage($('chatInp').value);
+      }
+    });
+    document.querySelectorAll('#chatStampRow .vbtn').forEach(btn => {
+      btn.addEventListener('pointerdown', () => sendChatMessage(btn.dataset.stamp));
+    });
+
     /* ======================= iOS：画面拡大の防止 ======================= */
     (function antiZoom() {
       const stop = e => e.preventDefault();
@@ -10124,6 +11245,8 @@ ${it.text}`
         setTimeout(() => startNetQuickMatch(), 150);
       } else if (isArcade) {
         setTimeout(() => startLocal2P(), 120);
+      } else {
+        setTimeout(() => connectPresenceSilently(), 400);
       }
     } catch (e) { }
   </script>
