@@ -1462,6 +1462,57 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // キャラボイスなどの音声ファイル配信（voice/ フォルダ内のみ許可・Range対応）
+  if (urlPath.startsWith('/voice/')) {
+    const AUDIO_MIME = {
+      '.mp3': 'audio/mpeg',
+      '.wav': 'audio/wav',
+      '.ogg': 'audio/ogg',
+      '.m4a': 'audio/mp4',
+      '.webm': 'audio/webm'
+    };
+    let relPath;
+    try {
+      relPath = decodeURIComponent(urlPath.slice(1));
+    } catch (e) {
+      res.writeHead(400); res.end(); return;
+    }
+    const voiceDir = path.resolve(__dirname, 'voice');
+    const filePath = path.resolve(__dirname, relPath);
+    const ext = path.extname(filePath).toLowerCase();
+    if (!filePath.startsWith(voiceDir + path.sep) || !AUDIO_MIME[ext]) {
+      res.writeHead(403); res.end(); return;
+    }
+    fs.stat(filePath, (err, stat) => {
+      if (err || !stat.isFile()) { res.writeHead(404); res.end(); return; }
+      const total = stat.size;
+      const range = req.headers.range;
+      if (range) {
+        const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (!m) { res.writeHead(416, { 'Content-Range': `bytes */${total}` }); res.end(); return; }
+        const start = m[1] ? parseInt(m[1], 10) : 0;
+        const end = m[2] ? Math.min(parseInt(m[2], 10), total - 1) : total - 1;
+        if (start > end || start >= total) { res.writeHead(416, { 'Content-Range': `bytes */${total}` }); res.end(); return; }
+        res.writeHead(206, {
+          'Content-Type': AUDIO_MIME[ext],
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': (end - start) + 1,
+          'Cache-Control': 'public, max-age=300'
+        });
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+      } else {
+        res.writeHead(200, {
+          'Content-Type': AUDIO_MIME[ext],
+          'Accept-Ranges': 'bytes',
+          'Content-Length': total,
+          'Cache-Control': 'public, max-age=300'
+        });
+        fs.createReadStream(filePath).pipe(res);
+      }
+    });
+    return;
+  }
   res.writeHead(404);
   res.end();
 });
