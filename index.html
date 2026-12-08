@@ -211,6 +211,16 @@
       color: #38d9a9
     }
 
+    #bVs1Btn {
+      border-color: #ff922b;
+      color: #ffb347
+    }
+
+    #bVs1Btn.live {
+      border-color: #38d9a9;
+      color: #38d9a9
+    }
+
     #bResetBtn {
       border-color: #ffd34d;
       color: #ffd34d
@@ -286,7 +296,8 @@
 
     #ml,
     #onl,
-    #trn {
+    #trn,
+    #vs1 {
       position: fixed;
       inset: 0;
       background: rgba(10, 12, 18, .96);
@@ -301,18 +312,54 @@
 
     #ml.open,
     #onl.open,
-    #trn.open {
+    #trn.open,
+    #vs1.open {
       display: flex
     }
 
     #ml h2,
     #onl h2,
-    #trn h2 {
+    #trn h2,
+    #vs1 h2 {
       margin: 0 0 10px;
       font-size: 17px;
       display: flex;
       justify-content: space-between;
       align-items: center
+    }
+
+    .vs-pad-box {
+      background: #131622;
+      border: 1.5px solid #3c4257;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .vs-pad-box.ready2 {
+      border-color: #38d9a9;
+      background: rgba(23, 61, 51, .42);
+    }
+
+    .vs-pad-box.ready1 {
+      border-color: #4aa3ff;
+      background: rgba(29, 53, 84, .38);
+    }
+
+    .vs-rule-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #131622;
+      border: 1px solid #444960;
+      margin-top: 8px;
+      font-size: 12px;
     }
 
     #ml table {
@@ -1026,6 +1073,7 @@
   <canvas id="c" width="1280" height="720"></canvas>
   <div id="topBar">
     <div class="tgrp">
+      <button class="tbtn" id="bVs1Btn">⚔ 1VS1対戦</button>
       <button class="tbtn" id="bonlBtn">⚡ 対戦スタート</button>
       <button class="tbtn" id="bTutBtn" style="border-color:#38d9a9;color:#38d9a9">📘 チュートリアル</button>
       <button class="tbtn" id="bVisBtn" style="border-color:#c07aff;color:#e0b8ff">🎨 見た目</button>
@@ -1041,6 +1089,8 @@
     </div>
   </div>
   <div id="tb">
+    <button id="bVs1Menu">⚔ 1VS1設定</button>
+    <button id="bBackTrnMenu" style="display:none;border-color:#38d9a9;color:#38d9a9">🥊 トレモに戻る</button>
     <button id="bonlMenu">🔌 対戦メニュー</button>
     <button id="bhb">判定:ON</button>
     <button id="bfm">Fメーター:ON</button>
@@ -1095,7 +1145,16 @@
       </div>
     </div>
     <div id="resLocal2PBox" style="display:none;width:100%;text-align:center">
-      <div style="font-size:11px;color:#4aa3ff;margin-bottom:3px">1Pキャラ（A/Dで変更）</div>
+      <div class="orow" id="resVsModeRow" style="justify-content:center;margin-bottom:6px">
+        <button class="obtn" data-rvsmode="pvp" style="padding:3px 9px;font-size:11px">👥 2P対戦</button>
+        <button class="obtn" data-rvsmode="cpu" style="padding:3px 9px;font-size:11px">🤖 CPU戦</button>
+        <span id="resCpuLvGrp" style="display:inline-flex;align-items:center;gap:4px">
+          <button class="obtn" id="resCpuLvMinus" style="padding:3px 8px;font-size:11px">−</button>
+          <span id="resCpuLvTxt" style="font-size:11px;font-weight:bold;color:#ffd34d;min-width:68px;text-align:center">Lv.4 普通</span>
+          <button class="obtn" id="resCpuLvPlus" style="padding:3px 8px;font-size:11px">＋</button>
+        </span>
+      </div>
+      <div id="resL1Lbl" style="font-size:11px;color:#4aa3ff;margin-bottom:3px">1Pキャラ（A/D・パッド1←→）</div>
       <div class="orow" id="resL1Row" style="justify-content:center;margin-bottom:5px">
         <button class="obtn" data-l1cid="0" style="padding:4px 8px;font-size:11px">弾</button>
         <button class="obtn" data-l1cid="1" style="padding:4px 8px;font-size:11px">肉弾</button>
@@ -1103,18 +1162,20 @@
         <button class="obtn" data-l1cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
         <button class="obtn" data-l1cid="4" style="padding:4px 8px;font-size:11px">疾風</button>
       </div>
-      <div style="font-size:11px;color:#ff6b6b;margin-bottom:3px">2Pキャラ（←/→で変更）</div>
+      <div id="resL2Lbl" style="font-size:11px;color:#ff6b6b;margin-bottom:3px">2Pキャラ（←/→・パッド2←→）</div>
       <div class="orow" id="resL2Row" style="justify-content:center;margin-bottom:4px">
         <button class="obtn" data-l2cid="0" style="padding:4px 8px;font-size:11px">弾</button>
         <button class="obtn" data-l2cid="1" style="padding:4px 8px;font-size:11px">肉弾</button>
         <button class="obtn" data-l2cid="2" style="padding:4px 8px;font-size:11px">特殊</button>
         <button class="obtn" data-l2cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
         <button class="obtn" data-l2cid="4" style="padding:4px 8px;font-size:11px">疾風</button>
+        <button class="obtn" data-l2cid="-1" style="padding:4px 8px;font-size:11px">🎲</button>
       </div>
-      <div style="font-size:10.5px;color:#ffd34d">1P: P(J) ／ 2P: P(Z) ／ Enter で即再戦</div>
+      <div id="resLocalHint" style="font-size:10.5px;color:#ffd34d">1P: P(J) ／ 2P: P(Z) ／ パッドP ／ Enter で即再戦</div>
     </div>
     <div class="orow" style="justify-content:center;width:100%">
       <button class="obtn pri" id="resRematchBtn">🔄 そのまま再戦</button>
+      <button class="obtn" id="resVsCfgBtn" style="display:none;border-color:#ff922b;color:#ffb347">⚙ 1VS1設定</button>
       <button class="obtn grn" id="resLobbyBtn">🏠 ロビーに戻る</button>
       <button class="obtn dan" id="resQuitBtn">🚪 終了</button>
     </div>
@@ -1163,6 +1224,7 @@
         <button class="obtn" id="tOpenCl">📝 変更内容</button>
         <button class="obtn" id="tOpenRank" style="border-color:#ffd34d;color:#ffd34d">🏆 ランキング</button>
         <button class="obtn" id="tOpenFb" style="border-color:#6fe3ff;color:#6fe3ff">💬 意見・要望</button>
+        <button class="obtn" id="tOpenVs1" style="border-color:#ff922b;color:#ffb347">⚔ 1VS1モード</button>
         <button class="obtn grn" id="tOpenOnline">⚡ 対戦モード</button>
       </div>
       <div class="olbl">1P（自分）キャラ</div>
@@ -1266,6 +1328,81 @@
         <button class="obtn" id="tSpriteClearBtn">棒人間に戻す</button>
         <input type="file" id="tSpriteFile" accept="image/*" style="display:none">
       </div>
+    </div>
+  </div>
+
+  <!-- 1VS1 対戦モードモーダル（コントローラー2台PvP / 1人CPU戦対応） -->
+  <div id="vs1">
+    <h2><span>⚔ 1VS1 対戦モード（2P / CPU）</span><button id="vs1c" style="padding:4px 12px;font-size:13px">閉じる</button></h2>
+
+    <div class="ocard">
+      <h3>1. コントローラー接続状況 ＆ 対戦形式</h3>
+      <div class="vs-pad-box" id="vsPadStatusBox">
+        <div id="vsPadSummary" style="font-weight:bold;color:#6fe3ff">🎮 コントローラーを確認中...</div>
+        <div id="vsPadDetail" style="font-size:11px;color:#b8bfd8;margin-top:3px"></div>
+      </div>
+      <div class="olbl" style="margin-top:2px;margin-bottom:4px">対戦相手（コントローラー2台で自動2P対戦／1人ならCPU対戦）</div>
+      <div class="orow" id="vsModeRow">
+        <button class="obtn sel" data-vsmode="auto">✨ 自動（接続数で切替）</button>
+        <button class="obtn" data-vsmode="pvp">👥 プレイヤー同士 (1P vs 2P)</button>
+        <button class="obtn" data-vsmode="cpu">🤖 コンピューター戦 (1P vs CPU)</button>
+      </div>
+      <div class="vs-rule-banner" id="vsRuleBanner">
+        <span id="vsEffectiveModeTxt" style="font-weight:bold;color:#ffd34d">現在のルール：1P vs CPU（2本先取）</span>
+        <div class="orow" id="vsPadAssignArea">
+          <button class="vbtn" id="vsSwapPadsBtn" style="display:none">⇄ 1P/2Pパッド入替</button>
+          <button class="vbtn" id="vsSingleAssignBtn" style="display:none">パッド1割当：2P</button>
+        </div>
+      </div>
+      <div id="vsCpuLvArea" style="margin-top:8px">
+        <div class="olbl" style="margin-top:0;margin-bottom:4px">CPUレベル（Lv.1 入門 〜 Lv.8 最強・超反応）</div>
+        <div class="orow" id="vsCpuLvRow">
+          <button class="obtn" data-cpulv="1" style="padding:5px 9px;font-size:12px">Lv.1</button>
+          <button class="obtn" data-cpulv="2" style="padding:5px 9px;font-size:12px">Lv.2</button>
+          <button class="obtn" data-cpulv="3" style="padding:5px 9px;font-size:12px">Lv.3</button>
+          <button class="obtn sel" data-cpulv="4" style="padding:5px 9px;font-size:12px">Lv.4</button>
+          <button class="obtn" data-cpulv="5" style="padding:5px 9px;font-size:12px">Lv.5</button>
+          <button class="obtn" data-cpulv="6" style="padding:5px 9px;font-size:12px">Lv.6</button>
+          <button class="obtn" data-cpulv="7" style="padding:5px 9px;font-size:12px;border-color:#ff922b">Lv.7</button>
+          <button class="obtn" data-cpulv="8" style="padding:5px 9px;font-size:12px;border-color:#ff5d5d;color:#ff8787">Lv.8 最強</button>
+        </div>
+        <div id="vsCpuLvDesc" style="font-size:11px;color:#ffd34d;margin-top:5px;line-height:1.45"></div>
+      </div>
+    </div>
+
+    <div class="ocard">
+      <h3>2. キャラクター選択</h3>
+      <div class="olbl" style="margin-top:0;margin-bottom:4px">1P キャラクター <span id="vsC1Role" style="color:#6fe3ff;margin-left:6px"></span></div>
+      <div class="orow" id="vsC1Row" style="margin-bottom:8px">
+        <button class="obtn sel" data-vc1="0">弾キャラ</button>
+        <button class="obtn" data-vc1="1">肉弾キャラ</button>
+        <button class="obtn" data-vc1="2">特殊キャラ</button>
+        <button class="obtn" data-vc1="3">修羅キャラ</button>
+        <button class="obtn" data-vc1="4">疾風キャラ</button>
+      </div>
+      <div class="olbl" style="margin-bottom:4px"><span id="vsC2Title">CPU キャラクター</span> <span id="vsC2Role" style="color:#ff922b;margin-left:6px"></span></div>
+      <div class="orow" id="vsC2Row">
+        <button class="obtn" data-vc2="0">弾キャラ</button>
+        <button class="obtn sel" data-vc2="1">肉弾キャラ</button>
+        <button class="obtn" data-vc2="2">特殊キャラ</button>
+        <button class="obtn" data-vc2="3">修羅キャラ</button>
+        <button class="obtn" data-vc2="4">疾風キャラ</button>
+        <button class="obtn" data-vc2="-1">🎲 ランダム</button>
+      </div>
+    </div>
+
+    <div class="ocard">
+      <h3>3. 対戦スタート ＆ 操作オプション</h3>
+      <button class="obtn pri big" id="vsStartBtn" style="margin-bottom:8px;border-color:#ff922b;background:#4a2b12;color:#ffd34d">
+        ⚔ 1VS1 対戦スタート！（2本先取）
+      </button>
+      <div class="orow" style="margin-bottom:8px">
+        <button class="obtn grn" id="vsBackTrnBtn" style="display:none">🥊 トレーニングモードに戻る</button>
+        <button class="obtn" id="vsArcadeBtn">🕹 筐体モード（画面パッド非表示）:OFF</button>
+        <button class="obtn" id="vsKeyCfgBtn">🎮 キー・コントローラー設定</button>
+        <button class="obtn" id="vsVisBtn" style="border-color:#c07aff;color:#e0b8ff">🎨 キャラ見た目</button>
+      </div>
+      <div id="vsCtrlGuide" style="font-size:11.5px;color:#b8bfd8;line-height:1.55;background:#131622;border:1px solid #353b52;border-radius:8px;padding:7px 9px"></div>
     </div>
   </div>
 
@@ -2609,7 +2746,7 @@
           XBSP:{ n: 'EXラッシュフック',   s: 5,  a: 3,  t: 24, d: 1200, r: 2.15, h: 'm', g: -4,  v: 9 },
           XBSK:{ n: 'EXラッシュスライディング', s: 5,  a: 5,  t: 26, d: 1200, r: 1.8,  h: 'l', g: 5,  v: 0,  kd: 52, mv: 8, lowSlide: 1 },
           GB:  { n: 'ヘビーナックル(GB)',       s: 25, a: 3,  t: 52, d: 1000, r: 1.95, h: 'h', kd: 95,  gb: 60, mv: 2.2, armor: 2 },
-          SUP: { n: 'ファイナル・ブレイカー',   s: 5,  a: 10,  t: 65, d: 4300, r: 2.35, h: 'h', g: -45, v: 0,  kd: 75, inv: 16, mv: 12, superLock: 1 },
+          SUP: { n: 'ファイナル・ブレイカー',   s: 5,  a: 10,  t: 65, d: 4300, r: 2.35, h: 'h', g: -45, v: 0,  kd: 95, inv: 16, mv: 12, superLock: 1 },
           T:   { n: '投げ',                     s: 5,  a: 1,  t: 35, d: 1000, r: 1.05, th: 1, thType: 'slam', kd: 60 },
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
@@ -2698,7 +2835,7 @@
           FSM: { n: 'マグネットフリッカー(引き寄せ)', s: 2, a: 4, t: 30, d: 1200, r: 3.85, h: 'h', g: 4, v: 14, pullTo: 54, guardPull: 38, flicker: 1, exC: 1 },
           DS:  { n: 'カウンターショック(当て身)', s: 3, a: 6, t: 72, parry: 1, parryStart: 3, parryEnd: 9, parryTo: 'DSP' },
           DSP: { n: 'カウンター衝撃波',         s: 1,  a: 6,  t: 30, d: 1000, r: 2.2,  backR: 2.2, h: 'h', g: 0, v: 0, kd: 95, pushFar: 1, inv: 30, revWave: 1 },
-          BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 36, d: 450,  r: 1.35, h: 'l', g: -3,  v: 4,  mv: 6.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 1.5, h: 'l', g: -3, v: 4 } },
+          BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 36, d: 450,  r: 1.35, h: 'l', g: -3,  v: 4,  mv: 6.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 1.5, h: 'l', g: -3, v: 3 } },
           XN:  { n: 'EX疾風ダッシュ',           s: 1,  a: 0,   toggleDash: 1, dashFwd: 10.4, dashBack: 9.6, armor: 2, armorStart: 1, armorEnd: 91, dashDerive: { P: 'XNP', K: 'XNK', S: 'NSB' } },
           XNP: { n: 'EX高速ダイビングプレス',   s: 13, a: 6,  t: 34, d: 1250, r: 1.65, h: 'm', g: 5,   v: 16,  mv: 6.8, mvEnd: 15, divePress: 1, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10 },
           XNK: { n: 'EXエア・ダイブグラブ',     s: 13, a: 5,  t: 54, d: 2200, r: 1.55, th: 1, thType: 'diveGrab', cmd: 1, mv: 6.8, mvEnd: 15, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10, kd: 82 },
@@ -2732,7 +2869,7 @@
       z_mega:    { pwr: 3, d: 1050, h: 'h', g: 50, v: 36, spd: 3.8,   rad: 22, col: '#ff7a45', one: 1, chip: 525 },
       z_air:     { pwr: 1, d: 700,  h: 'l', g: 15, v: 28, spd: 6,    vy: 5,   rad: 10, col: '#ffb347', one: 1, chip: 350 },
       z_air_ex:  { pwr: 2, d: 850,  h: 'm', g: 30, v: 50, spd: 7.5,  vy: 5.4, rad: 11, col: '#6fe3ff', twice: 1, chip: 425 },
-      z_sup:     { pwr: 3, d: 3000, h: 'h', g: 30, v: 0,  kd: 48, spd: 28,   rad: 26, col: '#4aa3ff', beam: 1, chip: 1500 },
+      z_sup:     { pwr: 10, d: 3000, h: 'h', g: 30, v: 0,  kd: 68, spd: 28,   rad: 26, col: '#4aa3ff', beam: 1, chip: 1500 },
       s_boom:    { pwr: 0, useLvPwr: 1, minPwr: 0, d: 550,  h: 'h', g: 16, v: 22, spd: 3,    retSpd: 4.2, maxLife: 74, rad: 11, col: '#c07aff', boom: 1, gDrain: .1, chip: 0 },
       s_boom_ex: { pwr: 0, useLvPwr: 1, minPwr: 1, d: 750,  h: 'h', g: 18, v: 24, spd: 5.8,  retSpd: 5.0, maxLife: 74, rad: 14, col: '#ff77e9', boom: 1, gDrain: .2, chip: 0 },
       s_boom_chg:{ pwr: 0, useLvPwr: 1, minPwr: 2, d: 800,  h: 'h', g: 24, v: 28, spd: 5.2,  retSpd: 4.5, maxLife: 74, rad: 16, col: '#ffe250', boom: 1, gDrain: .35, chip: 0 },
@@ -2760,8 +2897,17 @@
         crossDive: 0, crossDir: 1
       };
     };
+    const mkAiState = () => ({
+      t: 0, a: 'x', f: 0,
+      plan: 'neutral', planT: 0, mixIdx: 0,
+      chargeGoal: 0, bstepSeq: 0, dashGoal: '', dashBack: 0,
+      seenMid: -1, reactAct: '', seenFbSid: -1, fbAct: '',
+      seenAir: 0, airAct: '', seenThrow: 0, techAct: 0,
+      seenWake: 0, wakeAct: '', seenOki: 0, okiAct: '',
+      seenComboMid: -1, fbSpam: 0, fbSpamDec: 0
+    });
     let P = mk(210, 0), E = mk(430, 1);
-    let fbs = [], sparks = [], ph = 0, pt = 0, msg = '', rw = [0, 0], ai = { t: 0, a: 'x', f: 0 }, FR = 0, pnT = 0, cutT = 0, cutTxt = '', cutCol = '#fff', cutSide = 0, cutCid = 0, goT = 0, koSlowT = 0, endType = '', winSide = -1;
+    let fbs = [], sparks = [], ph = 0, pt = 0, msg = '', rw = [0, 0], ai = mkAiState(), FR = 0, pnT = 0, cutT = 0, cutTxt = '', cutCol = '#fff', cutSide = 0, cutCid = 0, goT = 0, koSlowT = 0, endType = '', winSide = -1;
     let T = TUNE.roundFrames, HS = 0, SHK = 0, SID = 0;
 
     function canSuper(p) { return p.g >= 4 && p.supCd <= 0 }
@@ -2782,7 +2928,28 @@
     const LOC = mkInp(), LOC2 = mkInp(), I = mkInp(), CI = mkInp();
     const BTN_KEYS = ['P', 'K', 'S', 'T', 'X', 'SYS'];
 
-    const LOCAL_VS = { active: 0, c2: 1, assign: 0 };
+    const CPU_LV_LABELS = {
+      1: 'Lv.1 入門',
+      2: 'Lv.2 弱',
+      3: 'Lv.3 やや弱',
+      4: 'Lv.4 普通',
+      5: 'Lv.5 やや強',
+      6: 'Lv.6 強',
+      7: 'Lv.7 達人',
+      8: 'Lv.8 最強'
+    };
+    const CPU_LV_SHORT = { 1: 'Lv.1', 2: 'Lv.2', 3: 'Lv.3', 4: 'Lv.4', 5: 'Lv.5', 6: 'Lv.6', 7: 'Lv.7', 8: 'Lv.8' };
+    const LOCAL_VS = {
+      active: 0,
+      vsCpu: 1,
+      modeAuto: 1,
+      cpuLv: 4,
+      c2: 1,
+      c2Rand: 0,
+      assign: 0,
+      swapPads: 0,
+      resLockT: 0
+    };
 
     const TRN = {
       pos: 0, dummy: 0, guard: 0, rev: 0, tech: 0, counter: 0, autoHp: 1, gaugeMode: 1,
@@ -3372,51 +3539,92 @@
       updateModeUI(reason || '切断しました（トレーニングモード）');
     }
 
-    function startLocal2P() {
+    function resolveEffectiveVsCpu() {
+      if (LOCAL_VS.modeAuto) {
+        return getConnectedPads().length >= 2 ? 0 : 1;
+      }
+      return LOCAL_VS.vsCpu ? 1 : 0;
+    }
+
+    function startLocalVs(opts) {
       if (TUT.active) stopTutorial(1);
       if (NET.active || NET.peer || NET.ws) stopNetMatch();
+      if (opts && opts.forcePvp) {
+        LOCAL_VS.modeAuto = 0;
+        LOCAL_VS.vsCpu = 0;
+      } else if (opts && opts.forceCpu) {
+        LOCAL_VS.modeAuto = 0;
+        LOCAL_VS.vsCpu = 1;
+      } else {
+        LOCAL_VS.vsCpu = resolveEffectiveVsCpu();
+      }
       LOCAL_VS.active = 1;
+      LOCAL_VS.resLockT = 0;
       TRN.recState = 0;
       TRN.ctrl2P = 0;
+      ai = mkAiState();
       Object.assign(LOC, mkInp());
       Object.assign(LOC2, mkInp());
       Object.assign(I, mkInp());
       Object.assign(CI, mkInp());
-      cSel = [NET.myCid, LOCAL_VS.c2];
+      const cid2 = LOCAL_VS.c2Rand ? Math.floor(Math.random() * CHARS.length) : LOCAL_VS.c2;
+      cSel = [NET.myCid, cid2];
       rw = [0, 0];
       setChars();
-      P.g = 0; E.g = 0;
+      P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0;
       round();
       updateModeUI();
+      document.getElementById('vs1').classList.remove('open');
       document.getElementById('onl').classList.remove('open');
       document.getElementById('trn').classList.remove('open');
       document.getElementById('tb').classList.remove('open');
-      pop(P, 'ローカル2P対戦開始！');
+      document.getElementById('resOverlay').classList.remove('open');
+      if (LOCAL_VS.vsCpu) {
+        pop(P, '1VS1 CPU戦(' + (CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通') + ') 開始！');
+      } else {
+        pop(P, '1VS1 2P対戦 開始！');
+      }
+    }
+
+    function startLocal2P() {
+      startLocalVs({ forcePvp: true });
     }
 
     function startLocal2PRematch() {
       if (!LOCAL_VS.active) return;
       $('resOverlay').classList.remove('open');
-      cSel = [NET.myCid, LOCAL_VS.c2];
+      LOCAL_VS.resLockT = 0;
+      ai = mkAiState();
+      const cid2 = LOCAL_VS.c2Rand ? Math.floor(Math.random() * CHARS.length) : LOCAL_VS.c2;
+      cSel = [NET.myCid, cid2];
       rw = [0, 0];
       setChars();
       P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0;
       round();
+      updateModeUI();
     }
 
     function stopLocal2P(silent) {
       LOCAL_VS.active = 0;
+      LOCAL_VS.resLockT = 0;
+      ai = mkAiState();
       Object.assign(LOC, mkInp());
       Object.assign(LOC2, mkInp());
       Object.assign(I, mkInp());
       Object.assign(CI, mkInp());
+      const ro = document.getElementById('resOverlay'); if (ro) ro.classList.remove('open');
+      const tb = document.getElementById('tb'); if (tb) tb.classList.remove('open');
+      const vs1 = document.getElementById('vs1'); if (vs1) vs1.classList.remove('open');
       if (!silent) {
         resetTrainingPos(1);
-        updateModeUI('ローカル2P対戦を終了しました（トレーニングモード）');
+        updateModeUI('1VS1対戦を終了しました（トレーニングモード）');
       }
     }
 
     function updateModeUI(customMsg) {
+      const bVs1 = document.getElementById('bVs1Btn');
+      const bVs1Menu = document.getElementById('bVs1Menu');
+      const bBackTrnMenu = document.getElementById('bBackTrnMenu');
       const bMenu = document.getElementById('bonlBtn');
       const bReset = document.getElementById('bResetBtn');
       const bRec = document.getElementById('bRecBtn');
@@ -3432,6 +3640,7 @@
       const discBtn = document.getElementById('oDiscBtn');
       const l2pStart = document.getElementById('l2pStartBtn');
       const l2pStop = document.getElementById('l2pStopBtn');
+      const vsBackTrn = document.getElementById('vsBackTrnBtn');
       const topBarEl = document.getElementById('topBar');
       if (topBarEl) topBarEl.classList.toggle('match', !!(NET.active || LOCAL_VS.active));
 
@@ -3439,7 +3648,12 @@
       const bfmBtn = document.getElementById('bfm');
       if (bhbBtn) bhbBtn.style.display = (NET.spectate || NET.active || LOCAL_VS.active) ? 'none' : '';
       if (bfmBtn) bfmBtn.style.display = (NET.spectate || NET.active || LOCAL_VS.active) ? 'none' : '';
+      if (bBackTrnMenu) bBackTrnMenu.style.display = LOCAL_VS.active ? '' : 'none';
+      if (bVs1Menu) bVs1Menu.style.display = (NET.active || NET.spectate) ? 'none' : '';
+      if (vsBackTrn) vsBackTrn.style.display = LOCAL_VS.active ? 'inline-block' : 'none';
       if (NET.spectate) {
+        if (bVs1) { bVs1.style.display = 'none'; bVs1.classList.remove('live'); }
+        bMenu.style.display = 'inline-block';
         bMenu.textContent = '👁 観戦中';
         bMenu.classList.add('live');
         bReset.style.display = 'none';
@@ -3457,6 +3671,8 @@
         discBtn.style.display = 'inline-block';
         document.getElementById('oQuickCards').style.display = 'none';
       } else if (NET.active) {
+        if (bVs1) { bVs1.style.display = 'none'; bVs1.classList.remove('live'); }
+        bMenu.style.display = 'inline-block';
         const tag = NET.mode === 'cable' ? '🔌 直結' : (NET.ranked ? '🏆 ランク' : '☕ カジュアル');
         const modeTitle = NET.mode === 'cable' ? 'Type-C直結対戦中！' : (NET.ranked ? 'ランク戦（キャラ別レート変動）中！' : 'カジュアル戦（レート変動なし）中！');
         bMenu.textContent = tag + '(' + (NET.side === 1 ? '1P' : '2P') + ')';
@@ -3476,8 +3692,15 @@
         discBtn.style.display = 'inline-block';
         document.getElementById('oQuickCards').style.display = 'none';
       } else if (LOCAL_VS.active) {
-        bMenu.textContent = '🎮 2P対戦中';
-        bMenu.classList.add('live');
+        if (bVs1) {
+          bVs1.style.display = 'inline-block';
+          bVs1.textContent = LOCAL_VS.vsCpu
+            ? ('🤖 1VS1(CPU ' + (CPU_LV_SHORT[LOCAL_VS.cpuLv] || 'Lv.4') + ')')
+            : '👥 1VS1(2P対戦)';
+          bVs1.classList.add('live');
+        }
+        bMenu.style.display = 'none';
+        bMenu.classList.remove('live');
         bReset.style.display = 'none';
         bRec.style.display = 'none';
         if (bTut) bTut.style.display = 'none';
@@ -3487,13 +3710,21 @@
         if (bOnlU) bOnlU.style.display = 'none';
         if (bChat) bChat.style.display = 'none';
         stat.style.color = '#38d9a9';
-        stat.textContent = customMsg || '1端末ローカル2P対戦中（通信ゼロ・2本先取）';
+        stat.textContent = customMsg || (LOCAL_VS.vsCpu
+          ? ('1VS1 CPU対戦中（CPU:' + (CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通') + '・2本先取）')
+          : '1VS1 ローカル2P対戦中（通信ゼロ・2本先取）');
         remBtn.style.display = 'none';
         if (backLobbyBtn) backLobbyBtn.style.display = 'none';
         discBtn.style.display = 'inline-block';
         if (l2pStart) l2pStart.style.display = 'none';
         if (l2pStop) l2pStop.style.display = 'inline-block';
       } else {
+        if (bVs1) {
+          bVs1.style.display = TUT.active ? 'none' : 'inline-block';
+          bVs1.textContent = '⚔ 1VS1対戦';
+          bVs1.classList.remove('live');
+        }
+        bMenu.style.display = 'inline-block';
         bMenu.textContent = '⚡ 対戦スタート';
         bMenu.classList.remove('live');
         bReset.style.display = TUT.active ? 'none' : 'inline-block';
@@ -3626,7 +3857,7 @@
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
         Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [], pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0, crossDive: 0, crossDir: 1 });
       }
-      P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; resetFM(); T = TUNE.roundFrames; HS = 0;
+      P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; ai = mkAiState(); resetFM(); T = TUNE.roundFrames; HS = 0;
       if (!IS_ROLLBACK) stopAllVoices();
       const ro = document.getElementById('resOverlay'); if (ro) ro.classList.remove('open');
       if ((NET.active || LOCAL_VS.active) && goT === 156) se('cd');
@@ -3684,7 +3915,7 @@
 
     function go(p, m, isCmd) {
       const prevS = p.s;
-      p.s = 'atk'; p.m = m; p.fr = 0; p.hit = 0; p.fbFired = 0; p.n = isCmd ? (m.n + '★') : m.n; p.mid = ++SID;
+      p.s = 'atk'; p.m = m; p.fr = 1; p.hit = 0; p.fbFired = 0; p.n = isCmd ? (m.n + '★') : m.n; p.mid = ++SID;
       p.pend = [];   // 技を出したら、溜めていた先行入力は消費済み
       if (prevS !== 'i') {
         const inp = (p === P) ? I : CI;
@@ -3694,6 +3925,13 @@
       p.justWoke = 0;
       p.armLeft = m.armor || (m.gb ? TUNE.gbArmorHits : 0);
       p.cmdBonus = isCmd ? 1 : 0;
+      if (m.divePress) {
+        // ★ダッシュP派生：近距離で発動した場合は相手の頭上を飛び越えて裏側へ回る（めくり）
+        const o = (p === P) ? E : P;
+        const dX = (o.x - p.x) * p.f;
+        p.crossDir = p.f;
+        p.crossDive = (dX >= -10 && dX <= 140) ? 1 : 0;
+      }
       if (isCmd) {
         p.dirHist = [];
         p.shunSeq = [];
@@ -4809,8 +5047,8 @@
       const fw = lr ? 0 : (p.f > 0 ? i.r : i.l), bk = lr ? 0 : (p.f > 0 ? i.l : i.r);
       if (p.thWin > 0 && (i.pr.T || (i.pr.P && i.pr.K))) {
         const o = p.thBy;
-        p.thWin = 0; p.s = 'bs'; p.t = TUNE.throwTechStun;
-        if (o) { o.s = 'bs'; o.t = TUNE.throwTechStun; pushApart(p, o, SEP.techEach, SEP.techEach) }
+        p.thWin = 0; p.s = 'bs'; p.t = TUNE.throwTechStun; p._noDec = 1;
+        if (o) { o.s = 'bs'; o.t = TUNE.throwTechStun; o._noDec = 1; pushApart(p, o, SEP.techEach, SEP.techEach) }
         else p.x -= p.f * SEP.techEach;
         pop(p, '投げ抜け！'); se('tech'); onTutEvent('tech', { p });
         return;
@@ -5037,7 +5275,7 @@
       if (p.bkTap > 0) p.bkTap--;
       if (!bk && p.prevBk) p.bkTap = TUNE.backstepDoubleTapWin;
       if (bk && !p.prevBk && p.bkTap > 0 && p.s === 'i' && !i.d) {
-        p.bkTap = 0; p.s = 'bstep'; p.t = TUNE.backstepFrames; p.fr = 0; p.n = 'バックステップ'; onTutEvent('bstep', { p });
+        p.bkTap = 0; p.s = 'bstep'; p.t = TUNE.backstepFrames; p.fr = 1; p.n = 'バックステップ'; onTutEvent('bstep', { p });
       }
       p.prevBk = bk;
 
@@ -5349,12 +5587,6 @@
               p.x -= spd * p.f;
             }
           }
-          if (m.divePress && p.fr === 1) {
-            // ★ダッシュP派生：近距離で発動した場合は相手の頭上を飛び越えて裏側へ回る（めくり）
-            const dX = (o.x - p.x) * p.f;
-            p.crossDir = p.f;
-            p.crossDive = (dX >= -10 && dX <= 140) ? 1 : 0;
-          }
           if (m.mv) {
             if (m.divePress && p.crossDive) {
               if (p.fr <= (m.mvEnd || 18)) {
@@ -5467,7 +5699,18 @@
               // 通常ヒット(kdなし)：地上ヒットと同じ硬直の残りで復帰（ダウンしない）
               const remain = p.spinStun - p.fr;
               p.vx = 0; p.vy = 0; p.cr = 0;
-              if (remain > 0) { p.s = 'hs'; p.t = remain } else { p.s = 'i'; p.t = 0; p.cmb = 0; p.cmbSids = [] }
+              if (remain > 0) {
+                p.s = 'hs'; p.t = remain; p._noDec = 1; p.fromSpin = 1;
+              } else {
+                // 着地と同時に復帰するフレームでも、ジャンプ／無敵技／切り返しが即発動できるよう入力解決を行う
+                p.s = 'i'; p.t = 0; p.cmb = 0; p.cmbSids = []; p.justWoke = 4; p.fromSpin = 0;
+                syncGuardState(p, o, i);
+                if (p.pend && p.pend.length) {
+                  for (const e of p.pend) i.pr[e.b] = 1;
+                  p.pend = [];
+                }
+                resolveInput(p, i);
+              }
             } else {
               startDown(p, p.spinKd || TUNE.kdDefaultFrames, p.vx * TUNE.spinLandVxMul, TUNE.spinLandBounce);
             }
@@ -5512,37 +5755,49 @@
       }
     }
 
-    // 【フェーズ3】技終了・硬直終了・ダウン終了の遷移と起き上がり1F目ガード状態の即時確定
+    // 【フェーズ0】前フレームで硬直・ダウン・技が終了した状態を通常状態へ戻す（最速行動1F遅れ＆起き上がり1F空きを解消）
     function stepRecovery(p, o, i) {
       if (p.thWin > 0) return;
       switch (p.s) {
         case 'bstep':
-          if (--p.t <= 0) { p.s = 'i'; syncGuardState(p, o, i) }
+          if (p.t <= 0) { p.s = 'i'; syncGuardState(p, o, i) }
           break;
         case 'atk': {
           const m = p.m;
-          if (m && p.fr >= m.t) {
+          if (m && m.t !== undefined && p.fr >= m.t) {
             if ((m.air || m.hop) && p.y < 0) { p.s = 'air'; if (m.hop) p.vx = 0; }
             else { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i) }
           }
           break;
         }
         case 'hs':
-          if (p._noDec) { p._noDec = 0; break; }
-          if (--p.t <= 0) { p.s = 'i'; p.cmb = 0; p.cmbSids = []; syncGuardState(p, o, i) }
+          if (p.t <= 0) {
+            const wasSpin = !!p.fromSpin;
+            p.fromSpin = 0;
+            p.s = 'i';
+            if (wasSpin) p.justWoke = 4;
+            p.cmb = 0; p.cmbSids = [];
+            syncGuardState(p, o, i);
+          }
           break;
         case 'bs':
-          if (p._noDec) { p._noDec = 0; break; }
-          if (--p.t <= 0) { p.s = 'i'; syncGuardState(p, o, i) }
+          if (p.t <= 0) { p.s = 'i'; syncGuardState(p, o, i) }
           break;
         case 'gb':
-          if (p._noDec) { p._noDec = 0; break; }
-          if (--p.t <= 0) { p.s = 'i'; pop(p, 'ブレイク復帰'); syncGuardState(p, o, i) }
+          if (p.t <= 0) { p.s = 'i'; pop(p, 'ブレイク復帰'); syncGuardState(p, o, i) }
           break;
         case 'dn':
-          if (p._noDec) { p._noDec = 0; break; }
-          if (--p.t <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.s = 'i'; p.justWoke = 4; p.cmb = 0; p.cmbSids = []; syncGuardState(p, o, i) }
+          if (p.t <= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.s = 'i'; p.justWoke = 4; p.cmb = 0; p.cmbSids = []; syncGuardState(p, o, i) }
           break;
+      }
+    }
+
+    // 【フェーズ3】状態残りフレームの減算（実際の状態遷移は次フレーム開始時の stepRecovery で行う）
+    function stepTickTimers(p) {
+      if (p.thWin > 0) return;
+      if (p.s === 'bstep' || p.s === 'hs' || p.s === 'bs' || p.s === 'gb' || p.s === 'dn') {
+        if (p._noDec) { p._noDec = 0; return; }
+        p.t--;
       }
     }
 
@@ -5612,7 +5867,7 @@
 
       if (m.rev) {
         p.hit = 1;
-        o.s = 'bs'; o.t = 18;
+        o.s = 'bs'; o.t = 18; o._noDec = 1;
         // 空中で食らっても宙に浮いたままにせず、地面に戻す（きりもみ中・ジャンプ中なども同様）
         o.y = 0; o.vy = 0; o.vx = 0; o.cr = 0; o.airUsed = 0; o.airFbUsed = 0; o.spinHits = 0; o.spinStun = 0;
         pushApart(p, o, SEP.revSelf, SEP.revFoe);
@@ -5858,7 +6113,8 @@
         }
       }
 
-      const justRecovered = (['hs', 'bs', 'gb', 'dn'].includes(TRN.prevES) && c.s === 'i');
+      const willRecoverNow = (['hs', 'bs', 'gb', 'dn'].includes(c.s) && c.t <= 0);
+      const justRecovered = willRecoverNow || (['hs', 'bs', 'gb', 'dn'].includes(TRN.prevES) && c.s === 'i');
       if (TRN.rev > 0) {
         const fw = c.f > 0 ? 'r' : 'l', bk = c.f > 0 ? 'l' : 'r';
         if (TRN.rev === 3 && ((c.s === 'dn' && c.t <= 2) || c.s === 'bs')) {
@@ -5899,51 +6155,691 @@
       if (dm === 1) { i.d = 1; return }
       if (dm === 2) { if (c.s === 'i') i.u = 1; return }
       if (dm === 3 || dm === 4) {
-        const level = (dm === 3 ? 2 : 3);
+        const level = (dm === 3 ? 2 : 6);
         cpuLogic(c, p, i, level);
       }
     }
 
+    const CPU_PROFILES = {
+      1: { tMin: 46, tRng: 22, guard: .08, aa: .00, fb: .06, pun: .05, cmb: .05, gbc: .00, tech: .00, rev: .00, oki: .05, cgb: .00, parry: .00 },
+      2: { tMin: 34, tRng: 18, guard: .20, aa: .10, fb: .18, pun: .16, cmb: .18, gbc: .00, tech: .05, rev: .05, oki: .18, cgb: .00, parry: .00 },
+      3: { tMin: 24, tRng: 15, guard: .36, aa: .25, fb: .36, pun: .32, cmb: .35, gbc: .05, tech: .14, rev: .12, oki: .36, cgb: .08, parry: .06 },
+      4: { tMin: 16, tRng: 12, guard: .52, aa: .44, fb: .56, pun: .52, cmb: .56, gbc: .20, tech: .26, rev: .22, oki: .56, cgb: .16, parry: .16 },
+      5: { tMin: 11, tRng: 10, guard: .66, aa: .64, fb: .74, pun: .70, cmb: .74, gbc: .40, tech: .40, rev: .32, oki: .72, cgb: .24, parry: .28 },
+      6: { tMin: 7,  tRng: 8,  guard: .78, aa: .80, fb: .88, pun: .84, cmb: .86, gbc: .64, tech: .54, rev: .42, oki: .86, cgb: .32, parry: .44 },
+      7: { tMin: 4,  tRng: 5,  guard: .87, aa: .92, fb: .96, pun: .94, cmb: .94, gbc: .82, tech: .68, rev: .52, oki: .94, cgb: .38, parry: .60 },
+      8: { tMin: 2,  tRng: 3,  guard: .94, aa: .98, fb: 1.0, pun: .99, cmb: .99, gbc: .95, tech: .82, rev: .62, oki: .98, cgb: .44, parry: .74 }
+    };
+
+    function applySmartGuard(c, p, i) {
+      const bk = c.f > 0 ? 'l' : 'r';
+      const nearFb = fbs.find(b => b.o === p && !b.dead && b.wait <= 0 && Math.abs(b.x - c.x) < 185);
+      if (nearFb) {
+        const fbDirKey = nearFb.dir > 0 ? 'r' : 'l';
+        i[fbDirKey] = 1;
+        const spec = FBS[nearFb.kind];
+        i.d = (spec && spec.h === 'm') ? 0 : 1;
+        return;
+      }
+      i[bk] = 1;
+      const isOverheadAtk = p.s === 'atk' && p.m && p.m.h === 'm';
+      const isAirApproach = p.y < 0 || p.s === 'air' || p.s === 'js';
+      i.d = (isOverheadAtk || isAirApproach) ? 0 : 1;
+    }
+
+    function cpuEmitMove(c, i, code, fw, bk) {
+      if (!code || code === 'x') return false;
+      const M = CHARS[c.cid].M;
+      if (code === 'w') { i[fw] = 1; return true; }
+      if (code === 'b') { i[bk] = 1; return true; }
+      if (code === 'c') { i[bk] = 1; i.d = 1; return true; }
+      if (code === 'JMPF') { i.u = 1; i[fw] = 1; return true; }
+      if (code === 'JMPB') { i.u = 1; i[bk] = 1; return true; }
+      if (code === 'JMPN') { i.u = 1; return true; }
+      if (code === 'BSTEP') { ai.bstepSeq = 3; i[bk] = 1; return true; }
+      if (code === 'REV') {
+        if (c.g < 1) return false;
+        i[bk] = 1; i.pr.SYS = 1; return true;
+      }
+      if (code === 'GB') {
+        if (c.g < .25) return false;
+        i[fw] = 1; i.pr.SYS = 1; return true;
+      }
+      if (code === 'SUP') {
+        if (!canSuper(c)) return false;
+        i.pr.SUP = 1; return true;
+      }
+      if (code === 'T') { i.pr.T = 1; return true; }
+      if (code.startsWith('CH_')) {
+        const base = code.slice(3);
+        const m = M[base];
+        if (!m || (isZonerFbMove(c, m) && hasActiveZonerFb(c))) return false;
+        if (c.cid === 2 && base === 'NS' && c.stock <= 0) return false;
+        ai.chargeGoal = 32;
+        const r = base[0], bKey = base[1];
+        if (r === 'F') i[fw] = 1; else if (r === 'B') i[bk] = 1; else if (r === 'D') i.d = 1;
+        i.pr[bKey] = 1; i.h[bKey] = 1;
+        return true;
+      }
+      if (code === 'JDK') { i.d = 1; i.pr.K = 1; return true; }
+      if (code === 'AS') { if (!M.AS || hasActiveZonerFb(c)) return false; i.pr.S = 1; return true; }
+      if (code === 'XAS') { if (!M.XAS || c.g < 1) return false; i.pr.X = 1; return true; }
+      if (code[0] === 'X') {
+        if (c.g < 1 || !M[code]) return false;
+        if (lacksStock(c, M[code]) || (isZonerFbMove(c, M[code]) && hasActiveZonerFb(c))) return false;
+        const r = code[1];
+        if (r === 'F') i[fw] = 1; else if (r === 'B') i[bk] = 1; else if (r === 'D') i.d = 1;
+        i.pr.X = 1;
+        return true;
+      }
+      const m = M[code];
+      if (!m) return false;
+      if (lacksStock(c, m) && !(c.cid === 2 && code === 'FS')) return false;
+      if (isZonerFbMove(c, m) && hasActiveZonerFb(c)) return false;
+      const r = code[0], btn = code[1];
+      if (r === 'F') i[fw] = 1; else if (r === 'B') i[bk] = 1; else if (r === 'D') i.d = 1;
+      i.pr[btn] = 1;
+      return true;
+    }
+
+    function cpuPickCancelOnHit(c, p, d, lv) {
+      const M = CHARS[c.cid].M;
+      // リーサルや高ゲージ時は超必殺キャンセル
+      if (canSuper(c) && d < 185 && (p.hp <= 4200 || Math.random() < (lv >= 7 ? .55 : .32))) {
+        if (c.cid === 2 || c.cid === 0 || d < 135) return 'SUP';
+      }
+      if (c.cid === 0) {
+        if (c.g >= 1 && d < 145 && Math.random() < .55) return d < 100 ? 'XB' : 'XN';
+        return d < 95 ? 'BS' : (!hasActiveZonerFb(c) ? 'NS' : 'FS');
+      }
+      if (c.cid === 1) {
+        if (c.g >= 1 && Math.random() < .6) return d < 105 ? 'XF' : 'XN';
+        return d < 92 ? 'FS' : 'NS';
+      }
+      if (c.cid === 2) {
+        if (c.stock > 0 && c.g >= 1 && Math.random() < .5) return 'XF';
+        if (c.stock > 0 && Math.random() < .65) return 'FS';
+        return c.g >= 1 && Math.random() < .45 ? 'XB' : 'BS';
+      }
+      if (c.cid === 3) {
+        if (c.g >= 1 && Math.random() < .6) return d < 100 ? 'XB' : 'XF';
+        return d < 108 ? 'BS' : (!hasActiveZonerFb(c) ? 'NS' : 'FS');
+      }
+      // 疾風(4)
+      if (c.g >= 1 && Math.random() < .6) return d < 120 ? 'XB' : 'XF';
+      return d < 115 ? 'BS' : 'FS';
+    }
+
+    function cpuPickPunish(c, p, d, remF, lv) {
+      const isGb = p.s === 'gb';
+      if (isGb && c.cid === 1 && d < 125 && lv >= 5 && Math.random() < .45) return 'CH_NP';
+      if (canSuper(c) && (p.hp <= 4200 || isGb || Math.random() < .45)) {
+        if (c.cid === 0 || (c.cid === 2 && d < 260) || d < 145) return 'SUP';
+      }
+      if (c.cid === 0) {
+        if (d < 85) return remF >= 14 ? 'NP' : (remF >= 9 ? 'BP' : 'DP');
+        if (d < 145) return (c.g >= 1 && remF >= 9) ? 'XB' : (remF >= 13 ? 'BS' : 'NK');
+        if (c.g >= 1) return 'XN';
+        return !hasActiveZonerFb(c) ? 'NS' : 'FK';
+      }
+      if (c.cid === 1) {
+        if (d < 92) return (remF >= 8 && Math.random() < .45) ? (c.g >= 1 ? 'XD' : 'DS') : (remF >= 7 ? 'BP' : 'DP');
+        if (d < 155) return c.g >= 1 ? 'XN' : 'FK';
+        return c.g >= 1 ? 'XB' : 'BS';
+      }
+      if (c.cid === 2) {
+        if (d < 95) return (remF >= 8 && Math.random() < .45) ? 'DS' : (remF >= 8 ? 'BP' : 'DP');
+        if (d < 155) return (c.g >= 1 && remF >= 6) ? 'XB' : 'NK';
+        return c.stock > 0 ? 'FS' : 'NS';
+      }
+      if (c.cid === 3) {
+        if (d < 95) return remF >= 15 ? 'BP' : (remF >= 7 ? 'NP' : 'DP');
+        if (d < 155) return (c.g >= 1 && remF >= 8) ? 'XB' : (remF >= 8 ? 'FK' : 'NK');
+        return c.g >= 1 ? 'XN' : 'BS';
+      }
+      // 疾風(4)
+      if (d < 95) return remF >= 11 ? 'BS' : (remF >= 8 ? 'NP' : 'DP');
+      if (d < 195) return (c.g >= 1 && remF >= 6) ? 'XF' : (remF >= 6 ? 'FS' : 'BS');
+      return c.g >= 1 ? 'XN' : 'NS';
+    }
+
+    function cpuPickAntiAir(c, lv) {
+      if (c.cid === 0) return (c.g >= 1 && lv >= 6 && Math.random() < .45) ? 'XF' : 'FS';
+      if (c.cid === 1) return (c.g >= 1 && lv >= 6 && Math.random() < .45) ? 'XF' : 'FS';
+      if (c.cid === 2) return 'BP';
+      if (c.cid === 3) return (c.g >= 1 && lv >= 6 && Math.random() < .4) ? 'XF' : (Math.random() < .62 ? 'FS' : 'BK');
+      // 疾風(4): アッパーエルボー / 当て身 / ダッシュ下くぐり
+      const r = Math.random();
+      if (r < .48) return 'BP';
+      if (r < .78) return (c.g >= 1 && lv >= 6) ? 'XD' : 'DS';
+      return 'NS';
+    }
+
     function cpuLogic(c, p, i, level) {
-      const d = Math.abs(p.x - c.x), fw = c.f > 0 ? 'r' : 'l', bk = c.f > 0 ? 'l' : 'r';
-      if (--ai.t <= 0) {
-        ai.t = (level === 2 ? 42 : 14) + (Math.random() * 18 | 0); ai.f = 1;
-        let pool = [];
-        if (c.cid === 0) pool = d > 250 ? ['w', 'NS', 'NS', 'b', 'x'] : d > 130 ? ['w', 'NK', 'FK', 'NS', 'FS', 'b'] : ['DP', 'NP', 'NK', 'BS', 'T', 'c', 'b', 'DK', 'FP'];
-        else if (c.cid === 1) pool = d > 220 ? ['w', 'w', 'BS', 'NS', 'b'] : d > 110 ? ['w', 'FK', 'NS', 'FS', 'b'] : ['DP', 'NP', 'DS', 'T', 'FP', 'DK', 'c', 'b'];
-        else if (c.cid === 2) pool = d > 220 ? ['NS', 'FS', 'BS', 'w', 'b'] : d > 120 ? ['FS', 'NK', 'FK', 'BS', 'b'] : ['DP', 'DS', 'T', 'FP', 'DK', 'BP', 'c', 'b'];
-        else if (c.cid === 3) pool = d > 230 ? ['NS', 'BS', 'DS', 'w', 'b'] : d > 120 ? ['w', 'FK', 'NS', 'DS', 'FS', 'BS', 'b'] : ['DP', 'NP', 'FP', 'DK', 'DS', 'FS', 'T', 'c', 'b'];
-        else pool = d > 220 ? ['NS', 'NS', 'FS', 'BS', 'w'] : d > 120 ? ['FS', 'BS', 'NS', 'FK', 'DS', 'b'] : ['DP', 'NP', 'FP', 'DK', 'DS', 'BS', 'T', 'c', 'b'];
-        if (c.g >= 1 && Math.random() < .2) pool.push('XF', 'XB');
-        if (c.g >= .25 && d < 110 && Math.random() < .15) pool.push('GB');
-        if (canSuper(c) && Math.random() < .25) pool.push('SUP');
-        ai.a = pool[Math.random() * pool.length | 0];
-        if (level === 3 && p.s === 'atk' && d < 150 && Math.random() < .65) ai.a = Math.random() < .5 ? 'b' : 'c';
-        if (level === 3 && (c.s === 'bs' || (c.s === 'dn' && c.t <= getupFramesOf(c)) || (c.s === 'i' && c.justWoke > 0)) && c.g >= 1 && Math.random() < .25) ai.a = 'REV';
-      }
-      const a = ai.a;
-      if (a === 'w') i[fw] = 1;
-      else if (a === 'b') i[bk] = 1;
-      else if (a === 'c') { i[bk] = 1; i.d = 1 }
-      else if (a === 'REV') { i[bk] = 1; i.pr.SYS = 1 }
-      else if (a === 'GB') { i[fw] = 1; i.pr.SYS = 1 }
-      else if (a === 'SUP') { i.pr.SUP = 1 }
-      else if (a !== 'x' && ai.f) {
-        ai.f = 0;
-        if (a === 'T') i.pr.T = 1;
-        else if (a[0] === 'X') {
-          const r = a[1]; if (r === 'F') i[fw] = 1; if (r === 'B') i[bk] = 1; if (r === 'D') i.d = 1; i.pr.X = 1;
-        } else {
-          const r = a[0]; if (r === 'F') i[fw] = 1; if (r === 'B') i[bk] = 1; if (r === 'D') i.d = 1; i.pr[a[1]] = 1;
+      const lv = Math.max(1, Math.min(8, Math.round(level || 4)));
+      const prof = CPU_PROFILES[lv] || CPU_PROFILES[4];
+      const d = Math.abs(p.x - c.x);
+      const fw = c.f > 0 ? 'r' : 'l', bk = c.f > 0 ? 'l' : 'r';
+      const willRecoverNow = (['hs', 'bs', 'gb', 'dn'].includes(c.s) && c.t <= 0) || (c.s === 'atk' && c.m && c.m.t !== undefined && c.fr >= c.m.t);
+      const isFree = (c.s === 'i') || willRecoverNow;
+
+      // 0) 相手の弾連打カウント（時間経過で減衰）
+      if (++ai.fbSpamDec >= 95) { ai.fbSpamDec = 0; if (ai.fbSpam > 0) ai.fbSpam--; }
+
+      // 1) 投げ抜け判定（1回の掴みにつき1回だけ抽選）
+      if (c.thWin > 0) {
+        if (!ai.seenThrow) {
+          ai.seenThrow = 1;
+          ai.techAct = Math.random() < prof.tech ? 1 : 0;
         }
+        if (ai.techAct) { i.pr.T = 1; return; }
+        return;
+      } else {
+        ai.seenThrow = 0;
       }
-      if (c.cid === 1 && c.s === 'atk' && c.m.k === 'BS' && c.fr === 12) {
-        i.pr[Math.random() < .5 ? 'P' : 'K'] = 1;
+
+      // 2) バクステ2連入力の継続
+      if (ai.bstepSeq > 0) {
+        ai.bstepSeq--;
+        if (ai.bstepSeq === 1) { /* 1Fニュートラル */ }
+        else { i[bk] = 1; }
+        return;
+      }
+
+      // 3) タメ技ホールド制御（メガキャノン／ギガントインパクト／タメブーメラン／業炎波／マグネットフリッカー）
+      if (c.s === 'ch') {
+        const holdKey = CHARS[c.cid].chKey === 'NP' ? 'P' : 'S';
+        const dangerClose = d < 105 && (p.s === 'atk' || p.y < -15);
+        if (c.cf >= 30 || dangerClose || ai.chargeGoal <= 0) {
+          ai.chargeGoal = 0;
+          // 離して発射！
+          return;
+        }
+        ai.chargeGoal--;
+        i.h[holdKey] = 1;
+        return;
+      }
+
+      // 4) 空中攻撃のタイミング制御（前飛びからのめくり・深当て・修羅の天墜脚／空裂波）
+      if (c.s === 'air') {
+        if (!c.airFbUsed && c.cid === 3 && lv >= 4 && d > 115 && d < 260 && c.y < -45 && c.vy > -2 && c.vy < 2.2 && Math.random() < .12) {
+          cpuEmitMove(c, i, (c.g >= 1 && Math.random() < .35) ? 'XAS' : 'AS', fw, bk);
+          return;
+        }
+        if (!c.airUsed) {
+          if (c.cid === 3 && lv >= 4 && c.y < -35 && c.vy > -1 && d > 65 && d < 140 && Math.random() < .18) {
+            cpuEmitMove(c, i, 'JDK', fw, bk);
+            return;
+          }
+          if (c.vy > 0.8 && c.y > -72 && d < 130) {
+            cpuEmitMove(c, i, Math.random() < .7 ? 'JK' : 'JP', fw, bk);
+            return;
+          }
+        }
+        return;
+      }
+
+      // 5) 疾風ダッシュ＆肉弾EXダッシュスルー中の派生制御
+      if (c.cid === 1 && c.s === 'atk' && c.m && c.m.k === 'XB' && c.fr >= 7 && c.fr <= 20) {
+        if (d < 120 || c.fr >= 15) {
+          i.pr[Math.random() < .52 ? 'P' : 'K'] = 1;
+        }
+        return;
       }
       if (c.cid === 4 && c.s === 'atk' && c.m && c.m.toggleDash) {
-        if (d < 95 && c.fr >= 4) i.pr[Math.random() < .55 ? 'P' : 'K'] = 1;
-        else if (c.fr >= 26) i.pr.S = 1;
+        if (ai.dashBack) {
+          if (c.fr >= 14 || d > 210) { ai.dashBack = 0; i.pr.S = 1; }
+          else i[bk] = 1;
+          return;
+        }
+        // 相手がジャンプしたら下をくぐり抜けてブレーキ→反撃！
+        if (p.y < -18) {
+          if (d < 45 && c.fr >= 6) { i.pr.S = 1; return; }
+          i[fw] = 1; return;
+        }
+        if (d < 125 && c.fr >= 3) {
+          if (!ai.dashGoal) {
+            const r = Math.random();
+            ai.dashGoal = r < .42 ? 'P' : r < .78 ? 'K' : 'S';
+          }
+          if (ai.dashGoal === 'S' && d < 78) { i.pr.S = 1; ai.dashGoal = ''; return; }
+          if (ai.dashGoal === 'P' && d < 122) { i.pr.P = 1; ai.dashGoal = ''; return; }
+          if (ai.dashGoal === 'K' && d < 100) { i.pr.K = 1; ai.dashGoal = ''; return; }
+        }
+        if (c.fr >= 26) { i.pr.S = 1; ai.dashGoal = ''; }
         else i[fw] = 1;
+        return;
+      } else {
+        ai.dashGoal = ''; ai.dashBack = 0;
+      }
+
+      // 6) ヒット確認コンボ＆ガード時キャンセルGB（通常技・特殊技のヒット／ガード後）
+      if (c.s === 'atk' && c.hit && c.m && !c.m.th && !c.m.air && c.fr >= c.m.s && c.fr <= c.m.s + 8) {
+        if (ai.seenComboMid !== c.mid) {
+          ai.seenComboMid = c.mid;
+          const oppWasHit = (p.s === 'hs' || p.s === 'spin');
+          const oppBlocked = (p.s === 'bs');
+          if (oppWasHit && Math.random() < prof.cmb) {
+            // 肉弾 2K -> 後ろP 連打キャンセル
+            if (c.cid === 1 && c.m.k === 'DK' && d < 88) {
+              cpuEmitMove(c, i, 'BP', fw, bk); return;
+            }
+            // 小技2P連打（初段のみ）
+            if (c.m.rapid && c.m.k === 'DP' && d < 72 && p.cmb <= 1 && Math.random() < .42) {
+              cpuEmitMove(c, i, 'DP', fw, bk); return;
+            }
+            if (c.m.c || c.m.exC) {
+              const fin = cpuPickCancelOnHit(c, p, d, lv);
+              if (cpuEmitMove(c, i, fin, fw, bk)) { ai.t = 8; return; }
+            }
+          } else if (oppBlocked) {
+            // ガードされた時：P技からのキャンセルGBでガード破壊＋ゲージ奪取を狙う！
+            if (EX_CANCEL_KEYS.has(c.m.k) && c.g >= .25 && d < 105 && Math.random() < prof.cgb) {
+              if (cpuEmitMove(c, i, 'GB', fw, bk)) { ai.t = 12; return; }
+            }
+            // 有利フレームの必殺技で攻め継続
+            if (c.m.c && Math.random() < prof.cmb * .45) {
+              if (c.cid === 0 && d < 105) { cpuEmitMove(c, i, c.g >= 1 && Math.random() < .35 ? 'XB' : 'BS', fw, bk); return; }
+              if (c.cid === 1 && d < 120) { cpuEmitMove(c, i, 'NS', fw, bk); return; }
+              if (c.cid === 2 && c.stock > 0) { cpuEmitMove(c, i, 'FS', fw, bk); return; }
+              if (c.cid === 4 && c.g >= 1 && d < 110) { cpuEmitMove(c, i, 'XB', fw, bk); return; }
+            }
+          }
+        }
+      }
+
+      // 7) 起き上がり・ガード硬直中の切り返し／守り選択
+      if (c.s === 'dn' || c.s === 'bs' || (c.s === 'i' && c.justWoke > 0)) {
+        if (c.s === 'dn') {
+          if (!ai.seenWake) {
+            ai.seenWake = 1;
+            const r = Math.random();
+            if (r < prof.rev) {
+              if (c.g >= 1 && Math.random() < .52) ai.wakeAct = 'REV';
+              else if (c.g >= 1 && (c.cid === 0 || c.cid === 1 || c.cid === 3) && Math.random() < .55) ai.wakeAct = 'XF';
+              else if (c.cid === 4 && Math.random() < .55) ai.wakeAct = c.g >= 1 ? 'XD' : 'DS';
+              else if (c.cid === 2 && c.g >= 1 && Math.random() < .5) ai.wakeAct = 'XB';
+              else ai.wakeAct = Math.random() < .5 ? 'BSTEP' : 'DP';
+            } else {
+              ai.wakeAct = 'GUARD';
+            }
+          }
+          if (c.t <= 3) {
+            if (ai.wakeAct === 'GUARD') { applySmartGuard(c, p, i); return; }
+            if (ai.wakeAct === 'REV' && c.g >= 1) { i[bk] = 1; i.pr.SYS = 1; return; }
+            if (c.t <= 1 && ai.wakeAct) { cpuEmitMove(c, i, ai.wakeAct, fw, bk); return; }
+          }
+          return;
+        }
+        ai.seenWake = 0;
+        if (c.s === 'bs') {
+          if (c.g >= 1 && d < 115 && p.s === 'atk' && Math.random() < prof.rev * .06) {
+            i[bk] = 1; i.pr.SYS = 1; return;
+          }
+          applySmartGuard(c, p, i);
+          return;
+        }
+      } else {
+        ai.seenWake = 0;
+      }
+
+      if (!isFree) return;
+
+      // 8) 敵飛び道具への超反応対策（弾連打では絶対に勝てないようにする！）
+      const enemyFb = fbs.find(b => b.o === p && !b.dead && b.wait <= 0 && (c.x - b.x) * b.dir > -16 && Math.abs(b.x - c.x) < 340);
+      const oppStartingFb = (p.s === 'atk' && p.m && p.m.fb && p.fr <= p.m.s + 4);
+      if (enemyFb || oppStartingFb) {
+        const fbKey = enemyFb ? enemyFb.sid : (p.mid + 90000);
+        const fbDist = enemyFb ? Math.abs(enemyFb.x - c.x) : d;
+        const fbSpec = enemyFb ? FBS[enemyFb.kind] : null;
+        const isBeam = !!(fbSpec && fbSpec.beam);
+        const isAirFb = !!(fbSpec && fbSpec.vy > 0);
+        if (ai.seenFbSid !== fbKey) {
+          ai.seenFbSid = fbKey;
+          ai.fbSpam = Math.min(6, ai.fbSpam + 1);
+          const reactRate = Math.min(1, prof.fb + (ai.fbSpam >= 2 ? .18 : 0));
+          if (Math.random() < reactRate) {
+            if (isBeam) {
+              ai.fbAct = 'GUARD';
+            } else if (c.cid === 0) {
+              if (canSuper(c) && d > 130 && Math.random() < .55) ai.fbAct = 'SUP';
+              else if (c.g >= 1 && fbDist > 110 && Math.random() < .48) ai.fbAct = Math.random() < .6 ? 'XN' : 'XD';
+              else if (fbDist > 120 && fbDist < 240 && !isAirFb && Math.random() < .52) ai.fbAct = Math.random() < .6 ? 'DS' : 'JMPF';
+              else if (fbDist > 230 && !hasActiveZonerFb(c) && Math.random() < .5) ai.fbAct = 'CH_NS';
+              else ai.fbAct = 'GUARD_WALK';
+            } else if (c.cid === 1) {
+              if (c.g >= 1 && fbDist < 235 && !isAirFb && Math.random() < .58) ai.fbAct = 'XB';
+              else if (fbDist >= 75 && fbDist <= 220 && !isAirFb && Math.random() < .72) ai.fbAct = 'JMPF';
+              else ai.fbAct = 'GUARD_WALK';
+            } else if (c.cid === 2) {
+              if (fbDist < 245 && !isAirFb && Math.random() < .68) ai.fbAct = (c.g >= 1 && Math.random() < .45) ? 'XB' : 'BS';
+              else if (fbDist >= 80 && fbDist <= 215 && !isAirFb && Math.random() < .6) ai.fbAct = 'JMPF';
+              else ai.fbAct = 'GUARD_WALK';
+            } else if (c.cid === 3) {
+              const r = Math.random();
+              if (fbDist < 225 && !isAirFb && r < .42) ai.fbAct = (c.g >= 1 && Math.random() < .45) ? 'XB' : 'BS';
+              else if (fbDist < 190 && r < .68) ai.fbAct = (c.g >= 1 && Math.random() < .4) ? 'XD' : 'DS';
+              else if (fbDist >= 75 && fbDist <= 225 && !isAirFb) ai.fbAct = 'JMPF';
+              else ai.fbAct = 'GUARD_WALK';
+            } else {
+              // 疾風(4)
+              const r = Math.random();
+              if (d < 175 && fbDist < 155 && r < Math.max(.38, prof.parry)) ai.fbAct = (c.g >= 1 && Math.random() < .45) ? 'XD' : 'DS';
+              else if (fbDist >= 75 && fbDist <= 225 && !isAirFb && r < .76) ai.fbAct = 'JMPF';
+              else if (c.g >= 1 && fbDist < 210 && r < .9) ai.fbAct = 'XN';
+              else ai.fbAct = 'GUARD_WALK';
+            }
+          } else {
+            ai.fbAct = 'NONE';
+          }
+        }
+        if (ai.fbAct && ai.fbAct !== 'NONE') {
+          if (ai.fbAct === 'GUARD' || ai.fbAct === 'GUARD_WALK') {
+            if (fbDist < 130) { applySmartGuard(c, p, i); return; }
+            if (ai.fbAct === 'GUARD_WALK') { i[fw] = 1; return; }
+          } else if (ai.fbAct === 'JMPF') {
+            if (fbDist < 190 && fbDist > 65) { cpuEmitMove(c, i, 'JMPF', fw, bk); ai.fbAct = 'DONE'; return; }
+            if (fbDist <= 65) { applySmartGuard(c, p, i); return; }
+            i[fw] = 1; return;
+          } else if (ai.fbAct === 'DS' || ai.fbAct === 'XD') {
+            // 疾風の当て身は弾が当たる直前に合わせて発動！
+            if (c.cid === 4) {
+              if (fbDist < 85) { cpuEmitMove(c, i, ai.fbAct, fw, bk); ai.fbAct = 'DONE'; return; }
+              i[fw] = 1; return;
+            }
+            if (cpuEmitMove(c, i, ai.fbAct, fw, bk)) { ai.fbAct = 'DONE'; return; }
+          } else if (ai.fbAct !== 'DONE') {
+            if (cpuEmitMove(c, i, ai.fbAct, fw, bk)) { ai.fbAct = 'DONE'; return; }
+          }
+        }
+      } else {
+        ai.seenFbSid = -1;
+        ai.fbAct = '';
+      }
+
+      // 9) 相手のジャンプ飛び込みに対する超反応対空
+      if ((p.y < -18 || p.s === 'air') && d < 160) {
+        if (!ai.seenAir) {
+          ai.seenAir = 1;
+          ai.airAct = Math.random() < prof.aa ? cpuPickAntiAir(c, lv) : (Math.random() < prof.guard ? 'GUARD' : '');
+        }
+        if (ai.airAct === 'GUARD') { applySmartGuard(c, p, i); return; }
+        if (ai.airAct && d < 140 && p.y > -120) {
+          if (cpuEmitMove(c, i, ai.airAct, fw, bk)) { ai.airAct = ''; ai.t = 10; return; }
+        }
+      } else {
+        ai.seenAir = 0; ai.airAct = '';
+      }
+
+      // 10) 相手の攻撃に対する超反応（GB返し・当て身・ガード・後隙パニッシュ）
+      if (p.s === 'atk' && p.m) {
+        const pm = p.m;
+        const actEnd = pm.hit2 ? (pm.hit2.s + pm.hit2.a) : (pm.s + (pm.a || 0));
+        const reach = CW + (pm.r || 1.2) * CW + (pm.mv > 0 ? Math.abs(pm.mv) * 6 : 0) + 18;
+        const inThreat = d < Math.max(130, reach);
+
+        if (ai.seenMid !== p.mid) {
+          ai.seenMid = p.mid;
+          ai.reactAct = '';
+          // (a) ガードブレイクを見てからのGB返し！
+          if (pm.gb && p.fr < pm.s && d < 170 && c.g >= .25 && Math.random() < prof.gbc) {
+            ai.reactAct = 'GB';
+          // (b) 疾風キャラの当て身反応（打撃を見て2SP / 0F EX当て身）
+          } else if (c.cid === 4 && !pm.th && !pm.gb && pm.d !== undefined && inThreat && p.fr < actEnd && Math.random() < prof.parry) {
+            ai.reactAct = (c.g >= 1 && (p.fr >= pm.s - 3 || Math.random() < .42)) ? 'XD' : 'DS';
+          // (c) 通常攻撃・中下段ガード
+          } else if (!pm.th && pm.d !== undefined && inThreat && p.fr < actEnd && Math.random() < prof.guard) {
+            ai.reactAct = 'GUARD';
+          // (d) 投げ／コマ投げを見てバクステorジャンプ逃げ
+          } else if (pm.th && d < 115 && p.fr < actEnd && Math.random() < prof.guard * .75) {
+            ai.reactAct = Math.random() < .55 ? 'JMPF' : 'BSTEP';
+          }
+        }
+        // 相手の後隙（パニッシュ確定フレーム）を超反応で狩る！
+        const remF = (pm.t || 0) - p.fr;
+        if (p.fr >= actEnd && remF >= 6 && d < 240 && ai.reactAct !== 'PUN_DONE') {
+          if (Math.random() < prof.pun) {
+            const punMove = cpuPickPunish(c, p, d, remF, lv);
+            if (cpuEmitMove(c, i, punMove, fw, bk)) {
+              ai.reactAct = 'PUN_DONE';
+              ai.t = 8;
+              return;
+            }
+          } else {
+            ai.reactAct = 'PUN_DONE';
+          }
+        }
+        if (ai.reactAct === 'GB' && p.fr < pm.s) {
+          if (cpuEmitMove(c, i, 'GB', fw, bk)) { ai.reactAct = 'DONE'; return; }
+        }
+        if ((ai.reactAct === 'DS' || ai.reactAct === 'XD') && p.fr >= pm.s - (ai.reactAct === 'XD' ? 2 : 5) && p.fr < actEnd) {
+          if (cpuEmitMove(c, i, ai.reactAct, fw, bk)) { ai.reactAct = 'DONE'; return; }
+        }
+        if ((ai.reactAct === 'JMPF' || ai.reactAct === 'BSTEP') && p.fr < actEnd) {
+          if (cpuEmitMove(c, i, ai.reactAct, fw, bk)) { ai.reactAct = 'DONE'; return; }
+        }
+        if (ai.reactAct === 'GUARD' && p.fr < actEnd && inThreat) {
+          applySmartGuard(c, p, i);
+          return;
+        }
+      } else {
+        ai.seenMid = -1;
+        ai.reactAct = '';
+      }
+
+      // 11) ガードブレイク中の相手へ最大反撃！
+      if (p.s === 'gb') {
+        if (d > 105 && c.cid !== 0) {
+          if (c.cid === 4 && d > 155) { cpuEmitMove(c, i, 'NS', fw, bk); return; }
+          i[fw] = 1; return;
+        }
+        const gbPun = cpuPickPunish(c, p, d, p.t, lv);
+        if (cpuEmitMove(c, i, gbPun, fw, bk)) { ai.t = 10; return; }
+      }
+
+      // 12) 空中きりもみ浮き(spin)への追撃コンボ！
+      if (p.s === 'spin' && Math.random() < prof.cmb) {
+        if (d > 102) { i[fw] = 1; return; }
+        if (p.y > -92) {
+          const jug = canSuper(c) && p.hp <= 4000 ? 'SUP'
+            : (c.cid === 3 || c.cid === 1 || c.cid === 0) ? (c.g >= 1 && Math.random() < .4 ? 'XF' : 'FS')
+            : 'DP';
+          if (cpuEmitMove(c, i, jug, fw, bk)) { ai.t = 8; return; }
+        }
+        return;
+      }
+
+      // 13) ヒット硬直中の相手への目押し追撃（+4Fダブルニー→2P、引き寄せ+14F→コンボ、飛び込み着地後コンボ等！）
+      if (p.s === 'hs' && p.t >= 4 && d < 115 && Math.random() < prof.cmb) {
+        let linkMove = 'DP';
+        if (canSuper(c) && p.hp <= 3800) linkMove = 'SUP';
+        else if (p.t >= 11 && c.cid === 4 && d < 95) linkMove = 'BS';
+        else if (p.t >= 8 && c.cid === 4 && d < 95) linkMove = 'NP';
+        else if (p.t >= 7 && c.cid === 3 && d < 95) linkMove = 'NP';
+        else if (p.t >= 6 && c.cid === 1 && d < 95) linkMove = 'NP';
+        else if (p.t >= 9 && c.cid === 0 && d < 90) linkMove = 'BP';
+        else if (p.t >= 5 && c.cid === 1 && d < 78) linkMove = 'DK';
+        else linkMove = 'DP';
+        if (cpuEmitMove(c, i, linkMove, fw, bk)) { ai.t = 6; return; }
+      }
+
+      // 14) ダウン起き攻め（多彩な択：下段・中段・投げ/コマ投げ・GB・シミー・タメ弾）
+      if (p.s === 'dn') {
+        if (!ai.seenOki) {
+          ai.seenOki = 1;
+          if (Math.random() < prof.oki) {
+            const opts = c.cid === 0 ? ['zone_oki', 'mid', 'low', 'throw', 'gb', 'shimmy']
+              : c.cid === 1 ? ['cmd_th', 'low', 'mid', 'throw', 'gb', 'shimmy']
+              : c.cid === 2 ? ['stock_oki', 'cmd_th', 'low', 'mid', 'throw', 'shimmy']
+              : c.cid === 3 ? ['low', 'mid', 'throw', 'gb', 'shimmy', 'super_oki']
+              : ['low', 'mid', 'dash_oki', 'throw', 'gb', 'shimmy'];
+            ai.okiAct = opts[(ai.mixIdx++ + (Math.random() * opts.length | 0)) % opts.length];
+          } else {
+            ai.okiAct = 'none';
+          }
+        }
+        if (ai.okiAct === 'zone_oki') {
+          if (d < 160) { i[bk] = 1; return; }
+          if (!hasActiveZonerFb(c) && p.t <= 22) { cpuEmitMove(c, i, p.t >= 18 ? 'CH_NS' : 'NS', fw, bk); ai.okiAct = 'done'; return; }
+          return;
+        }
+        if (ai.okiAct === 'stock_oki') {
+          if (c.stock < 3 && p.t >= 18) { cpuEmitMove(c, i, 'NS', fw, bk); ai.okiAct = 'done'; return; }
+          if (c.stock > 0 && p.t <= 12) { cpuEmitMove(c, i, 'FS', fw, bk); ai.okiAct = 'done'; return; }
+          i[fw] = 1; return;
+        }
+        if (ai.okiAct === 'dash_oki' && c.cid === 4) {
+          if (d > 110 && p.t <= 14) { cpuEmitMove(c, i, 'NS', fw, bk); ai.okiAct = 'done'; return; }
+          if (d <= 110 && p.t <= 8) { cpuEmitMove(c, i, 'BS', fw, bk); ai.okiAct = 'done'; return; }
+          i[fw] = 1; return;
+        }
+        if (ai.okiAct === 'shimmy') {
+          if (p.t > 12 && d > 82) { i[fw] = 1; return; }
+          if (p.t <= 10) { i[bk] = 1; return; }
+          return;
+        }
+        if (ai.okiAct !== 'none' && ai.okiAct !== 'done') {
+          const wantDist = (ai.okiAct === 'throw' || ai.okiAct === 'cmd_th' || ai.okiAct === 'super_oki') ? 76 : 92;
+          if (d > wantDist) {
+            if (c.cid === 4 && d > 160 && p.t > 16) { cpuEmitMove(c, i, 'NS', fw, bk); return; }
+            i[fw] = 1; return;
+          }
+          let mv = 'DK';
+          if (ai.okiAct === 'low') mv = (c.cid === 4 && Math.random() < .5) ? 'BS' : 'DK';
+          else if (ai.okiAct === 'mid') mv = 'FP';
+          else if (ai.okiAct === 'throw') mv = 'T';
+          else if (ai.okiAct === 'cmd_th') mv = (c.g >= 1 && Math.random() < .4) ? 'XD' : 'DS';
+          else if (ai.okiAct === 'gb') mv = c.g >= .25 ? 'GB' : 'FP';
+          else if (ai.okiAct === 'super_oki') mv = canSuper(c) ? 'SUP' : 'T';
+          const mvSpec = CHARS[c.cid].M[mv];
+          const meatyTiming = mvSpec ? Math.max(1, (mvSpec.s || 6) - (mvSpec.th ? 1 : 0)) : 5;
+          if (p.t <= meatyTiming) {
+            if (cpuEmitMove(c, i, mv, fw, bk)) { ai.okiAct = 'done'; ai.t = 8; return; }
+          }
+          return;
+        }
+      } else {
+        ai.seenOki = 0; ai.okiAct = '';
+      }
+
+      // 15) 戦術プランのローテーション（攻め方・間合い管理を多彩に変化）
+      if (--ai.planT <= 0) {
+        ai.planT = 55 + (Math.random() * 75 | 0);
+        const plans = c.cid === 0 ? ['zone', 'zone', 'poke', 'rush', 'bait']
+          : c.cid === 1 ? ['rush', 'rush', 'mix', 'bait', 'poke']
+          : c.cid === 2 ? ['stock', 'zone', 'rush', 'mix', 'bait']
+          : c.cid === 3 ? ['rush', 'mix', 'poke', 'air', 'bait']
+          : ['dash', 'poke', 'mix', 'bait', 'rush'];
+        ai.plan = plans[Math.random() * plans.length | 0];
+      }
+
+      // 16) キャラ固有の立ち回り＆崩し択の決定
+      if (--ai.t <= 0) {
+        ai.t = prof.tMin + (Math.random() * prof.tRng | 0);
+        ai.f = 1;
+        let pool = [];
+        const hasFbOut = hasActiveZonerFb(c);
+        const nearCornerSelf = (c.x < 95 && c.f > 0) || (c.x > W - 95 && c.f < 0);
+
+        if (c.cid === 0) {
+          // 弾キャラ：遠距離砲台＆削り・中距離牽制・近距離エナジーナックル/崩し
+          if (d > 240) {
+            pool = hasFbOut ? ['w', 'w', 'DS', 'b'] : ['NS', 'NS', 'DS', 'CH_NS', 'w'];
+            if (c.g >= 1) pool.push('XN', 'XD');
+            if (ai.plan === 'rush') pool.push('w', 'w', 'JMPF');
+          } else if (d > 125) {
+            pool = ['NK', 'FK', 'DK', 'BS', 'w', 'b'];
+            if (!hasFbOut) pool.push('NS', 'DS');
+            if (c.g >= 1) pool.push('XB', 'XN');
+          } else {
+            pool = ['DP', 'DK', 'FP', 'BS', 'T', 'NP', 'BK', 'b'];
+            if (c.g >= 1) pool.push('XB', 'XB');
+            if (c.g >= .25) pool.push('GB');
+            if (nearCornerSelf) pool.push('JMPF', 'BSTEP');
+          }
+          if (canSuper(c) && (p.hp <= 3400 || Math.random() < .28)) pool.push('SUP');
+        } else if (c.cid === 1) {
+          // 肉弾キャラ：高速歩き＆ダッシュ急接近、密着のコマ投げ／下段2K→4P／中段の破壊的択
+          if (d > 210) {
+            pool = ['w', 'w', 'BS', 'NS', 'JMPF'];
+            if (c.g >= 1) pool.push('XB', 'XN');
+          } else if (d > 105) {
+            pool = ['w', 'w', 'FK', 'NS', 'BS', 'JMPF', 'BK'];
+            if (c.g >= 1) pool.push('XB', 'XN');
+          } else {
+            pool = ['DS', 'DS', 'DK', 'DK', 'FP', 'DP', 'T', 'BP', 'NP', 'BSTEP'];
+            if (c.g >= 1) pool.push('XD', 'XD', 'XN');
+            if (c.g >= .25) pool.push('GB', 'GB');
+            if (ai.plan === 'bait') pool.push('b', 'BSTEP', 'NK');
+          }
+          if (canSuper(c) && d < 165) pool.push('SUP', 'SUP');
+        } else if (c.cid === 2) {
+          // 特殊キャラ：ストック＆弾Lv育成、ブーメラン設置からの連携、スライド裏抜け、エナジーソウ
+          if (c.stock <= 0 && d > 150) {
+            pool = c.g >= 1 && Math.random() < .45 ? ['XN', 'NS', 'NS'] : ['NS', 'NS', 'BS', 'w'];
+          } else if (d > 215) {
+            pool = c.stock > 0 ? ['FS', 'FS', 'CH_NS', 'BS', 'w'] : ['NS', 'BS', 'w'];
+            if (c.stock < 4) pool.push('NS');
+            if (c.g >= 1) pool.push(c.stock > 0 ? 'XF' : 'XN', 'XB');
+          } else if (d > 115) {
+            pool = ['NK', 'FK', 'BS', 'w', 'b'];
+            if (c.stock > 0) pool.push('FS', 'FS');
+            if (c.g >= 1) pool.push('XB', 'XD');
+          } else {
+            pool = ['DS', 'DS', 'DP', 'DK', 'FP', 'T', 'BP', 'BS'];
+            if (c.g >= 1) pool.push('XD', 'XD', 'XB');
+            if (c.g >= .25) pool.push('GB');
+            if (c.stock > 0 && Math.random() < .35) pool.push('FS');
+          }
+          if (canSuper(c) && d > 95) pool.push('SUP', 'SUP');
+        } else if (c.cid === 3) {
+          // 修羅キャラ：高速ラッシュ・空中機動・旋風脚浮かせ・影歩裏回り・高火力通常技
+          if (d > 215) {
+            pool = ['w', 'w', 'BS', 'DS', 'JMPF'];
+            if (!hasFbOut) pool.push('NS', 'CH_NS');
+            if (c.g >= 1) pool.push('XN', 'XD');
+          } else if (d > 110) {
+            pool = ['w', 'FK', 'NK', 'BS', 'DS', 'JMPF', 'b'];
+            if (!hasFbOut) pool.push('NS');
+            if (c.g >= 1) pool.push('XB', 'XD');
+            if (ai.plan === 'air') pool.push('JMPF', 'JMPF');
+          } else {
+            pool = ['DP', 'NK', 'NP', 'DK', 'FP', 'BP', 'T', 'DS', 'BS', 'BSTEP'];
+            if (c.g >= 1) pool.push('XB', 'XD', 'XF');
+            if (c.g >= .25) pool.push('GB');
+          }
+          if (canSuper(c) && d < 140) pool.push('SUP', 'SUP');
+        } else {
+          // 疾風キャラ：疾風ダッシュの高跳躍2択(中段プレス/コマ投げ)・長リーチフリッカー＆引き寄せ・ダブルニー・当て身
+          if (d > 205) {
+            pool = ['NS', 'NS', 'FS', 'CH_FS', 'BS'];
+            if (c.g >= 1) pool.push('XN', 'XF');
+          } else if (d > 110) {
+            pool = ['FS', 'FS', 'CH_FS', 'BS', 'NS', 'FK', 'b'];
+            if (c.g >= 1) pool.push('XF', 'XB', 'XN');
+            if (ai.plan === 'dash') pool.push('NS', 'NS');
+          } else {
+            pool = ['DP', 'BS', 'BS', 'DK', 'FP', 'T', 'NP', 'NS', 'BK'];
+            if (c.g >= 1) pool.push('XB', 'XB', 'XF');
+            if (c.g >= .25) pool.push('GB');
+            if (ai.plan === 'bait') pool.push('DS', 'BSTEP');
+          }
+          if (canSuper(c) && d < 155) pool.push('SUP', 'SUP');
+        }
+
+        ai.a = pool[Math.random() * pool.length | 0];
+      }
+
+      const a = ai.a;
+      if (a === 'w' || a === 'b' || a === 'c') {
+        cpuEmitMove(c, i, a, fw, bk);
+      } else if (a !== 'x' && ai.f) {
+        ai.f = 0;
+        if (!cpuEmitMove(c, i, a, fw, bk)) {
+          // ゲージ不足・弾制限などで出せなかった時は前歩きor小技にフォールバック
+          if (d > 110) i[fw] = 1;
+          else cpuEmitMove(c, i, 'DP', fw, bk);
+        }
       }
     }
 
@@ -6035,8 +6931,8 @@
          行動できるようになった瞬間（またはキャンセル受付中）に「今押した」として発動させる。
          ・対象ボタン: BUFFER_KEYS    ・溜められる状態: BUFFER_STATES（起き上がりは別途 wakeupBuf で対応）
          ・技を出す(go)と溜めた入力は消費される */
-    const BUFFER_KEYS = ['P', 'K', 'S', 'T', 'X', 'SYS'];
-    const BUFFER_STATES = new Set(['atk', 'hs', 'bs', 'gb', 'bstep']);
+    const BUFFER_KEYS = ['P', 'K', 'S', 'T', 'X', 'SYS', 'SUP'];
+    const BUFFER_STATES = new Set(['atk', 'hs', 'bs', 'gb', 'bstep', 'spin']);
     function bufferInputs(p, inp) {
       if (TUNE.inputBufferFrames <= 0) { p.pend = []; return }
       // (1) 行動可能(通常状態 / ヒット・ガード後のキャンセル受付中)になったら、溜めた入力を「押した」扱いにする
@@ -6086,19 +6982,20 @@
         }
       }
 
+      P._noDec = 0; E._noDec = 0;
+      TRN.prevES = E.s;   // 「このフレーム開始時」の状態を記録
+      stepRecovery(P, E, I);
+      stepRecovery(E, P, CI);
+
       processInputBuffer(P, I);
       processInputBuffer(E, CI);
       bufferInputs(P, I);
       bufferInputs(E, CI);
 
-      P._noDec = 0; E._noDec = 0;
-      TRN.prevES = E.s;   // 「このフレーム開始時」の状態を記録
       stepAction(P, E, I);
       stepAction(E, P, CI);
       stepCombat(P, E);
       stepCombat(E, P);
-      stepRecovery(P, E, I);
-      stepRecovery(E, P, CI);
       I.pr = {};
       CI.pr = {};
 
@@ -6239,6 +7136,8 @@
       for (const q of [P, E]) q.x = Math.max(20, Math.min(W - 20, q.x));
 
       recordFM();
+      stepTickTimers(P);
+      stepTickTimers(E);
 
       // 体力赤ゲージの遅れて減る演出
       for (const q of [P, E]) {
@@ -6280,10 +7179,12 @@
           }
           if (w >= 0) rw[w]++;
           const wChar = w === 0 ? CHARS[P.cid].name : w === 1 ? CHARS[E.cid].name : '';
-          msg = w < 0 ? 'DRAW（引き分け）' : (w === 0 ? `1P (${wChar}) WIN!` : `2P (${wChar}) WIN!`);
+          const p2Tag = (LOCAL_VS.active && LOCAL_VS.vsCpu) ? 'CPU' : '2P';
+          msg = w < 0 ? 'DRAW（引き分け）' : (w === 0 ? `1P (${wChar}) WIN!` : `${p2Tag} (${wChar}) WIN!`);
           ph = 1; pt = TUNE.roundEndPause;
           if (rw[0] >= TUNE.roundsToWin || rw[1] >= TUNE.roundsToWin) {
             ph = 2;
+            if (LOCAL_VS.active) LOCAL_VS.resLockT = 28;
             if (!IS_ROLLBACK) {
               showResultOverlay();
               reportNetMatchResultIfNeeded();
@@ -6470,14 +7371,38 @@
       if (NET.spectate) return;
 
       if (LOCAL_VS.active) {
-        const pads = getConnectedPads();
-        copyLocTo(I);
-        copyLoc2To(CI);
-        if (pads.length >= 2 || LOCAL_VS.assign === 1) {
-          if (pads[0]) mergePadToInp(pads[0], 0, I);
-          if (pads[1]) mergePadToInp(pads[1], 1, CI);
+        if (['vs1', 'kcModal', 'visModal', 'ml', 'onl'].some(id => { const el = $(id); return el && el.classList.contains('open'); })) {
+          return;
+        }
+        if (ph === 2) {
+          if (LOCAL_VS.resLockT > 0) LOCAL_VS.resLockT--;
+          handleLocalVsResultPads();
+          clearInp(I);
+          clearInp(CI);
         } else {
-          if (pads[0]) mergePadToInp(pads[0], 0, CI);
+          const pads = getConnectedPads();
+          const useSwap = pads.length >= 2 && LOCAL_VS.swapPads;
+          const pad1 = useSwap ? pads[1] : pads[0];
+          const pad2 = useSwap ? pads[0] : pads[1];
+          const slot1 = useSwap ? 1 : 0;
+          const slot2 = useSwap ? 0 : 1;
+          copyLocTo(I);
+          if (LOCAL_VS.vsCpu) {
+            if (pad1) mergePadToInp(pad1, slot1, I);
+            clearInp(CI);
+            if (ph === 0 && goT <= 48) {
+              cpuLogic(E, P, CI, LOCAL_VS.cpuLv);
+            }
+          } else {
+            copyLoc2To(CI);
+            if (pads.length >= 2) {
+              if (pad1) mergePadToInp(pad1, slot1, I);
+              if (pad2) mergePadToInp(pad2, slot2, CI);
+            } else if (pads.length === 1) {
+              if (LOCAL_VS.assign === 1) mergePadToInp(pads[0], 0, I);
+              else mergePadToInp(pads[0], 0, CI);
+            }
+          }
         }
       } else {
         if (TRN.recState === 1) {
@@ -8245,7 +9170,7 @@
           drawMarker(NET.side === 1 ? P : E, 'YOU', '#6fe3ff');
         } else if (LOCAL_VS.active) {
           drawMarker(P, '1P', '#4aa3ff');
-          drawMarker(E, '2P', '#ff6b6b');
+          drawMarker(E, LOCAL_VS.vsCpu ? 'CPU' : '2P', LOCAL_VS.vsCpu ? '#ff922b' : '#ff6b6b');
         }
       }
       drawBoxes(P); drawBoxes(E);
@@ -8731,7 +9656,7 @@
           sub = `${pname} [${CHARS[q.cid].name}]${rkTxt}${stTxt}`;
           if (NET.active && ((l && NET.side === 1) || (!l && NET.side === 2))) sub += '(あなた)';
         }
-        if (LOCAL_VS.active) sub += l ? '(1P)' : '(2P)';
+        if (LOCAL_VS.active) sub += l ? '(1P)' : (LOCAL_VS.vsCpu ? `(CPU ${CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通'})` : '(2P)');
         if (!isMatch && !l) {
           const dumLbl = ['立ち', 'しゃがみ', 'ジャンプ', 'CPU弱', 'CPU強', 'REC再生'][TRN.dummy];
           sub += ' [' + dumLbl + ']';
@@ -8753,6 +9678,13 @@
         X.textAlign = 'center';
         X.fillStyle = NET.ranked ? '#ffd34d' : '#38d9a9';
         X.fillText(NET.ranked ? 'RANKED' : 'CASUAL', W / 2, 46);
+        X.restore();
+      } else if (LOCAL_VS.active) {
+        X.save();
+        X.font = 'bold 9.5px system-ui';
+        X.textAlign = 'center';
+        X.fillStyle = LOCAL_VS.vsCpu ? '#ff922b' : '#6fe3ff';
+        X.fillText(LOCAL_VS.vsCpu ? `1VS1 CPU(${CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通'})` : '1VS1 2P対戦', W / 2, 46);
         X.restore();
       }
 
@@ -9179,6 +10111,13 @@
         X.fillStyle = '#fff'; X.font = 'bold 12px system-ui'; X.textAlign = 'center';
         X.fillText('★超必殺 (EX+SP / EX+S / タップ)', bx + 92, 76);
       }
+      if (LOCAL_VS.active && !LOCAL_VS.vsCpu && canSuper(E) && ph === 0 && cutT === 0) {
+        const bx2 = W - 197;
+        X.fillStyle = 'rgba(255,119,233,.34)'; X.fillRect(bx2, 58, 185, 28);
+        X.strokeStyle = '#ff77e9'; X.lineWidth = 2; X.strokeRect(bx2, 58, 185, 28);
+        X.fillStyle = '#fff'; X.font = 'bold 12px system-ui'; X.textAlign = 'center';
+        X.fillText('★2P超必殺OK (EX+SP / EX+S)', bx2 + 92, 76);
+      }
 
       if (NET.spectate && !NET.specLastAt) {
         X.save();
@@ -9205,9 +10144,13 @@
         );
         X.restore();
       } else if (LOCAL_VS.active) {
+        const pCnt = getConnectedPads().length;
         X.save(); X.font = '9px system-ui'; X.textAlign = 'right';
-        X.fillStyle = '#38d9a9';
-        X.fillText('1端末・パッド2P対戦 (遅延0F)', W - 6, 346);
+        X.fillStyle = LOCAL_VS.vsCpu ? '#ffb347' : '#38d9a9';
+        const modeTxt = LOCAL_VS.vsCpu
+          ? `1VS1 CPU対戦 (強さ:${CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通'}${pCnt >= 1 ? ' / パッド接続中' : ''})`
+          : `1VS1 2P対戦 (${pCnt >= 2 ? 'コントローラー2台' : pCnt === 1 ? 'パッド1台＋キーボード' : 'キーボード2P'} / 遅延0F)`;
+        X.fillText(modeTxt, W - 6, 346);
         X.restore();
       }
 
@@ -9336,6 +10279,54 @@
       if (s && !st[sb]) dst.pr.SUP = 1;
       st[sb] = s;
     }
+    const RES_PAD_ST = [{}, {}];
+    function handleLocalVsResultPads() {
+      if (!LOCAL_VS.active || ph !== 2) return;
+      const pads = getConnectedPads();
+      const useSwap = pads.length >= 2 && LOCAL_VS.swapPads;
+      const p1Pad = useSwap ? pads[1] : pads[0];
+      const p2Pad = (!LOCAL_VS.vsCpu && pads.length >= 2) ? (useSwap ? pads[0] : pads[1]) : null;
+      const canAct = LOCAL_VS.resLockT <= 0;
+      const readNav = (g, st) => {
+        if (!g) return null;
+        const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+        const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+        const l = b(14) || ax < -.55;
+        const r = b(15) || ax > .55;
+        const u = b(12) || ay < -.55;
+        const d = b(13) || ay > .55;
+        const ok = b(PAD_MAP.P) || b(9);
+        const out = {
+          l: l && !st.l, r: r && !st.r, u: u && !st.u, d: d && !st.d, ok: ok && !st.ok
+        };
+        st.l = l; st.r = r; st.u = u; st.d = d; st.ok = ok;
+        return out;
+      };
+      const n1 = readNav(p1Pad, RES_PAD_ST[0]);
+      const n2 = readNav(p2Pad, RES_PAD_ST[1]);
+      if (!canAct) return;
+      if (n1) {
+        if (n1.l || n1.r) {
+          NET.myCid = (NET.myCid + (n1.r ? 1 : CHARS.length - 1)) % CHARS.length;
+          syncLocal2PResUI(); se('chg'); return;
+        }
+        if (LOCAL_VS.vsCpu && (n1.u || n1.d)) {
+          LOCAL_VS.c2Rand = 0;
+          LOCAL_VS.c2 = (LOCAL_VS.c2 + (n1.d ? 1 : CHARS.length - 1)) % CHARS.length;
+          syncLocal2PResUI(); se('chg'); return;
+        }
+        if (n1.ok) { startLocal2PRematch(); return; }
+      }
+      if (n2) {
+        if (n2.l || n2.r) {
+          LOCAL_VS.c2Rand = 0;
+          LOCAL_VS.c2 = (LOCAL_VS.c2 + (n2.r ? 1 : CHARS.length - 1)) % CHARS.length;
+          syncLocal2PResUI(); se('chg'); return;
+        }
+        if (n2.ok) { startLocal2PRematch(); return; }
+      }
+    }
+
     function pollPad() {
       if (LOCAL_VS.active) return;
       const pads = getConnectedPads();
@@ -9408,7 +10399,10 @@
       setOctHighlight(dirKey);
     }
     d.addEventListener('pointerdown', e => {
-      if (ph === 2 && !NET.active) { rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round(); return }
+      if (ph === 2 && !NET.active) {
+        if (LOCAL_VS.active) { if (LOCAL_VS.resLockT <= 0) startLocal2PRematch(); return }
+        rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round(); return
+      }
       if (ph === 2 && NET.active) { requestNetRematch(); return }
       pid = e.pointerId; d.setPointerCapture(pid); setStick(e.clientX, e.clientY);
     });
@@ -9424,7 +10418,10 @@
     };
     d.addEventListener('pointerup', endStick); d.addEventListener('pointercancel', endStick);
     C.addEventListener('pointerdown', () => {
-      if (ph === 2 && !NET.active) { rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round() }
+      if (ph === 2 && !NET.active) {
+        if (LOCAL_VS.active) { if (LOCAL_VS.resLockT <= 0) startLocal2PRematch(); }
+        else { rw = [0, 0]; P.g = 0; E.g = 0; P.boomLv = 0; E.boomLv = 0; round() }
+      }
       else if (ph === 2 && NET.active) { requestNetRematch() }
     });
 
@@ -9466,24 +10463,41 @@
       if (e.repeat) return;
       if (kmArrow[e.code] && (LOCAL_VS.active || ARCADE_MODE)) e.preventDefault();
       if (LOCAL_VS.active && ph === 2) {
+        if (LOCAL_VS.resLockT > 0) return;
         if (e.code === 'KeyA' || e.code === 'KeyD') {
           NET.myCid = (NET.myCid + (e.code === 'KeyD' ? 1 : CHARS.length - 1)) % CHARS.length;
           syncLocal2PResUI(); se('chg'); return;
         }
         if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
-          LOCAL_VS.c2 = (LOCAL_VS.c2 + (e.code === 'ArrowRight' ? 1 : CHARS.length - 1)) % CHARS.length;
+          if (LOCAL_VS.vsCpu) {
+            NET.myCid = (NET.myCid + (e.code === 'ArrowRight' ? 1 : CHARS.length - 1)) % CHARS.length;
+          } else {
+            LOCAL_VS.c2Rand = 0;
+            LOCAL_VS.c2 = (LOCAL_VS.c2 + (e.code === 'ArrowRight' ? 1 : CHARS.length - 1)) % CHARS.length;
+          }
           syncLocal2PResUI(); se('chg'); return;
         }
-        if (e.code === 'Enter' || kb[e.code] === 'P' || kb2[e.code] === 'P') {
+        if (LOCAL_VS.vsCpu && (e.code === 'KeyW' || e.code === 'KeyS' || e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+          LOCAL_VS.c2Rand = 0;
+          LOCAL_VS.c2 = (LOCAL_VS.c2 + ((e.code === 'KeyS' || e.code === 'ArrowDown') ? 1 : CHARS.length - 1)) % CHARS.length;
+          syncLocal2PResUI(); se('chg'); return;
+        }
+        if (e.code === 'Enter' || kb[e.code] === 'P' || (!LOCAL_VS.vsCpu && kb2[e.code] === 'P')) {
           startLocal2PRematch(); return;
         }
         return;
       }
       if (LOCAL_VS.active) {
-        if (km1[e.code]) LOC[km1[e.code]] = 1;
-        if (kmArrow[e.code]) LOC2[kmArrow[e.code]] = 1;
-        if (kb[e.code] && kb[e.code] !== 'RESET') { LOC.h[kb[e.code]] = 1; pushBtn(kb[e.code]) }
-        if (kb2[e.code]) { LOC2.h[kb2[e.code]] = 1; pushBtn2(kb2[e.code]) }
+        if (LOCAL_VS.vsCpu) {
+          if (km1[e.code]) LOC[km1[e.code]] = 1;
+          if (kmArrow[e.code]) LOC[kmArrow[e.code]] = 1;
+          if (kb[e.code] && kb[e.code] !== 'RESET') { LOC.h[kb[e.code]] = 1; pushBtn(kb[e.code]) }
+        } else {
+          if (km1[e.code]) LOC[km1[e.code]] = 1;
+          if (kmArrow[e.code]) LOC2[kmArrow[e.code]] = 1;
+          if (kb[e.code] && kb[e.code] !== 'RESET') { LOC.h[kb[e.code]] = 1; pushBtn(kb[e.code]) }
+          if (kb2[e.code]) { LOC2.h[kb2[e.code]] = 1; pushBtn2(kb2[e.code]) }
+        }
         return;
       }
       if (km1[e.code]) LOC[km1[e.code]] = 1;
@@ -9577,6 +10591,7 @@
     $('tDoReset').addEventListener('pointerdown', () => { resetTrainingPos(0); $('trn').classList.remove('open') });
     $('tOpenMove').addEventListener('pointerdown', () => { $('trn').classList.remove('open'); renderMoveList(); $('ml').classList.add('open') });
     $('tOpenOnline').addEventListener('pointerdown', () => { $('trn').classList.remove('open'); openOnlineModal() });
+    if ($('tOpenVs1')) $('tOpenVs1').addEventListener('pointerdown', () => { $('trn').classList.remove('open'); openVs1Modal() });
 
     document.querySelectorAll('#tC1Row .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', () => {
@@ -9686,6 +10701,7 @@
     function openOnlineModal() {
       $('tb').classList.remove('open');
       $('trn').classList.remove('open');
+      $('vs1').classList.remove('open');
       $('onl').classList.add('open');
       if (!NET.active) {
         updateModeUI();
@@ -9699,13 +10715,215 @@
     $('bonlMenu').addEventListener('pointerdown', openOnlineModal);
     $('onlc').addEventListener('pointerdown', () => $('onl').classList.remove('open'));
 
+    /* ======================= 1VS1 モードモーダル＆コントローラー自動判定 ======================= */
+    const CPU_LV_DESC = {
+      1: 'Lv.1（入門）：単発技と基本移動中心。まずは操作に慣れたい初心者向け',
+      2: 'Lv.2（弱）：通常技＋少しの必殺技を使用。基本の練習に最適',
+      3: 'Lv.3（やや弱）：ガードや必殺技キャンセルを織り交ぜ始める',
+      4: 'Lv.4（普通）：キャラの基本戦法・中下段・投げ・対空をバランス良く使用',
+      5: 'Lv.5（やや強）：飛び道具対策・ヒット確認コンボ・起き攻め・GBを積極活用',
+      6: 'Lv.6（強）：高精度ガード・確反・対空・キャラ固有戦術を本格運用',
+      7: 'Lv.7（達人）：弾抜け・差し返し・GB返し・当て身・セットプレイを駆使',
+      8: 'Lv.8（最強・超反応）：ゲームの全要素とキャラ固有戦法を超反応で繰り出す最高難度CPU！'
+    };
+    function shortPadName(pad, fallback) {
+      if (!pad || !pad.id) return fallback;
+      const clean = String(pad.id).replace(/\s*\(STANDARD GAMEPAD.*?\)/i, '').trim();
+      return clean.length > 34 ? clean.slice(0, 34) + '…' : clean;
+    }
+    function syncVs1Modal() {
+      const pads = getConnectedPads();
+      const effCpu = resolveEffectiveVsCpu();
+      const box = $('vsPadStatusBox');
+      const sum = $('vsPadSummary');
+      const det = $('vsPadDetail');
+      if (box && sum && det) {
+        box.classList.remove('ready1', 'ready2');
+        if (pads.length >= 2) {
+          box.classList.add('ready2');
+          const p1 = LOCAL_VS.swapPads ? pads[1] : pads[0];
+          const p2 = LOCAL_VS.swapPads ? pads[0] : pads[1];
+          sum.style.color = '#38d9a9';
+          sum.textContent = `🎮 コントローラー：${pads.length}台接続中 → 2人対戦(1P vs 2P)準備OK！`;
+          det.innerHTML = `1P: <b>${escHtml(shortPadName(p1, 'コントローラー1'))}</b><br>2P: <b>${escHtml(shortPadName(p2, 'コントローラー2'))}</b>`;
+        } else if (pads.length === 1) {
+          box.classList.add('ready1');
+          sum.style.color = '#6fe3ff';
+          sum.textContent = '🎮 コントローラー：1台接続中 → 1人でCPU対戦が可能！（2台目を繋ぐと2P対戦へ自動切替）';
+          det.innerHTML = `接続中: <b>${escHtml(shortPadName(pads[0], 'コントローラー1'))}</b><br><span style="color:#8d94ad">※2台目のコントローラーを接続してボタンを押すと自動認識します</span>`;
+        } else {
+          sum.style.color = '#ffd34d';
+          sum.textContent = '🎮 コントローラー：未検出（キーボード／画面パッドでCPU戦・2P対戦が可能）';
+          det.innerHTML = 'コントローラーを2つ繋いでボタンを押すとプレイヤー同士(2P対戦)、1人ならそのままコンピューター対戦(CPU戦)で遊べます。';
+        }
+      }
+
+      const modeKey = LOCAL_VS.modeAuto ? 'auto' : (LOCAL_VS.vsCpu ? 'cpu' : 'pvp');
+      document.querySelectorAll('#vsModeRow .obtn').forEach(b => b.classList.toggle('sel', b.dataset.vsmode === modeKey));
+
+      const effTxt = $('vsEffectiveModeTxt');
+      if (effTxt) {
+        if (effCpu) {
+          effTxt.style.color = '#ffb347';
+          effTxt.textContent = `現在のルール：🤖 1P vs CPU（強さ：${CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通'} ／ 2本先取）`;
+        } else {
+          effTxt.style.color = '#38d9a9';
+          effTxt.textContent = '現在のルール：👥 プレイヤー同士（1P vs 2P ／ 2本先取）';
+        }
+      }
+
+      const cpuArea = $('vsCpuLvArea');
+      if (cpuArea) cpuArea.style.display = effCpu ? 'block' : 'none';
+      document.querySelectorAll('#vsCpuLvRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cpulv) === LOCAL_VS.cpuLv));
+      const lvDesc = $('vsCpuLvDesc');
+      if (lvDesc) lvDesc.textContent = CPU_LV_DESC[LOCAL_VS.cpuLv] || '';
+
+      const swapBtn = $('vsSwapPadsBtn');
+      const assignBtn = $('vsSingleAssignBtn');
+      if (swapBtn) swapBtn.style.display = (!effCpu && pads.length >= 2) ? 'inline-block' : 'none';
+      if (assignBtn) {
+        assignBtn.style.display = (!effCpu && pads.length === 1) ? 'inline-block' : 'none';
+        assignBtn.textContent = 'パッド1割当：' + (LOCAL_VS.assign === 1 ? '1P' : '2P');
+      }
+
+      document.querySelectorAll('#vsC1Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vc1) === NET.myCid));
+      const c1Role = $('vsC1Role');
+      if (c1Role && CHARS[NET.myCid]) c1Role.textContent = CHARS[NET.myCid].role;
+
+      const c2Title = $('vsC2Title');
+      if (c2Title) c2Title.textContent = effCpu ? 'CPU キャラクター' : '2P キャラクター';
+      const c2Val = LOCAL_VS.c2Rand ? -1 : LOCAL_VS.c2;
+      document.querySelectorAll('#vsC2Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vc2) === c2Val));
+      const c2Role = $('vsC2Role');
+      if (c2Role) {
+        c2Role.style.color = effCpu ? '#ff922b' : '#ff6b6b';
+        c2Role.textContent = LOCAL_VS.c2Rand ? '毎試合ランダム選出' : ((CHARS[LOCAL_VS.c2] && CHARS[LOCAL_VS.c2].role) || '');
+      }
+
+      const startBtn = $('vsStartBtn');
+      if (startBtn) {
+        startBtn.textContent = effCpu
+          ? `🤖 1VS1 CPU対戦スタート！（CPU:${CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通'}・2本先取）`
+          : '👥 1VS1 2P対戦スタート！（2本先取）';
+      }
+      const backTrn = $('vsBackTrnBtn');
+      if (backTrn) backTrn.style.display = LOCAL_VS.active ? 'inline-block' : 'none';
+
+      const guide = $('vsCtrlGuide');
+      if (guide) {
+        if (effCpu) {
+          guide.innerHTML = '<b>1P操作：</b>コントローラー1 ／ キーボード（WASD または 矢印 ＋ JKLUIOH） ／ 画面パッド<br><b>相手：</b>コンピューターが自動操作します。試合後のリザルト画面もコントローラーでキャラ変更＆即再戦できます。';
+        } else if (pads.length >= 2) {
+          guide.innerHTML = '<b>1P操作：</b>コントローラー1（＋WASD / JKLUIOH）<br><b>2P操作：</b>コントローラー2（＋矢印 / ZXCVBNM）<br>※試合後もコントローラー左右でキャラ選択、P/Startボタンでそのまま再戦できます。';
+        } else if (pads.length === 1) {
+          const pWho = LOCAL_VS.assign === 1 ? '1P：コントローラー1 ／ 2P：キーボード（矢印＋ZXCVBNM）' : '1P：キーボード（WASD＋JKLUIOH） ／ 2P：コントローラー1';
+          guide.innerHTML = `<b>操作割り当て：</b>${pWho}<br>※もう1台コントローラーを繋ぐと自動で2台対戦になります。`;
+        } else {
+          guide.innerHTML = '<b>1Pキーボード：</b>WASD移動 ／ J=P, K=K, L=SP, U=投げ, I=EX, O=S, H=超必殺<br><b>2Pキーボード：</b>矢印移動 ／ Z=P, X=K, C=SP, V=投げ, B=EX, N=S, M=超必殺';
+        }
+      }
+    }
+
+    function openVs1Modal() {
+      $('tb').classList.remove('open');
+      $('trn').classList.remove('open');
+      $('onl').classList.remove('open');
+      $('resOverlay').classList.remove('open');
+      syncVs1Modal();
+      $('vs1').classList.add('open');
+    }
+
+    if ($('bVs1Btn')) $('bVs1Btn').addEventListener('pointerdown', e => { e.stopPropagation(); openVs1Modal(); });
+    if ($('bVs1Menu')) $('bVs1Menu').addEventListener('pointerdown', openVs1Modal);
+    if ($('bBackTrnMenu')) $('bBackTrnMenu').addEventListener('pointerdown', () => stopLocal2P(0));
+    if ($('vs1c')) $('vs1c').addEventListener('pointerdown', () => $('vs1').classList.remove('open'));
+    if ($('vsStartBtn')) $('vsStartBtn').addEventListener('pointerdown', () => startLocalVs());
+    if ($('vsBackTrnBtn')) $('vsBackTrnBtn').addEventListener('pointerdown', () => stopLocal2P(0));
+    if ($('vsKeyCfgBtn')) $('vsKeyCfgBtn').addEventListener('pointerdown', openKeyCfgModal);
+    if ($('vsVisBtn')) $('vsVisBtn').addEventListener('pointerdown', () => openVisModal(1));
+    if ($('vsSwapPadsBtn')) {
+      $('vsSwapPadsBtn').addEventListener('pointerdown', () => {
+        LOCAL_VS.swapPads = LOCAL_VS.swapPads ? 0 : 1;
+        syncVs1Modal();
+        se('chg');
+      });
+    }
+    if ($('vsSingleAssignBtn')) {
+      $('vsSingleAssignBtn').addEventListener('pointerdown', () => {
+        LOCAL_VS.assign = LOCAL_VS.assign ? 0 : 1;
+        syncVs1Modal();
+        se('chg');
+      });
+    }
+    document.querySelectorAll('#vsModeRow .obtn').forEach(btn => {
+      btn.addEventListener('pointerdown', () => {
+        const m = btn.dataset.vsmode;
+        if (m === 'auto') {
+          LOCAL_VS.modeAuto = 1;
+          LOCAL_VS.vsCpu = resolveEffectiveVsCpu();
+        } else if (m === 'pvp') {
+          LOCAL_VS.modeAuto = 0;
+          LOCAL_VS.vsCpu = 0;
+        } else {
+          LOCAL_VS.modeAuto = 0;
+          LOCAL_VS.vsCpu = 1;
+        }
+        syncVs1Modal();
+        se('chg');
+      });
+    });
+    document.querySelectorAll('#vsCpuLvRow .obtn').forEach(btn => {
+      btn.addEventListener('pointerdown', () => {
+        LOCAL_VS.cpuLv = Number(btn.dataset.cpulv) || 3;
+        syncVs1Modal();
+        se('chg');
+      });
+    });
+    document.querySelectorAll('#vsC1Row .obtn').forEach(btn => {
+      btn.addEventListener('pointerdown', () => {
+        NET.myCid = Number(btn.dataset.vc1);
+        document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
+        syncVs1Modal();
+        se('chg');
+      });
+    });
+    document.querySelectorAll('#vsC2Row .obtn').forEach(btn => {
+      btn.addEventListener('pointerdown', () => {
+        const v = Number(btn.dataset.vc2);
+        if (v < 0) {
+          LOCAL_VS.c2Rand = 1;
+        } else {
+          LOCAL_VS.c2Rand = 0;
+          LOCAL_VS.c2 = v;
+        }
+        syncVs1Modal();
+        se('chg');
+      });
+    });
+
+    function onGamepadTopologyChange(isConnect) {
+      refreshLocal2PStatus();
+      if ($('vs1') && $('vs1').classList.contains('open')) syncVs1Modal();
+      const pads = getConnectedPads();
+      if (isConnect && LOCAL_VS.active && LOCAL_VS.vsCpu && pads.length >= 2) {
+        pop(P, '🎮 2台目検出！設定から2P対戦可');
+      }
+      if (LOCAL_VS.active && ph === 2) syncLocal2PResUI();
+    }
+    addEventListener('gamepadconnected', () => onGamepadTopologyChange(true));
+    addEventListener('gamepaddisconnected', () => onGamepadTopologyChange(false));
+    setInterval(() => {
+      if ($('vs1') && $('vs1').classList.contains('open')) syncVs1Modal();
+      if ($('onl') && $('onl').classList.contains('open')) refreshLocal2PStatus();
+    }, 300);
+
     function refreshLocal2PStatus() {
       const el = $('l2pPadStatus');
       if (!el) return;
       const pads = getConnectedPads();
-      el.textContent = '検出パッド数：' + pads.length + '台（USBキーボード2台・RP2040レバーレスでもそのまま1P/2P対戦可能）';
+      el.textContent = '検出パッド数：' + pads.length + '台（2台で2P対戦・1台以下でCPU対戦も可能）';
     }
-    $('l2pStartBtn').addEventListener('pointerdown', startLocal2P);
+    $('l2pStartBtn').addEventListener('pointerdown', openVs1Modal);
     $('l2pStopBtn').addEventListener('pointerdown', () => stopLocal2P(0));
 
     const oNameInp = $('oNameInp');
@@ -10475,8 +11693,28 @@
 
     function syncLocal2PResUI() {
       document.querySelectorAll('#resL1Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.l1cid) === NET.myCid));
-      document.querySelectorAll('#resL2Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.l2cid) === LOCAL_VS.c2));
+      const c2Val = LOCAL_VS.c2Rand ? -1 : LOCAL_VS.c2;
+      document.querySelectorAll('#resL2Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.l2cid) === c2Val));
       document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
+      document.querySelectorAll('#resVsModeRow .obtn[data-rvsmode]').forEach(b => {
+        b.classList.toggle('sel', b.dataset.rvsmode === (LOCAL_VS.vsCpu ? 'cpu' : 'pvp'));
+      });
+      const cpuGrp = $('resCpuLvGrp');
+      if (cpuGrp) cpuGrp.style.display = LOCAL_VS.vsCpu ? 'inline-flex' : 'none';
+      const cpuLvTxt = $('resCpuLvTxt');
+      if (cpuLvTxt) cpuLvTxt.textContent = CPU_LV_LABELS[LOCAL_VS.cpuLv] || ('Lv.' + LOCAL_VS.cpuLv);
+      const l1Lbl = $('resL1Lbl');
+      const l2Lbl = $('resL2Lbl');
+      const hint = $('resLocalHint');
+      if (LOCAL_VS.vsCpu) {
+        if (l1Lbl) l1Lbl.textContent = '1Pキャラ（A/D・←/→・パッド←→）';
+        if (l2Lbl) { l2Lbl.style.color = '#ff922b'; l2Lbl.textContent = 'CPUキャラ（W/S・↑/↓・パッド↑↓）'; }
+        if (hint) hint.textContent = 'P(J) ／ パッドP・Start ／ Enter で即再戦';
+      } else {
+        if (l1Lbl) l1Lbl.textContent = '1Pキャラ（A/D・パッド1←→）';
+        if (l2Lbl) { l2Lbl.style.color = '#ff6b6b'; l2Lbl.textContent = '2Pキャラ（←/→・パッド2←→）'; }
+        if (hint) hint.textContent = '1P: P(J) ／ 2P: P(Z) ／ パッドP・Start ／ Enter で即再戦';
+      }
     }
 
     function showResultOverlay() {
@@ -10486,12 +11724,16 @@
       const charBox = $('resCharBox');
       const l2Box = $('resLocal2PBox');
       const lobbyBtn = $('resLobbyBtn');
+      const vsCfgBtn = $('resVsCfgBtn');
+      const quitBtn = $('resQuitBtn');
       const remBtn = $('resRematchBtn');
       renderResultRateBox();
       if (NET.active) {
         charBox.style.display = 'block';
         if (l2Box) l2Box.style.display = 'none';
         lobbyBtn.style.display = (NET.mode === 'ws') ? 'inline-block' : 'none';
+        if (vsCfgBtn) vsCfgBtn.style.display = 'none';
+        if (quitBtn) quitBtn.textContent = '🚪 終了';
         if (remBtn) {
           remBtn.textContent = NET.mode === 'ws'
             ? (NET.ranked ? '🔄 そのまま再戦 (ランク)' : '🔄 そのまま再戦 (カジュアル)')
@@ -10505,6 +11747,8 @@
         charBox.style.display = 'none';
         if (l2Box) { l2Box.style.display = LOCAL_VS.active ? 'block' : 'none'; syncLocal2PResUI(); }
         lobbyBtn.style.display = 'none';
+        if (vsCfgBtn) vsCfgBtn.style.display = LOCAL_VS.active ? 'inline-block' : 'none';
+        if (quitBtn) quitBtn.textContent = LOCAL_VS.active ? '🥊 トレモへ' : '🚪 終了';
         if (remBtn) remBtn.textContent = '🔄 そのまま再戦';
       }
     }
@@ -10519,6 +11763,33 @@
       });
     });
 
+    document.querySelectorAll('#resVsModeRow .obtn[data-rvsmode]').forEach(btn => {
+      btn.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        LOCAL_VS.modeAuto = 0;
+        LOCAL_VS.vsCpu = btn.dataset.rvsmode === 'cpu' ? 1 : 0;
+        syncLocal2PResUI();
+        updateModeUI();
+      });
+    });
+    if ($('resCpuLvMinus')) {
+      $('resCpuLvMinus').addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        LOCAL_VS.cpuLv = Math.max(1, (LOCAL_VS.cpuLv || 4) - 1);
+        syncLocal2PResUI();
+        updateModeUI();
+        se('chg');
+      });
+    }
+    if ($('resCpuLvPlus')) {
+      $('resCpuLvPlus').addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        LOCAL_VS.cpuLv = Math.min(8, (LOCAL_VS.cpuLv || 4) + 1);
+        syncLocal2PResUI();
+        updateModeUI();
+        se('chg');
+      });
+    }
     document.querySelectorAll('#resL1Row .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', e => {
         e.stopPropagation();
@@ -10529,10 +11800,18 @@
     document.querySelectorAll('#resL2Row .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', e => {
         e.stopPropagation();
-        LOCAL_VS.c2 = Number(btn.dataset.l2cid);
+        const v = Number(btn.dataset.l2cid);
+        if (v < 0) LOCAL_VS.c2Rand = 1;
+        else { LOCAL_VS.c2Rand = 0; LOCAL_VS.c2 = v; }
         syncLocal2PResUI();
       });
     });
+    if ($('resVsCfgBtn')) {
+      $('resVsCfgBtn').addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        openVs1Modal();
+      });
+    }
 
     $('resRematchBtn').addEventListener('pointerdown', e => {
       e.stopPropagation();
@@ -10590,10 +11869,15 @@
         $('l2pArcadeBtn').textContent = '🕹 筐体モード（画面パッド非表示）:' + (ARCADE_MODE ? 'ON' : 'OFF');
         $('l2pArcadeBtn').classList.toggle('sel', !!ARCADE_MODE);
       }
+      if ($('vsArcadeBtn')) {
+        $('vsArcadeBtn').textContent = '🕹 筐体モード（画面パッド非表示）:' + (ARCADE_MODE ? 'ON' : 'OFF');
+        $('vsArcadeBtn').classList.toggle('sel', !!ARCADE_MODE);
+      }
     }
     $('tArcadeBtn').addEventListener('pointerdown', () => setArcadeMode(!ARCADE_MODE));
     $('bArcadeMatch').addEventListener('pointerdown', () => setArcadeMode(!ARCADE_MODE));
     $('l2pArcadeBtn').addEventListener('pointerdown', () => setArcadeMode(!ARCADE_MODE));
+    if ($('vsArcadeBtn')) $('vsArcadeBtn').addEventListener('pointerdown', () => setArcadeMode(!ARCADE_MODE));
 
     // キーボード・ゲームパッド設定モーダル
     const KC_ACTIONS = [
@@ -10924,15 +12208,17 @@
       if (!kcListening || kcListening.kind !== 'pad') return;
       const pads = getConnectedPads();
       if (!pads.length) return;
-      const btns = pads[0].buttons;
-      for (let i = 0; i < btns.length; i++) {
-        if (btns[i] && btns[i].pressed) {
-          PAD_MAP[kcListening.act] = i;
-          try { localStorage.setItem('fgt2d_pad_cfg', JSON.stringify(PAD_MAP)); } catch (err) { }
-          kcListening = null;
-          $('kcPrompt').textContent = `コントローラー Btn ${i} を保存しました！`;
-          renderKcList();
-          break;
+      for (const pad of pads) {
+        const btns = pad.buttons;
+        for (let i = 0; i < btns.length; i++) {
+          if (btns[i] && btns[i].pressed) {
+            PAD_MAP[kcListening.act] = i;
+            try { localStorage.setItem('fgt2d_pad_cfg', JSON.stringify(PAD_MAP)); } catch (err) { }
+            kcListening = null;
+            $('kcPrompt').textContent = `コントローラー Btn ${i} を保存しました！`;
+            renderKcList();
+            return;
+          }
         }
       }
     }, 80);
