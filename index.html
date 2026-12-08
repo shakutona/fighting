@@ -3155,7 +3155,7 @@
         chaosQ: p.chaosQ, chaosT: p.chaosT, chaosIdx: p.chaosIdx,
         pop: p.pop, popT: p.popT, w: p.w, cf: p.cf,
         cd: p.cd, dn: p.dn, cs: p.cs, pun: p.pun, lsid: p.lsid, cmbSids: (p.cmbSids || []).slice(), mid: p.mid,
-        twT: p.twT, twK: p.twK, twSid: p.twSid || 0, chaosSid: p.chaosSid || 0, spinHits: p.spinHits, spinKd: p.spinKd, spinStun: p.spinStun, exGlow: p.exGlow,
+        twT: p.twT, twK: p.twK, twSid: p.twSid || 0, chaosSid: p.chaosSid || 0, spinHits: p.spinHits, spinKd: p.spinKd, spinStun: p.spinStun, fromSpin: p.fromSpin || 0, exGlow: p.exGlow,
         armLeft: p.armLeft, armFlash: p.armFlash, cmdBonus: p.cmdBonus, justWoke: p.justWoke,
         dirHist: p.dirHist.slice(), shunSeq: p.shunSeq.map(e => ({ k: e.k, t: e.t })),
         pend: p.pend.map(e => ({ b: e.b, t: e.t })),
@@ -3187,7 +3187,7 @@
       p.chaosQ = st.chaosQ; p.chaosT = st.chaosT; p.chaosIdx = st.chaosIdx;
       p.pop = st.pop; p.popT = st.popT; p.w = st.w; p.cf = st.cf;
       p.cd = st.cd; p.dn = st.dn; p.cs = st.cs; p.pun = st.pun; p.lsid = st.lsid; p.cmbSids = (st.cmbSids || []).slice(); p.mid = st.mid;
-      p.twT = st.twT; p.twK = st.twK; p.twSid = st.twSid || 0; p.chaosSid = st.chaosSid || 0; p.spinHits = st.spinHits || 0; p.spinKd = st.spinKd || 0; p.spinStun = st.spinStun || 0; p.exGlow = st.exGlow || 0;
+      p.twT = st.twT; p.twK = st.twK; p.twSid = st.twSid || 0; p.chaosSid = st.chaosSid || 0; p.spinHits = st.spinHits || 0; p.spinKd = st.spinKd || 0; p.spinStun = st.spinStun || 0; p.fromSpin = st.fromSpin || 0; p.exGlow = st.exGlow || 0;
       p.armLeft = st.armLeft || 0; p.armFlash = st.armFlash || 0; p.cmdBonus = st.cmdBonus || 0; p.justWoke = st.justWoke || 0;
       p.dirHist = (st.dirHist || []).slice(); p.shunSeq = (st.shunSeq || []).map(e => ({ k: e.k, t: e.t }));
       p.pend = (st.pend || []).map(e => ({ b: e.b, t: e.t }));
@@ -3857,7 +3857,7 @@
         const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
         Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [], pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0, crossDive: 0, crossDir: 1 });
       }
-      P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; ai = mkAiState(); resetFM(); T = TUNE.roundFrames; HS = 0;
+      P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; pnT = 0; SHK = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; ai = mkAiState(); resetFM(); T = TUNE.roundFrames; HS = 0;
       if (!IS_ROLLBACK) stopAllVoices();
       const ro = document.getElementById('resOverlay'); if (ro) ro.classList.remove('open');
       if ((NET.active || LOCAL_VS.active) && goT === 156) se('cd');
@@ -3991,6 +3991,8 @@
       o.wakeupBuf = null;
       o.pend = [];
       o.justWoke = 0;
+      o.pulledT = 0;
+      o.pullAnimT = 0;
       o.vx = pushVx || 0;
       o.vy = launchVy !== undefined ? launchVy : TUNE.kdLaunchDefault;
       if (o.vy < 0 && o.y >= 0) o.y = -1;
@@ -4005,12 +4007,12 @@
       atk.s = 'thAtk'; atk.fr = 0; atk.thDur = dur; atk.thType = thType; atk.thM = m; atk.thDir = dir; atk.thTarget = def; atk.thWin = 0; atk.thBy = null;
       atk.thStartX = atk.x; atk.thStartY = atk.y;
       atk.thEndX = thType === 'wallAa' ? selfCorner : thType === 'diveGrab' ? Math.max(40, Math.min(W - 40, atk.x + dir * 36)) : atk.x;
-      atk.n = m.n; atk.vy = 0; atk.vx = 0;
+      atk.n = m.n; atk.vy = 0; atk.vx = 0; atk.pulledT = 0; atk.pullAnimT = 0;
       if (thType !== 'wallAa' && thType !== 'diveGrab') atk.y = 0;
       def.s = 'thDef'; def.fr = 0; def.thDur = dur; def.thType = thType; def.thM = m; def.thDir = dir; def.thBy = atk; def.thWin = 0; def.thTarget = null;
       def.thStartX = def.x; def.thStartY = def.y;
       def.thEndX = thType === 'wallAa' ? oppCorner : thType === 'diveGrab' ? Math.max(24, Math.min(W - 24, atk.x + dir * 72)) : (atk.x + dir * 30);
-      def.vy = 0; def.vx = 0; def.airUsed = 0; def.airFbUsed = 0;
+      def.vy = 0; def.vx = 0; def.airUsed = 0; def.airFbUsed = 0; def.pulledT = 0; def.pullAnimT = 0;
       if (thType !== 'wallAa' && thType !== 'diveGrab') { def.y = 0; def.x = atk.x + dir * 30; }
       se(isSpecialLock ? 'heavy' : 'grab');
       if (!IS_ROLLBACK) {
@@ -4056,7 +4058,22 @@
       }
       if (s === 'bs') { aF = [30, 170]; aB = [10, 160] }
       if (s === 'gb') { ln = 16; aF = [-20, 10]; aB = [-30, 0] }
-      if (s === 'ch') { ln = -10; hh = 35; aF = [-45, 115]; aB = [-55, 105]; lF = [32, 12]; lB = [-32, -12] }
+      if (s === 'ch') {
+        const chWob = dsin(FR * 0.55) * 2.2;
+        if (p.cid === 2) {
+          // 特殊キャラ：ブーメランを高く振りかぶってタメる
+          hh = 33; ln = -14; tilt = -0.18;
+          aF = [-142 + chWob, -162 + chWob]; aB = [68, 96];
+          lF = [46, 10]; lB = [-38, -20];
+        } else if (p.cid === 0 || p.cid === 3) {
+          // 弾・修羅キャラ：かめはめ波タメ（腰を深く落とし、腰の横で上下の手のひらを向かい合わせて気を凝縮）
+          hh = 26; ln = -13; tilt = -0.15;
+          aF = [-90 + chWob, 56]; aB = [-52 - chWob, 64];
+          lF = [62, -6]; lB = [-50, -32];
+        } else {
+          ln = -10; hh = 35; aF = [-45, 115]; aB = [-55, 105]; lF = [32, 12]; lB = [-32, -12];
+        }
+      }
 
       if (s === 'dn') {
         const rem = p.t;
@@ -4667,6 +4684,78 @@
             aB = [55, 130];
           } else {
             aF = [30 + 60 * q, 150 - 62 * q]; ln = 7 * q; extF = reachPx * 0.85;
+          }
+        } else if (m.fb) {
+          // 各種飛び道具：発生前に分かりやすい溜め／振りかぶりモーションを付け、発射で一気に振り抜く
+          const fbD = FBS[m.fb];
+          const fq = Math.min(1, q * 1.5);
+          if (fbD && fbD.boom) {
+            // ブーメラン系：上体を反らして利き腕を頭上後方へ大きく振りかぶり → 水平に振り抜く
+            if (isWindup) {
+              hh = 38 - 6 * wup; ln = -15 * wup; tilt = -0.22 * wup;
+              aF = [lerpVal(40, -142, wup), lerpVal(120, -162, wup)];
+              aB = [lerpVal(20, 72, wup), lerpVal(110, 95, wup)];
+              lF = [lerpVal(22, 48, wup), lerpVal(8, 12, wup)];
+              lB = [lerpVal(-22, -40, wup), lerpVal(-8, -22, wup)];
+            } else {
+              hh = 35; ln = 14 * fq; tilt = 0.18 * fq;
+              aF = [lerpVal(40, 102, fq), lerpVal(120, 94, fq)];
+              aB = [lerpVal(20, -52, fq), lerpVal(110, -25, fq)];
+              lF = [lerpVal(22, 44, fq), 8];
+              lB = [lerpVal(-22, -38, fq), lerpVal(-8, -18, fq)];
+              extF = 16 * fq;
+            }
+          } else if (fbD && fbD.vy > 0) {
+            // 空中かめはめ波（エア・シューター、空裂波）：空中で腰の横に両掌を構えて気を溜め → 斜め下へ両手首を揃えて撃ち放つ
+            hh = 37;
+            if (isWindup) {
+              ln = -13 * wup; tilt = -0.20 * wup;
+              aF = [lerpVal(150, -90, wup), lerpVal(160, 54, wup)];
+              aB = [lerpVal(120, -52, wup), lerpVal(150, 64, wup)];
+              lF = [lerpVal(45, 72, wup), lerpVal(-5, -26, wup)];
+              lB = [lerpVal(-25, -38, wup), lerpVal(20, -58, wup)];
+            } else {
+              ln = 13 * fq; tilt = 0.24 * fq;
+              aF = [lerpVal(140, 54, fq), lerpVal(155, 42, fq)];
+              aB = [lerpVal(120, 38, fq), lerpVal(145, 52, fq)];
+              lF = [lerpVal(45, -18, fq), lerpVal(-5, -38, fq)];
+              lB = [lerpVal(-25, -52, fq), lerpVal(20, -46, fq)];
+              extF = 8 * fq;
+            }
+          } else {
+            // 地上かめはめ波（地上弾・EX弾・メガキャノン・焔波・業炎波・ギガブラスター）：
+            // 発生前は腰を深く落として後ろ腰の横で上下の両掌を向かい合わせて気を溜め、発射で踏み込み両手首を合わせて正面へ突き出す！
+            const isSup = !!(fbD && fbD.beam);
+            if (isWindup) {
+              hh = 38 - (isSup ? 13 : 11) * wup;
+              ln = (isSup ? -16 : -13) * wup;
+              tilt = (isSup ? -0.19 : -0.15) * wup;
+              aF = [lerpVal(40, -90, wup), lerpVal(120, 56, wup)];
+              aB = [lerpVal(20, -52, wup), lerpVal(110, 64, wup)];
+              lF = [lerpVal(22, 62, wup), lerpVal(8, -6, wup)];
+              lB = [lerpVal(-22, -52, wup), lerpVal(-8, -32, wup)];
+            } else {
+              hh = 29;
+              ln = (isSup ? 17 : 15) * fq;
+              tilt = (isSup ? 0.18 : 0.15) * fq;
+              aF = [lerpVal(40, 98, fq), lerpVal(120, 86, fq)];
+              aB = [lerpVal(20, 80, fq), lerpVal(110, 96, fq)];
+              lF = [lerpVal(22, 62, fq), lerpVal(8, -4, fq)];
+              lB = [lerpVal(-22, -54, fq), lerpVal(-8, -22, fq)];
+              extF = (isSup ? 10 : 7) * fq;
+            }
+          }
+        } else if (m.stockAdd || m.stockMax) {
+          // ブーメランストック補充：背後へ手を回してエネルギーを引き出すモーション
+          if (isWindup) {
+            hh = 38 - 6 * wup; ln = -11 * wup; tilt = -0.14 * wup;
+            aF = [lerpVal(40, -82, wup), lerpVal(120, -135, wup)];
+            aB = [lerpVal(20, -62, wup), lerpVal(110, -110, wup)];
+            lF = [34, 8]; lB = [-34, -14];
+          } else {
+            hh = 36; ln = 6 * q; tilt = 0.08 * q;
+            aF = [lerpVal(40, 145, q), lerpVal(120, 165, q)];
+            aB = [lerpVal(20, -35, q), lerpVal(110, 25, q)];
           }
         } else {
           if (isWindup) {
@@ -5831,7 +5920,7 @@
 
       if (m.th) {
         const isUnblockableSuper = (m.thType === 'shun' || m.thType === 'tempest');
-        if (o.y < 0 || o.s === 'js' || o.s === 'air' || o.s === 'dn' || o.s === 'hs' || (!isUnblockableSuper && o.s === 'bs')) return;   // ヒット硬直(hs)中は投げ不可（滅殺・天衝はガード中も掴める）
+        if (o.y < 0 || o.s === 'js' || o.s === 'air' || o.s === 'dn' || o.s === 'hs' || o.s === 'spin' || (!isUnblockableSuper && o.s === 'bs')) return;   // 空中・きりもみ・ヒット硬直中は投げ不可（滅殺・天衝はガード中も掴める）
         const hitThrow = hBoxes.some(hb => dBoxes.some(db => rectsOverlap(hb, db)));
         if (!hitThrow) return;
         // 通常投げと相手のコマ投げが同フレームでかち合った場合はコマ投げを優先（1P/2Pの処理順による有利不利を防止）
@@ -5847,7 +5936,7 @@
           if (o.pun && !m.cmd) pop(o, 'パニッシュ投げ！(抜け不可)');
           executeThrowAnim(p, o, m, p.f);
         } else {
-          o.s = 'i'; o.m = null; o.fr = 0; o.hit = 0; o.t = 0; o.cr = 0; o.vx = 0; o.vy = 0; o.y = 0;
+          o.s = 'i'; o.m = null; o.fr = 0; o.hit = 0; o.t = 0; o.cr = 0; o.vx = 0; o.vy = 0; o.y = 0; o.pulledT = 0; o.pullAnimT = 0;
           o.thWin = TUNE.throwWindow;
           o.thBy = p; o.thM = m; o.thDir = p.f;
           o.x = p.x + p.f * TUNE.throwPull;
@@ -6061,8 +6150,10 @@
           vx = dir * (m.pushFar ? TUNE.spinPushVxFar : TUNE.spinPushVx); vy = (o.pun ? TUNE.spinPunishJuggleVy : TUNE.spinJuggleVy) * k;
         } else { vx = dir * (m.pushFar ? TUNE.spinPushVxFar : TUNE.spinPushVx); vy = TUNE.spinLaunchVy }
         o.s = 'spin'; o.fr = 0; o.t = 0; o.vx = vx; o.vy = vy;
-        o.spinKd = (o.pun || forceSpin) ? (m.kd || TUNE.kdDefaultFrames) : (m.kd || 0);
-        o.spinStun = (o.pun || forceSpin) ? 0 : Math.max(2, rem + m.v);
+        // 旋風脚・空中パニッシュ等で付いた着地ダウン(spinKd)は、しゃがみP等の通常技追撃で上書き消去しない
+        const nextKd = (o.pun || forceSpin) ? (m.kd || TUNE.kdDefaultFrames) : (m.kd || 0);
+        o.spinKd = again ? Math.max(o.spinKd || 0, nextKd) : nextKd;
+        o.spinStun = (o.pun || forceSpin || o.spinKd > 0) ? 0 : Math.max(2, rem + m.v);
         o.wakeupBuf = null;
         if (bigPunish) { HS = Math.max(HS, TUNE.spinPunishHitstop); SHK = Math.max(SHK, TUNE.spinPunishShake); pop(o, 'AIR PUNISH!') }
       } else if (m.kd || n >= COMBO_LAST || wasAir) {
@@ -6113,11 +6204,12 @@
         }
       }
 
-      const willRecoverNow = (['hs', 'bs', 'gb', 'dn'].includes(c.s) && c.t <= 0);
-      const justRecovered = willRecoverNow || (['hs', 'bs', 'gb', 'dn'].includes(TRN.prevES) && c.s === 'i');
+      const spinLandingNow = (c.s === 'spin' && (c.y + c.vy + TUNE.spinGravity) >= 0 && c.spinStun > 0 && !c.spinKd && (c.spinStun - (c.fr + 1)) <= 0);
+      const willRecoverNow = (['hs', 'bs', 'gb', 'dn'].includes(c.s) && c.t <= 0) || spinLandingNow;
+      const justRecovered = willRecoverNow || (['hs', 'bs', 'gb', 'dn', 'spin'].includes(TRN.prevES) && c.s === 'i');
       if (TRN.rev > 0) {
         const fw = c.f > 0 ? 'r' : 'l', bk = c.f > 0 ? 'l' : 'r';
-        if (TRN.rev === 3 && ((c.s === 'dn' && c.t <= 2) || c.s === 'bs')) {
+        if (TRN.rev === 3 && ((c.s === 'dn' && c.t <= 2) || c.s === 'bs' || spinLandingNow || (c.s === 'hs' && c.fromSpin && c.t <= 0) || (c.s === 'i' && c.justWoke > 0))) {
           i[bk] = 1; i.pr.SYS = 1; return;
         }
         if (justRecovered) {
@@ -6320,7 +6412,8 @@
       const prof = CPU_PROFILES[lv] || CPU_PROFILES[4];
       const d = Math.abs(p.x - c.x);
       const fw = c.f > 0 ? 'r' : 'l', bk = c.f > 0 ? 'l' : 'r';
-      const willRecoverNow = (['hs', 'bs', 'gb', 'dn'].includes(c.s) && c.t <= 0) || (c.s === 'atk' && c.m && c.m.t !== undefined && c.fr >= c.m.t);
+      const spinLandingNow = (c.s === 'spin' && (c.y + c.vy + TUNE.spinGravity) >= 0 && c.spinStun > 0 && !c.spinKd && (c.spinStun - (c.fr + 1)) <= 0);
+      const willRecoverNow = (['hs', 'bs', 'gb', 'dn'].includes(c.s) && c.t <= 0) || (c.s === 'atk' && c.m && c.m.t !== undefined && c.fr >= c.m.t) || spinLandingNow;
       const isFree = (c.s === 'i') || willRecoverNow;
 
       // 0) 相手の弾連打カウント（時間経過で減衰）
@@ -6396,6 +6489,13 @@
         if (p.y < -18) {
           if (d < 45 && c.fr >= 6) { i.pr.S = 1; return; }
           i[fw] = 1; return;
+        }
+        // ダッシュ中に地上弾が迫ってきたら高跳躍ダイビングプレス(P)で弾を飛び越えて奇襲！
+        const dashFb = fbs.find(b => b.o === p && !b.dead && b.wait <= 0 && !(FBS[b.kind] && FBS[b.kind].vy > 0) && (c.x - b.x) * b.dir > 0 && Math.abs(b.x - c.x) < 135);
+        if (dashFb && c.fr >= 2) {
+          i.pr[d < 210 ? 'P' : 'S'] = 1;
+          ai.dashGoal = '';
+          return;
         }
         if (d < 125 && c.fr >= 3) {
           if (!ai.dashGoal) {
@@ -6627,14 +6727,19 @@
         ai.reactAct = '';
       }
 
-      // 11) ガードブレイク中の相手へ最大反撃！
+      // 11) ガードブレイク中の相手へ最大反撃！（無敵中は間合いを詰めて復帰フレームに重ねる）
       if (p.s === 'gb') {
-        if (d > 105 && c.cid !== 0) {
+        if (d > 92 && c.cid !== 0) {
           if (c.cid === 4 && d > 155) { cpuEmitMove(c, i, 'NS', fw, bk); return; }
           i[fw] = 1; return;
         }
         const gbPun = cpuPickPunish(c, p, d, p.t, lv);
-        if (cpuEmitMove(c, i, gbPun, fw, bk)) { ai.t = 10; return; }
+        const gbSpec = CHARS[c.cid].M[gbPun.startsWith('CH_') ? gbPun.slice(3) : gbPun];
+        const gbTiming = gbPun.startsWith('CH_') ? 32 : (gbSpec ? Math.max(1, (gbSpec.s || 6) - (gbSpec.th ? 1 : 0)) : 6);
+        if (!isInv(p, 0) || p.t <= gbTiming) {
+          if (cpuEmitMove(c, i, gbPun, fw, bk)) { ai.t = 10; return; }
+        }
+        return;
       }
 
       // 12) 空中きりもみ浮き(spin)への追撃コンボ！
@@ -6946,8 +7051,8 @@
           if (inp.pr[k] && !p.pend.some(e => e.b === k)) p.pend.push({ b: k, t: TUNE.inputBufferFrames });
         }
       }
-      // (3) 期限切れを破棄
-      p.pend = p.pend.filter(e => --e.t > 0);
+      // (3) 期限切れを破棄（きりもみ落下中は着地フレームまで入力を保持）
+      if (p.s !== 'spin') p.pend = p.pend.filter(e => --e.t > 0);
     }
 
     function advanceGameFrame() {
@@ -7371,7 +7476,7 @@
       if (NET.spectate) return;
 
       if (LOCAL_VS.active) {
-        if (['vs1', 'kcModal', 'visModal', 'ml', 'onl'].some(id => { const el = $(id); return el && el.classList.contains('open'); })) {
+        if (['vs1', 'kcModal', 'visModal', 'ml', 'onl', 'tb', 'cl', 'fbModal', 'rankModal', 'tutModal'].some(id => { const el = $(id); return el && el.classList.contains('open'); })) {
           return;
         }
         if (ph === 2) {
@@ -8762,10 +8867,57 @@
         X.restore();
       }
 
+      const toVisPt = (pt) => {
+        if (!po.tilt) return pt;
+        const lx = (pt.x - p.x) * p.f, ly = pt.y - y;
+        const dy = ly + piv;
+        const cs = Math.cos(po.tilt), sn = Math.sin(po.tilt);
+        const rx = lx * cs - dy * sn;
+        const ry = lx * sn + dy * cs - piv;
+        return { x: p.x + p.f * rx, y: y + ry };
+      };
+
+      const drawKameCharge = (cx, cy, col, w, isBeam) => {
+        const coreR = (isBeam ? 8 : 5.5) + (isBeam ? 11 : 7.5) * w;
+        const ringR = (isBeam ? 13 : 8) + (isBeam ? 24 : 16) * (1 - w);
+        // 外周の柔らかい気のオーラ
+        const grd = X.createRadialGradient(cx, cy, 2, cx, cy, coreR * 2.5);
+        grd.addColorStop(0, '#ffffff');
+        grd.addColorStop(0.38, col);
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        X.fillStyle = grd; X.globalAlpha = 0.45 + 0.4 * w;
+        X.beginPath(); X.arc(cx, cy, coreR * 2.5, 0, 7); X.fill();
+        // かめはめ波特有の放射スパイク閃光（長短8本が回転・脈動）
+        const rot = FR * 0.28;
+        for (let k = 0; k < 8; k++) {
+          const ang = rot + k * (Math.PI / 4);
+          const isLong = (k % 2 === 0);
+          const spikeLen = coreR + (isLong ? (11 + 12 * w) : (6 + 6 * w));
+          const halfBase = isLong ? 2.4 : 1.5;
+          const px = -Math.sin(ang) * halfBase, py = Math.cos(ang) * halfBase;
+          X.fillStyle = isLong ? '#fff' : col;
+          X.globalAlpha = (isLong ? 0.85 : 0.72) * (0.45 + 0.55 * w);
+          X.beginPath();
+          X.moveTo(cx + px, cy + py);
+          X.lineTo(cx + Math.cos(ang) * spikeLen, cy + Math.sin(ang) * spikeLen);
+          X.lineTo(cx - px, cy - py);
+          X.closePath();
+          X.fill();
+        }
+        // 収束リング
+        X.strokeStyle = '#fff'; X.lineWidth = isBeam ? 2.2 : 1.6; X.globalAlpha = 0.6 + 0.4 * w;
+        X.beginPath(); X.arc(cx, cy, ringR, 0, 7); X.stroke();
+        // 凝縮された気の球体コア
+        X.fillStyle = col; X.globalAlpha = 0.8 + 0.2 * w;
+        X.beginPath(); X.arc(cx, cy, coreR, 0, 7); X.fill();
+        X.fillStyle = '#fff'; X.globalAlpha = 0.95;
+        X.beginPath(); X.arc(cx, cy, coreR * 0.54, 0, 7); X.fill();
+      };
+
       if (s === 'atk' && po.isWindup && p.m) {
         const m = p.m, w = po.wup;
         const isKick = m.k.includes('K') || m.k === 'BS' || m.k === 'XB';
-        const focus = isKick ? po.footF : po.handF;
+        const focus = toVisPt(isKick ? po.footF : po.handF);
         X.save();
         if (m.highDive && p.fr <= (m.diveHold || 12)) {
           // 頂点タメまではプレス・コマ投げ共通の風オーラ（色で見分けられない）
@@ -8782,7 +8934,38 @@
         } else if (m.th) {
           X.strokeStyle = '#50ff8c'; X.lineWidth = 2;
           X.beginPath(); X.arc(focus.x, focus.y, 5 + 8 * (1 - w), 0, 7); X.stroke();
-        } else if (m.fb || m.stockAdd || m.stockMax || m.chaos || m.k === 'SUP') {
+        } else if (m.fb) {
+          // 各種飛び道具の発生前テレグラフ（かめはめ波の腰溜め閃光／振りかぶりブーメラン）
+          const fbD = FBS[m.fb];
+          const col = (fbD && fbD.col) || p.c;
+          const hF = toVisPt(po.handF), hB = toVisPt(po.handB);
+          if (fbD && fbD.boom) {
+            // ブーメラン：振りかぶった手に回転するブーメラン本体＋収束リングを表示
+            X.save();
+            X.translate(hF.x, hF.y);
+            X.rotate(-p.f * (0.6 + w * 2.2));
+            X.strokeStyle = col; X.lineWidth = 4.2; X.lineCap = 'round';
+            X.beginPath(); X.moveTo(-10, -7); X.lineTo(6, 0); X.lineTo(-10, 7); X.stroke();
+            X.strokeStyle = '#fff'; X.lineWidth = 1.6;
+            X.beginPath(); X.moveTo(-8, -5); X.lineTo(4, 0); X.lineTo(-8, 5); X.stroke();
+            X.restore();
+            X.strokeStyle = col; X.lineWidth = 2; X.globalAlpha = 0.5 + 0.45 * w;
+            X.beginPath(); X.arc(hF.x, hF.y, 8 + 14 * (1 - w), 0, 7); X.stroke();
+          } else {
+            // 弾キャラ・修羅キャラ：腰の横で上下に向けた両掌の中央にかめはめ波の気弾＆放射スパイク！
+            const cx = (hF.x + hB.x) * 0.5, cy = (hF.y + hB.y) * 0.5;
+            drawKameCharge(cx, cy, col, w, !!(fbD && fbD.beam));
+            // 空中斜め下弾は発射方向を示す短い斜めラインを追加
+            if (fbD && fbD.vy > 0) {
+              const len = 18 + 16 * w;
+              const spdLen = Math.hypot(fbD.spd || 6, fbD.vy || 5) || 1;
+              const dx = p.f * ((fbD.spd || 6) / spdLen) * len;
+              const dy = ((fbD.vy || 5) / spdLen) * len;
+              X.strokeStyle = col; X.lineWidth = 2.2; X.globalAlpha = 0.75 * w;
+              X.beginPath(); X.moveTo(cx, cy); X.lineTo(cx + dx, cy + dy); X.stroke();
+            }
+          }
+        } else if (m.stockAdd || m.stockMax || m.chaos || m.k === 'SUP') {
           const col = m.k === 'SUP' ? '#ff77e9' : p.c;
           X.fillStyle = col; X.globalAlpha = .45 + .35 * w;
           X.beginPath(); X.arc(focus.x, focus.y, 4 + 9 * w, 0, 7); X.fill();
@@ -8803,11 +8986,51 @@
           X.beginPath(); X.arc(focus.x, focus.y, 4 + 7 * (1 - w), 0, 7); X.stroke();
         }
         X.restore();
+      } else if (s === 'atk' && !po.isWindup && p.m && p.m.fb && p.fr <= p.m.s + 6) {
+        // 弾発射直後の両掌衝撃波リング＆噴射フレア（かめはめ波の「波ァーッ！」の放出感を強調）
+        const fbD = FBS[p.m.fb];
+        const col = (fbD && fbD.col) || p.c;
+        const u = Math.max(0, Math.min(1, (p.fr - p.m.s) / 6));
+        const hF = toVisPt(po.handF), hB = toVisPt(po.handB);
+        const mx = (fbD && fbD.boom) ? hF.x : (hF.x + hB.x) * 0.5;
+        const my = (fbD && fbD.boom) ? hF.y : (hF.y + hB.y) * 0.5;
+        const fireAng = (fbD && fbD.vy > 0) ? Math.atan2(fbD.vy, p.f * (fbD.spd || 6)) : (p.f > 0 ? 0 : Math.PI);
+        X.save();
+        X.translate(mx, my);
+        X.rotate(fireAng);
+        if (fbD && fbD.boom) {
+          X.strokeStyle = col; X.lineWidth = 2.4 * (1 - u * 0.5); X.globalAlpha = (1 - u) * 0.85;
+          X.beginPath(); X.arc(0, 0, 8 + u * 20, 0, 7); X.stroke();
+        } else {
+          // 掌の前に広がる縦楕円の衝撃波リング＋前方への噴射フラッシュ
+          X.strokeStyle = '#fff'; X.lineWidth = 2.6 * (1 - u * 0.4); X.globalAlpha = (1 - u) * 0.9;
+          X.beginPath(); X.ellipse(4 + u * 6, 0, 5 + u * 7, 13 + u * 18, 0, 0, 7); X.stroke();
+          X.strokeStyle = col; X.lineWidth = 2.2; X.globalAlpha = (1 - u) * 0.8;
+          X.beginPath(); X.ellipse(2 + u * 4, 0, 4 + u * 5, 10 + u * 14, 0, 0, 7); X.stroke();
+          X.fillStyle = '#fff'; X.globalAlpha = (1 - u) * 0.7;
+          X.beginPath(); X.ellipse(6 + u * 10, 0, 10 * (1 - u * 0.5), 6 * (1 - u * 0.5), 0, 0, 7); X.fill();
+        }
+        X.restore();
       }
 
       if (s === 'ch') {
-        X.fillStyle = p.cf >= 30 ? 'rgba(255,230,80,.6)' : 'rgba(120,200,255,.35)';
-        X.beginPath(); X.arc(p.x + p.f * 14, y - 50, 10 + Math.min(p.cf, 30) * .9, 0, 7); X.fill();
+        if (p.cid === 0 || p.cid === 3) {
+          const a = toVisPt(po.handF), b = toVisPt(po.handB);
+          const chCol = p.cf >= 30 ? (p.cid === 3 ? '#ff4d4d' : '#ffe250') : (p.cid === 3 ? '#ff922b' : '#6fe3ff');
+          X.save();
+          drawKameCharge((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, chCol, Math.min(1, 0.25 + p.cf / 30), p.cf >= 30);
+          X.restore();
+        } else {
+          const chPt = p.cid === 2 ? toVisPt(po.handF) : { x: p.x + p.f * 14, y: y - 50 };
+          X.save();
+          X.fillStyle = p.cf >= 30 ? 'rgba(255,230,80,.72)' : 'rgba(120,200,255,.45)';
+          X.beginPath(); X.arc(chPt.x, chPt.y, 7 + Math.min(p.cf, 30) * .55, 0, 7); X.fill();
+          if (p.cf >= 30) {
+            X.strokeStyle = '#fff'; X.lineWidth = 2;
+            X.beginPath(); X.arc(chPt.x, chPt.y, 16 + Math.sin(FR * .5) * 4, 0, 7); X.stroke();
+          }
+          X.restore();
+        }
       }
 
       const labelY = s === 'dn' && p.t > 15 ? y - 34 : y - h - 14;
@@ -10284,8 +10507,9 @@
       if (!LOCAL_VS.active || ph !== 2) return;
       const pads = getConnectedPads();
       const useSwap = pads.length >= 2 && LOCAL_VS.swapPads;
-      const p1Pad = useSwap ? pads[1] : pads[0];
-      const p2Pad = (!LOCAL_VS.vsCpu && pads.length >= 2) ? (useSwap ? pads[0] : pads[1]) : null;
+      const singleFor2P = !LOCAL_VS.vsCpu && pads.length === 1 && !LOCAL_VS.assign;
+      const p1Pad = singleFor2P ? null : (useSwap ? pads[1] : pads[0]);
+      const p2Pad = singleFor2P ? pads[0] : ((!LOCAL_VS.vsCpu && pads.length >= 2) ? (useSwap ? pads[0] : pads[1]) : null);
       const canAct = LOCAL_VS.resLockT <= 0;
       const readNav = (g, st) => {
         if (!g) return null;
@@ -10335,9 +10559,25 @@
       const b = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
       if (Math.abs(ax) > .5 || Math.abs(ay) > .5 || g.buttons.some(x => x.pressed)) st.on = 1;
       if (!st.on) return;
-      LOC.l = b(14) || ax < -.5 ? 1 : 0; LOC.r = b(15) || ax > .5 ? 1 : 0; LOC.u = b(12) || ay < -.5 ? 1 : 0; LOC.d = b(13) || ay > .5 ? 1 : 0;
-      for (const [i, k] of getGPm()) { const v = b(i) ? 1 : 0; LOC.h[k] = v; if (v && !st[i]) pushBtn(k); st[i] = v }
-      const sb = PAD_MAP.SUP, s = b(sb) ? 1 : 0; if (s && !st[sb]) LOC.pr.SUP = 1; st[sb] = s;
+      // パッド放置時にキーボード・画面パッドの長押し（タメ入力や移動）を毎フレーム0で上書きしないようエッジ同期する
+      const dl = b(14) || ax < -.5 ? 1 : 0;
+      const dr = b(15) || ax > .5 ? 1 : 0;
+      const du = b(12) || ay < -.5 ? 1 : 0;
+      const dd = b(13) || ay > .5 ? 1 : 0;
+      if (dl) LOC.l = 1; else if (st.dl) LOC.l = 0;
+      if (dr) LOC.r = 1; else if (st.dr) LOC.r = 0;
+      if (du) LOC.u = 1; else if (st.du) LOC.u = 0;
+      if (dd) LOC.d = 1; else if (st.dd) LOC.d = 0;
+      st.dl = dl; st.dr = dr; st.du = du; st.dd = dd;
+      for (const [i, k] of getGPm()) {
+        const v = b(i) ? 1 : 0;
+        if (v) { LOC.h[k] = 1; if (!st[i]) pushBtn(k); }
+        else if (st[i]) { LOC.h[k] = 0; }
+        st[i] = v;
+      }
+      const sb = PAD_MAP.SUP, s = b(sb) ? 1 : 0;
+      if (s && !st[sb]) LOC.pr.SUP = 1;
+      st[sb] = s;
     }
 
     function drawExtra() {
