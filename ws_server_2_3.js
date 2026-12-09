@@ -1,4 +1,4 @@
-// ws_server_2_3_9.js — 2D対戦格闘ゲーム用 HTTP + WebSocket ロビー・観戦・キャラ別レート・ランダムランク・オンライン一覧・チャット対応サーバー (v5.1.0対応)
+// ws_server_2_3_9.js — 2D対戦格闘ゲーム用 HTTP + WebSocket ロビー・観戦・キャラ別レート・ランダムランク・オンライン一覧・チャット対応サーバー (v6.0.0対応)
 // 外部ライブラリ不要（Node.js標準機能のみで動作）
 // 永続化：環境変数 GIST_ID / GIST_TOKEN が設定されている場合は GitHub Gist（feedback.json / ratings.json）に保存、
 //         未設定時はローカルの feedback.json / ratings.json に保存
@@ -26,7 +26,7 @@ const USE_GIST = !!(GIST_ID && GIST_TOKEN);
 const MAX_FEEDBACK_ITEMS = 200;
 const VALID_FB_CATS = new Set(['要望', 'バランス', 'バグ報告', '感想']);
 
-const NUM_CHARS = 5;      // 0:弾 / 1:肉弾 / 2:特殊 / 3:修羅 / 4:疾風
+const NUM_CHARS = 6;      // 0:弾(ニコラス) / 1:肉弾(ロベル) / 2:特殊(ノクス) / 3:修羅(セツナ) / 4:疾風(アベリル) / 5:聖斧(メリル)
 const MAX_CHAT_HISTORY = 60;
 const CHAT_COOLDOWN_MS = 600;
 const INIT_RATE = 1500;
