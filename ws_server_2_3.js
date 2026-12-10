@@ -1430,6 +1430,22 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // JS・CSSファイル配信（js/ css/ フォルダ内のみ許可）
+  if (urlPath.startsWith('/js/') || urlPath.startsWith('/css/')) {
+    const CODE_MIME = { '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+    let relPath;
+    try { relPath = decodeURIComponent(urlPath.slice(1)); } catch (e) { res.writeHead(400); res.end(); return; }
+    const baseDir = path.resolve(__dirname, urlPath.startsWith('/js/') ? 'js' : 'css');
+    const filePath = path.resolve(__dirname, relPath);
+    const ext = path.extname(filePath).toLowerCase();
+    if (!filePath.startsWith(baseDir + path.sep) || !CODE_MIME[ext]) { res.writeHead(403); res.end(); return; }
+    fs.readFile(filePath, (err, data) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': CODE_MIME[ext], 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+    return;
+  }
   // キャラクター画像などの静的ファイル配信（assets/ フォルダ内のみ許可）
   if (urlPath.startsWith('/assets/')) {
     const MIME = {
