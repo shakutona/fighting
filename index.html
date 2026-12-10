@@ -9003,20 +9003,29 @@
       const BW = 136, BH = 114;
       const OX = 62, OY = 94; // 足元原点(0,0)のドット座標（巨大聖斧の大振りも欠けない広域バッファ）
 
-      const pxCv = document.createElement('canvas');
-      pxCv.width = BW; pxCv.height = BH;
-      const pxCtx = pxCv.getContext('2d');
-      const pxImg = pxCtx.createImageData(BW, BH);
+      // ★iOS Safari(WebKit)対策：1枚の作業キャンバスを putImageData→drawImage で使い回すと、
+      //   描画が遅延実行され、同フレーム内の全キャラが「最後に描いたキャラ」の絵になる。
+      //   描画ごとに別キャンバスを使うリングバッファで回避する。
+      function mkCvRing(w, h, n) {
+        const ring = [];
+        for (let i = 0; i < n; i++) {
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          ring.push({ cv, ctx: cv.getContext('2d') });
+        }
+        let idx = 0;
+        return () => { const r = ring[idx]; idx = (idx + 1) % n; return r; };
+      }
+      const nextPxCv = mkCvRing(BW, BH, 16);
+      const pxImg = new ImageData(BW, BH);
       const pxMain = new Uint32Array(pxImg.data.buffer);
       const pxLayer = new Uint32Array(BW * BH);
       const pxTmp = new Uint32Array(BW * BH);
 
       // 飛び道具用ミニバッファ (44x32 ドット = 88x64 px)
       const PW = 48, PH = 34;
-      const prCv = document.createElement('canvas');
-      prCv.width = PW; prCv.height = PH;
-      const prCtx = prCv.getContext('2d');
-      const prImg = prCtx.createImageData(PW, PH);
+      const nextPrCv = mkCvRing(PW, PH, 96);
+      const prImg = new ImageData(PW, PH);
       const prMain = new Uint32Array(prImg.data.buffer);
       const prLayer = new Uint32Array(PW * PH);
 
@@ -10125,7 +10134,8 @@
           else if (s === 'gb') applyColorFlash(pxMain, BW * BH, pal.out, 'gb');
         }
 
-        pxCtx.putImageData(pxImg, 0, 0);
+        const pxSlot = nextPxCv();
+        pxSlot.ctx.putImageData(pxImg, 0, 0);
 
         ctx.save();
         if (tilt) {
@@ -10136,7 +10146,7 @@
         }
         const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(pxCv, -OX * DOT, -OY * DOT, BW * DOT, BH * DOT);
+        ctx.drawImage(pxSlot.cv, -OX * DOT, -OY * DOT, BW * DOT, BH * DOT);
         ctx.imageSmoothingEnabled = prevSmooth;
         ctx.restore();
       }
@@ -10159,12 +10169,13 @@
         drawBall(prLayer, PW, PH, cx0, cy0, 2.0, makeRamp('#ffffff'), 0.4);
         setPx(prLayer, PW, PH, Math.round(cx0), Math.round(cy0), coreCol);
         commitLayer(prMain, prLayer, PW, PH, pack(12, 10, 24, 255));
-        prCtx.putImageData(prImg, 0, 0);
+        const prSlot = nextPrCv();
+        prSlot.ctx.putImageData(prImg, 0, 0);
 
         ctx.save();
         const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(prCv, Math.round(bx - cx0 * DOT), Math.round(by - cy0 * DOT), PW * DOT, PH * DOT);
+        ctx.drawImage(prSlot.cv, Math.round(bx - cx0 * DOT), Math.round(by - cy0 * DOT), PW * DOT, PH * DOT);
         ctx.imageSmoothingEnabled = prevSmooth;
         ctx.restore();
       }
@@ -10200,12 +10211,13 @@
           }
         }
         commitLayer(prMain, prLayer, PW, PH, pack(11, 13, 22, 255));
-        prCtx.putImageData(prImg, 0, 0);
+        const prSlot = nextPrCv();
+        prSlot.ctx.putImageData(prImg, 0, 0);
 
         ctx.save();
         const prevSmooth = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(prCv, Math.round(bx - cx0 * DOT), Math.round(by - cy0 * DOT), PW * DOT, PH * DOT);
+        ctx.drawImage(prSlot.cv, Math.round(bx - cx0 * DOT), Math.round(by - cy0 * DOT), PW * DOT, PH * DOT);
         ctx.imageSmoothingEnabled = prevSmooth;
         ctx.restore();
       }
