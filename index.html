@@ -828,6 +828,9 @@
       display: block;
       margin-bottom: 8px;
     }
+    .vbtn, .cswatch, .story-card, .modal-box button, #resOverlay button {
+      touch-action: manipulation;
+    }
     .vbtn {
       padding: 4px 8px;
       font-size: 11px;
@@ -8417,20 +8420,39 @@
         mirrorRim: !!mirrorRim
       };
     }
+    function cloneVisObj(v) {
+      if (!v || typeof v !== 'object') return mkVisDef();
+      return {
+        style: String(v.style || 'classic'),
+        color: String(v.color || ''),
+        accCol: String(v.accCol || ''),
+        head: String(v.head || 'auto'),
+        back: String(v.back || 'auto'),
+        hand: String(v.hand || 'auto'),
+        aura: String(v.aura || 'auto')
+      };
+    }
     function getFighterVis(p) {
       const isP1 = (p === P);
       let cfg;
-      if (NET.active || NET.spectate) {
-        cfg = isP1 ? (NET_VIS.p1 || getVisSlot(1, p.cid)) : (NET_VIS.p2 || getVisSlot(2, p.cid));
+      if (NET.active) {
+        if (isP1) {
+          cfg = NET.side === 1 ? getVisSlot(1, p.cid) : (NET_VIS.p1 || mkVisDef());
+        } else {
+          cfg = NET.side === 2 ? getVisSlot(1, p.cid) : (NET_VIS.p2 || mkVisDef());
+        }
+      } else if (NET.spectate) {
+        cfg = isP1 ? (NET_VIS.p1 || mkVisDef()) : (NET_VIS.p2 || mkVisDef());
+      } else if (typeof STORY !== 'undefined' && STORY.active && !isP1) {
+        cfg = mkVisDef();
       } else {
         cfg = isP1 ? getVisSlot(1, p.cid) : getVisSlot(2, p.cid);
       }
       const baseCol = (cfg && cfg.color) ? cfg.color : CHARS[p.cid].col;
       let mirrorRim = false;
       if (!isP1 && P && E) {
-        const p1Cfg = (NET.active || NET.spectate) ? (NET_VIS.p1 || getVisSlot(1, P.cid)) : getVisSlot(1, P.cid);
-        const p1Col = (p1Cfg && p1Cfg.color) ? p1Cfg.color : CHARS[P.cid].col;
-        if (colorDist(p1Col, baseCol) < 65) mirrorRim = true;
+        const p1Vis = getFighterVis(P);
+        if (colorDist(p1Vis.color, baseCol) < 65) mirrorRim = true;
       }
       return resolveVis(cfg, p.cid, mirrorRim);
     }
@@ -12850,10 +12872,19 @@
     if ($('tOpenVs1')) $('tOpenVs1').addEventListener('pointerdown', () => { $('trn').classList.remove('open'); openVs1Modal() });
     if ($('tOpenStory')) $('tOpenStory').addEventListener('pointerdown', () => { $('trn').classList.remove('open'); openStoryModal() });
 
+    TRN.c2Manual = 0;
     document.querySelectorAll('#tC1Row .obtn').forEach(btn => {
-      btn.addEventListener('pointerdown', () => {
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
         cSel[0] = Number(btn.dataset.c1);
         NET.myCid = cSel[0];
+        if (!TRN.c2Manual && cSel[1] === cSel[0]) {
+          cSel[1] = (cSel[0] + 1) % CHARS.length;
+        }
+        if (!LOCAL_VS.c2Manual && !LOCAL_VS.c2Rand && LOCAL_VS.c2 === NET.myCid) {
+          LOCAL_VS.c2 = (NET.myCid + 1) % CHARS.length;
+        }
         document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
         setChars(); resetTrainingPos(1);
         if (NET.ws && NET.ws.readyState === 1) {
@@ -12864,7 +12895,13 @@
       });
     });
     document.querySelectorAll('#tC2Row .obtn').forEach(btn => {
-      btn.addEventListener('pointerdown', () => { cSel[1] = Number(btn.dataset.c2); setChars(); resetTrainingPos(1) });
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        TRN.c2Manual = 1;
+        cSel[1] = Number(btn.dataset.c2);
+        setChars(); resetTrainingPos(1);
+      });
     });
     document.querySelectorAll('#tPosRow .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', () => { TRN.pos = Number(btn.dataset.pos); syncTrainingMenuBtns(); resetTrainingPos(1) });
@@ -13145,17 +13182,26 @@
         se('chg');
       });
     });
+    LOCAL_VS.c2Manual = 0;
     document.querySelectorAll('#vsC1Row .obtn').forEach(btn => {
-      btn.addEventListener('pointerdown', () => {
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
         NET.myCid = Number(btn.dataset.vc1);
+        if (!LOCAL_VS.c2Manual && !LOCAL_VS.c2Rand && LOCAL_VS.c2 === NET.myCid) {
+          LOCAL_VS.c2 = (NET.myCid + 1) % CHARS.length;
+        }
         document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
         syncVs1Modal();
         se('chg');
       });
     });
     document.querySelectorAll('#vsC2Row .obtn').forEach(btn => {
-      btn.addEventListener('pointerdown', () => {
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
         const v = Number(btn.dataset.vc2);
+        LOCAL_VS.c2Manual = 1;
         if (v < 0) {
           LOCAL_VS.c2Rand = 1;
         } else {
@@ -13237,12 +13283,21 @@
     }
 
     document.querySelectorAll('#oCharRow .obtn').forEach(btn => {
-      btn.addEventListener('pointerdown', () => {
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
         document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.remove('sel'));
         btn.classList.add('sel');
         NET.myCid = Number(btn.dataset.cid);
+        if (!LOCAL_VS.c2Manual && !LOCAL_VS.c2Rand && LOCAL_VS.c2 === NET.myCid) {
+          LOCAL_VS.c2 = (NET.myCid + 1) % CHARS.length;
+        }
         renderMyCharRateUI();
-        if (!NET.active) { cSel[0] = NET.myCid; setChars(); resetTrainingPos(1) }
+        if (!NET.active) {
+          cSel[0] = NET.myCid;
+          if (!TRN.c2Manual && cSel[1] === cSel[0]) cSel[1] = (cSel[0] + 1) % CHARS.length;
+          setChars(); resetTrainingPos(1);
+        }
         if (NET.ws && NET.ws.readyState === 1) {
           if (NET.inLobby) NET.ws.send(JSON.stringify({ t: 'lobby_update', name: NET.myName, cid: NET.myCid }));
           if (NET.inRankQueue) NET.ws.send(JSON.stringify({ t: 'rank_queue_update', name: NET.myName, cid: NET.myCid }));
@@ -13380,7 +13435,7 @@
           const dly = Math.max(NET.delay, Number(msg.dly) || 0);
           const mid = newMid();
           NET.p1Name = NET.myName; NET.p2Name = String(msg.name || '名無し').slice(0, 12);
-          NET_VIS.p1 = getVisSlot(1, NET.myCid); NET_VIS.p2 = msg.vis || null;
+          NET_VIS.p1 = cloneVisObj(getVisSlot(1, NET.myCid)); NET_VIS.p2 = cloneVisObj(msg.vis);
           sendNet({ t: 'start', c1: NET.myCid, c2: Number(msg.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, dly, mid, ver: GAME_VER });
           startNetMatch(1, NET.myCid, Number(msg.cid) || 0, dly, mid);
           return;
@@ -13388,19 +13443,19 @@
         if (msg.t === 'start' && !isHost) {
           if (msg.ver !== GAME_VER) { stopNetMatch('相手とゲームのバージョンが違います（自分: v' + GAME_VER + '）。両方の端末でページを再読込してください（キャッシュ削除）'); return }
           NET.p1Name = String(msg.n1 || '1P').slice(0, 12); NET.p2Name = String(msg.n2 || '2P').slice(0, 12);
-          NET_VIS.p1 = msg.v1 || null; NET_VIS.p2 = msg.v2 || getVisSlot(1, NET.myCid);
+          NET_VIS.p1 = cloneVisObj(msg.v1); NET_VIS.p2 = cloneVisObj(getVisSlot(1, NET.myCid));
           startNetMatch(2, Number(msg.c1) || 0, Number(msg.c2) || 0, Number(msg.dly) || 1, Number(msg.mid) || 1);
           return;
         }
         if (msg.t === 'rematch_req') {
           NET.rematchPeer = 1;
           if (msg.cid !== undefined) NET.peerRematchCid = Number(msg.cid);
-          if (msg.vis) { if (NET.side === 1) NET_VIS.p2 = msg.vis; else NET_VIS.p1 = msg.vis; }
+          if (msg.vis) { if (NET.side === 1) NET_VIS.p2 = cloneVisObj(msg.vis); else NET_VIS.p1 = cloneVisObj(msg.vis); }
           if (NET.rematchSelf) {
             if (NET.side === 1) {
               const mid = newMid();
               const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
-              NET_VIS.p1 = getVisSlot(1, nc1);
+              NET_VIS.p1 = cloneVisObj(getVisSlot(1, nc1));
               sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
               startNetMatch(1, nc1, nc2, NET.delay, mid);
             }
@@ -13410,8 +13465,8 @@
           return;
         }
         if (msg.t === 'rematch_go') {
-          if (msg.v1) NET_VIS.p1 = msg.v1;
-          if (msg.v2) NET_VIS.p2 = msg.v2;
+          if (msg.v1) NET_VIS.p1 = cloneVisObj(msg.v1);
+          if (msg.v2) NET_VIS.p2 = cloneVisObj(msg.v2);
           startNetMatch(NET.side, Number(msg.c1) || 0, Number(msg.c2) || 0, Number(msg.dly) || NET.delay, Number(msg.mid) || 1);
           return;
         }
@@ -13672,7 +13727,7 @@
           const dly = cableMode ? 0 : Math.max(NET.delay, Number(m.dly) || 0);
           const mid = newMid();
           NET.p1Name = NET.myName; NET.p2Name = String(m.name || '名無し').slice(0, 12);
-          NET_VIS.p1 = getVisSlot(1, NET.myCid); NET_VIS.p2 = m.vis || null;
+          NET_VIS.p1 = cloneVisObj(getVisSlot(1, NET.myCid)); NET_VIS.p2 = cloneVisObj(m.vis);
           wrap.send({ t: 'start', c1: NET.myCid, c2: Number(m.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, dly, mid, ver: GAME_VER });
           startNetMatch(1, NET.myCid, Number(m.cid) || 0, dly, mid);
           return;
@@ -13680,18 +13735,18 @@
         if (m.t === 'start' && myRole === 2) {
           if (m.ver !== GAME_VER) { stopNetMatch('相手とゲームのバージョンが違います（自分: v' + GAME_VER + '）。両方の端末でページを再読込してください（キャッシュ削除）'); return }
           NET.p1Name = String(m.n1 || '1P').slice(0, 12); NET.p2Name = String(m.n2 || '2P').slice(0, 12);
-          NET_VIS.p1 = m.v1 || null; NET_VIS.p2 = m.v2 || getVisSlot(1, NET.myCid);
+          NET_VIS.p1 = cloneVisObj(m.v1); NET_VIS.p2 = cloneVisObj(getVisSlot(1, NET.myCid));
           startNetMatch(2, Number(m.c1) || 0, Number(m.c2) || 0, Number(m.dly) || 0, Number(m.mid) || 1);
           return;
         }
         if (m.t === 'rematch_req') {
           NET.rematchPeer = 1;
           if (m.cid !== undefined) NET.peerRematchCid = Number(m.cid);
-          if (m.vis) { if (NET.side === 1) NET_VIS.p2 = m.vis; else NET_VIS.p1 = m.vis; }
+          if (m.vis) { if (NET.side === 1) NET_VIS.p2 = cloneVisObj(m.vis); else NET_VIS.p1 = cloneVisObj(m.vis); }
           if (NET.rematchSelf && NET.side === 1) {
             const mid = newMid();
             const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
-            NET_VIS.p1 = getVisSlot(1, nc1);
+            NET_VIS.p1 = cloneVisObj(getVisSlot(1, nc1));
             wrap.send({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
             startNetMatch(1, nc1, nc2, NET.delay, mid);
           } else {
@@ -13700,8 +13755,8 @@
           return;
         }
         if (m.t === 'rematch_go') {
-          if (m.v1) NET_VIS.p1 = m.v1;
-          if (m.v2) NET_VIS.p2 = m.v2;
+          if (m.v1) NET_VIS.p1 = cloneVisObj(m.v1);
+          if (m.v2) NET_VIS.p2 = cloneVisObj(m.v2);
           startNetMatch(NET.side, Number(m.c1) || 0, Number(m.c2) || 0, Number(m.dly) || NET.delay, Number(m.mid) || 1);
           return;
         }
@@ -13818,7 +13873,7 @@
         if (NET.side === 1) {
           const mid = newMid();
           const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
-          NET_VIS.p1 = myRemVis;
+          NET_VIS.p1 = cloneVisObj(myRemVis);
           sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
           startNetMatch(1, nc1, nc2, NET.delay, mid);
         } else {
@@ -14037,6 +14092,7 @@
 
     document.querySelectorAll('#resCharRow .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
         e.stopPropagation();
         const cid = Number(btn.dataset.rcid);
         NET.myCid = cid;
@@ -14074,6 +14130,7 @@
     }
     document.querySelectorAll('#resL1Row .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
         e.stopPropagation();
         NET.myCid = Number(btn.dataset.l1cid);
         syncLocal2PResUI();
@@ -14081,6 +14138,7 @@
     });
     document.querySelectorAll('#resL2Row .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
         e.stopPropagation();
         const v = Number(btn.dataset.l2cid);
         if (v < 0) LOCAL_VS.c2Rand = 1;
@@ -14375,7 +14433,7 @@
       $('tb').classList.remove('open');
       $('trn').classList.remove('open');
       visEditSide = side;
-      visEditCid = side === 1 ? (NET.inLobby ? NET.myCid : cSel[0]) : cSel[1];
+      visEditCid = side === 1 ? (NET.inLobby ? NET.myCid : cSel[0]) : (NET.active ? cSel[1] : (LOCAL_VS.active ? cSel[1] : cSel[1]));
       syncVisModal();
       $('visModal').classList.add('open');
     }
@@ -14385,14 +14443,14 @@
     $('visCloseBtn').addEventListener('pointerdown', () => $('visModal').classList.remove('open'));
     $('visDoneBtn').addEventListener('pointerdown', () => $('visModal').classList.remove('open'));
     document.querySelectorAll('#visSideRow .vbtn').forEach(b => {
-      b.addEventListener('pointerdown', () => {
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation();
         visEditSide = Number(b.dataset.vside);
         visEditCid = visEditSide === 1 ? cSel[0] : cSel[1];
         syncVisModal();
       });
     });
     document.querySelectorAll('#visCharRow .vbtn').forEach(b => {
-      b.addEventListener('pointerdown', () => {
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation();
         visEditCid = Number(b.dataset.vcid);
         syncVisModal();
       });
