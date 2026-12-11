@@ -737,10 +737,10 @@
         ctx.translate(armF.e.x, armF.e.y);
         ctx.rotate(aang);
         ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(36, 0); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(108, 0); ctx.stroke();
         ctx.fillStyle = '#e8eef7'; ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(18, 0); ctx.lineTo(34, -18); ctx.quadraticCurveTo(42, 0, 34, 18); ctx.closePath();
+        ctx.moveTo(84, 0); ctx.lineTo(100, -18); ctx.quadraticCurveTo(108, 0, 100, 18); ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.restore();
       } else if (vis.hand === 'blade') {
@@ -774,13 +774,23 @@
        ========================================================================= */
     const PixelFighter = (() => {
       const DOT = 1; // 1ドット = 内部キャンバス 1x1 px（高解像ドット絵）
-      const BW = 296, BH = 244;
-      const OX = 136, OY = 200; // 足元原点(0,0)のドット座標（巨大聖斧の大振りも欠けない広域バッファ）
+      const BW = 420, BH = 284;   // 長柄の聖斧が欠けないようバッファ拡大
+      const OX = 210, OY = 240; // 足元原点(0,0)のドット座標（巨大聖斧の大振りも欠けない広域バッファ）
 
-      const pxCv = document.createElement('canvas');
-      pxCv.width = BW; pxCv.height = BH;
-      const pxCtx = pxCv.getContext('2d');
-      const pxImg = pxCtx.createImageData(BW, BH);
+      // ★iOS Safari対策：drawImageが遅延実行されるため、1枚のcanvasを1P/2Pで共有すると
+      //   後から描いたキャラの絵で上書きされ、両者が同じモーションに見える。キャラごとに専用canvasを持つ。
+      const _pxCvMap = new WeakMap();
+      function getPxCv(p) {
+        let c = _pxCvMap.get(p);
+        if (!c) {
+          const cv = document.createElement('canvas');
+          cv.width = BW; cv.height = BH;
+          c = { cv, ctx: cv.getContext('2d') };
+          _pxCvMap.set(p, c);
+        }
+        return c;
+      }
+      const pxImg = document.createElement('canvas').getContext('2d').createImageData(BW, BH);
       const pxMain = new Uint32Array(pxImg.data.buffer);
       const pxLayer = new Uint32Array(BW * BH);
       const pxTmp = new Uint32Array(BW * BH);
@@ -2017,14 +2027,18 @@
           const gA = -0.45, gc = Math.cos(gA), gs = Math.sin(gA);
           const ux = fux * gc - fuy * gs, uy = fux * gs + fuy * gc;
           const pxN = -uy, pyN = ux;
+          // 待機中は柄の真ん中あたりを握る（柄全体を手元側へスライド）
+          const isAxeSwing = ((s === 'atk' || s === 'ch') && p.m && p.m.axeAtk) || (s === 'thAtk' && p.thM && p.thM.axeAtk);
+          const gripOff = isAxeSwing ? 0 : 50; // 斧攻撃中のみ根元持ち、それ以外は柄の真ん中持ち
+          const axB = { x: hndF.x - ux * gripOff, y: hndF.y - uy * gripOff };
           const steelHi = packHex('#f1f5f9'), steelMid = packHex('#cbd5e1'), steelSh = packHex('#64748b');
           const edgeWhite = pack(255, 255, 255, 255);
           const shaftDark = makeRamp('#222538');
           const goldHi = packHex('#fff3bf'), goldMid = pal.acc.mid, goldSh = pal.acc.sh;
 
           // 1. スリムで気品ある黒鉄ロングシャフト（肘の後ろと被らないコンパクトな石突き長さに調整し、手元の白カフスを綺麗に魅せる）
-          const shStart = { x: hndF.x - ux * 6.0, y: hndF.y - uy * 6.0 };
-          const shEnd   = { x: hndF.x + ux * 50.0, y: hndF.y + uy * 50.0 };
+          const shStart = { x: axB.x - ux * 10.0, y: axB.y - uy * 10.0 };
+          const shEnd   = { x: axB.x + ux * 110.0, y: axB.y + uy * 110.0 }; // 柄を身長(約85)の約1.5倍に延長
           drawCapsule(pxLayer, BW, BH, shStart.x, shStart.y, shEnd.x, shEnd.y, 2.3, 2.5, (t, v, lx) => {
             if ((t > 0.62 && t < 0.68) || t > 0.92) return v > 0.1 ? goldHi : goldMid;
             return pickRamp(shaftDark, lx + 0.10);
@@ -2033,7 +2047,7 @@
           drawBall(pxLayer, BW, BH, shStart.x, shStart.y, 3.0, shaftDark, 0.25);
           const spPts = [
             { x: shEnd.x - pxN * 3.4, y: shEnd.y - pyN * 3.4 },
-            { x: hndF.x + ux * 60.0,  y: hndF.y + uy * 60.0 },
+            { x: axB.x + ux * 120.0, y: axB.y + uy * 120.0 },
             { x: shEnd.x + pxN * 3.4, y: shEnd.y + pyN * 3.4 }
           ];
           fillPoly(pxLayer, BW, BH, spPts, (cx, cy) => {
@@ -2044,7 +2058,7 @@
           // 2. 鋭利に湾曲した巨大三日月クレセントブレード（多角形ポリゴン＋距離グラデーションによる本物の金属刃ベベル）
           // ★ゴツい大断罪聖斧：刃全体を約1.5倍に拡大し、首元を太く分厚い肉厚ブレードに
           const AS = 2.1; // 刃をさらに大きく
-          const headC = { x: hndF.x + ux * 38.0, y: hndF.y + uy * 38.0 };
+          const headC = { x: axB.x + ux * 92.0, y: axB.y + uy * 92.0 };
           const ptA = (uOff, pOff) => ({ x: headC.x + ux * uOff * AS + pxN * pOff * AS, y: headC.y + uy * uOff * AS + pyN * pOff * AS });
           const bladePts = [
             ptA(-5.0, 1.4),
@@ -2118,7 +2132,9 @@
           else if (s === 'gb') applyColorFlash(pxMain, BW * BH, pal.out, 'gb');
         }
 
-        pxCtx.putImageData(pxImg, 0, 0);
+        const _pc = getPxCv(p || pxImg);
+        const pxCv = _pc.cv;
+        _pc.ctx.putImageData(pxImg, 0, 0);
 
         ctx.save();
         if (tilt) {
