@@ -90,13 +90,13 @@
       blockPushAtk: 13,            // ガードされた時、攻撃側が下がる距離（技に noPush:1 があると下がらない）
 
       /* --- ヒットストップ / ガードストップ(当たった・ガードした瞬間の一瞬の停止)と画面揺れ --- */
-      hitstopLight: 6,            // 軽い攻撃のヒットストップ(フレーム)
-      hitstopHeavy: 10,            // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技）
+      hitstopLight: 8,            // 軽い攻撃のヒットストップ(フレーム)
+      hitstopHeavy: 14,           // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技）
       blockstopLight: 6,          // 軽い攻撃をガードした時のガードストップ(フレーム)
       blockstopHeavy: 10,         // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技 or ビーム）をガードした時のガードストップ
       heavyDmg: 1000,             // 「重い攻撃」とみなすダメージ
       shakeHeavy: 4,              // 重い攻撃の画面揺れの強さ
-      gbHitstop: 12,              // ガードブレイク成立時のヒットストップ
+      gbHitstop: 16,              // ガードブレイク成立時のヒットストップ
       gbShake: 10,                // ガードブレイク時の画面揺れ
       gbPush: 14,                 // ガードブレイク時に相手が押される距離(px)
       gbArmorHits: 2,             // ガードブレイクのスーパーアーマー回数（2発まで耐える・ダメージはそのまま入る）
@@ -147,7 +147,7 @@
       /* --- 空中パニッシュ（相手が技の後隙中に空中で当てた時）：大きく吹き飛ばす --- */
       spinPunishVy: -9.0,         // 打ち上げ初速（通常の spinLaunchVy より大きい）
       spinPunishVx: 3.0,          // 横への吹き飛び(px/F)。実測 3.0 → 約190px（以前は5.2で約333px）
-      spinPunishHitstop: 12,      // ヒットストップ
+      spinPunishHitstop: 16,      // ヒットストップ
       spinPunishShake: 10,        // 画面揺れ
       spinPunishJuggleVy: -5.6,   // パニッシュ後の追撃が当たった時の再打ち上げ初速
       spinPunishMaxJuggle: 3,     // パニッシュ後に追撃できる回数
@@ -158,14 +158,14 @@
       throwAnimSlam: 40,          // 通常投げの演出フレーム（＝投げ終わるまで）
       throwAnimSuplex: 55,        // サプレックス系
       throwAnimDrain: 60,         // ゲージ強奪系
-      throwAnimShun: 68,          // 滅殺・天衝（超必殺コマ投げ）
+      throwAnimShun: 108,          // 滅殺・天衝（超必殺コマ投げ）
       throwAnimWallAa: 46,        // 弾キャラ対空ヒット時のズーム＋吹き飛ばし＋壁激突演出
       throwAnimDiveGrab: 44,      // 疾風キャラK派生（エア・ダイブグラブ）専用叩きつけ演出
-      throwAnimTempest: 52,       // 疾風キャラ超必殺（テンペスト・ブレイク）専用乱舞演出
-      throwAnimBreaker: 64,       // 肉弾キャラ超必殺（ファイナル・ブレイカー）紅蓮マグマ噴火ロック演出
-      throwAnimGuillotine: 78,    // 聖斧キャラ超必殺（ラスト・ジャッジメント）断頭台拘束＆断罪演出
+      throwAnimTempest: 102,       // 疾風キャラ超必殺（テンペスト・ブレイク）専用乱舞演出
+      throwAnimBreaker: 104,       // 肉弾キャラ超必殺（ファイナル・ブレイカー）紅蓮マグマ噴火ロック演出
+      throwAnimGuillotine: 108,    // 聖斧キャラ超必殺（ラスト・ジャッジメント）断頭台拘束＆断罪演出
       throwTechStun: 30,          // 投げ抜け成功後、両者の硬直フレーム
-      throwHitstop: 8, throwShake: 9,   // 投げ決着時のヒットストップ / 画面揺れ
+      throwHitstop: 12, throwShake: 10,   // 投げ決着時のヒットストップ / 画面揺れ
 
       /* --- 打ち上げ技(up:1 のサマーソルト等)の動き --- */
       upVy: -19.2,                // 打ち上げの初速
@@ -967,16 +967,16 @@
         id: 0, name: '弾キャラ', role: '砲台・遠距離制圧', spd: 3.2, col: '#4aa3ff',
         chKey: 'NS', chTo: 'NSM', superName: 'ギガ・ブラスター', gbName: 'ショックブロー',
         M: {
-          NP:  { n: 'ヘビーブロー',         s: 14, a: 3,  t: 42, d: 1000, r: 1.6,  h: 'h', g: -8,  v: 2,  c: 1 },
-          FP:  { n: 'フック',         s: 13, a: 3,  t: 38, d: 650,  r: 1.3,  h: 'm', g: -4,  v: 2,  c: 1 },
-          DP:  { n: 'ロージャブ',           s: 4,  a: 2,  t: 14, d: 300,  r: 1.0,  h: 'h', g: -3,   v: 4,  c: 1, rapid: 1 },
-          BP:  { n: 'アッパーカット',       s: 9, a: 3,  t: 30, d: 850,  r: 1.5,  h: 'h', g: -6,  v: 0,  kd: 120, c: 1 },
-          NK:  { n: 'ミドルキック',         s: 8,  a: 3,  t: 32, d: 600,  r: 1.75, h: 'h', g: 1,   v: 3,  },
-          FK:  { n: 'ロング前蹴り',         s: 13, a: 3,  t: 35, d: 800,  r: 1.95, h: 'h', g: 1,   v: 3,  },
-          DK:  { n: 'ローキック',           s: 9,  a: 3,  t: 38, d: 600,  r: 1.8,  h: 'l', g: 1,   v: 0,  kd: 80,  },
-          BK:  { n: '引きスライディング',   s: 14, a: 4,  t: 34, d: 600,  r: 2.05, h: 'l', g: 1,   v: 0,  kd: 110, mv: -2,  },
-          JP:  { n: 'ジャンプP',            s: 5,  a: 4,  t: 24, d: 850,  r: .95,  h: 'm', g: -4,  v: 4,  air: 1 },
-          JK:  { n: 'ジャンプK',            s: 7,  a: 6,  t: 28, d: 550,  r: 1.45, backR: 1.35, h: 'm', g: -3, v: 3, air: 1 },
+          NP:  { n: 'ヘビーブロー',         s: 14, a: 3,  t: 42, d: 1000, r: 1.1,  h: 'h', g: -8,  v: 2,  c: 1 },
+          FP:  { n: 'フック',         s: 13, a: 3,  t: 38, d: 650,  r: 0.7,  h: 'm', g: -4,  v: 2,  c: 1 },
+          DP:  { n: 'ロージャブ',           s: 4,  a: 2,  t: 14, d: 300,  r: 0.5,  h: 'h', g: -3,   v: 4,  c: 1, rapid: 1 },
+          BP:  { n: 'アッパーカット',       s: 9, a: 3,  t: 30, d: 850,  r: 0.8,  h: 'h', g: -6,  v: 0,  kd: 120, c: 1 },
+          NK:  { n: 'ミドルキック',         s: 8,  a: 3,  t: 32, d: 600,  r: 0.96, h: 'h', g: 1,   v: 3,  },
+          FK:  { n: 'ロング前蹴り',         s: 13, a: 3,  t: 35, d: 800,  r: 1.2, h: 'h', g: 1,   v: 3,  },
+          DK:  { n: 'ローキック',           s: 9,  a: 3,  t: 38, d: 600,  r: 1.3,  h: 'l', g: 1,   v: 0,  kd: 80,  },
+          BK:  { n: '引きスライディング',   s: 14, a: 6,  t: 34, d: 600,  r: 1.05, h: 'l', g: 1,   v: 0,  kd: 110, mv: -2,  },
+          JP:  { n: 'ジャンプP',            s: 5,  a: 4,  t: 24, d: 850,  r: .95,  h: 'm', g: 4,  v: 14,  air: 1 },
+          JK:  { n: 'ジャンプK',            s: 7,  a: 6,  t: 28, d: 550,  r: 0.7, backR: 0.25, h: 'm', g: 3, v: 13, air: 1 },
           NS:  { n: '地上弾',               s: 10, a: 0,  t: 42, fb: 'z_norm', },
           NSM: { n: 'メガ・キャノン',       s: 1,  a: 0,  t: 12,  fb: 'z_mega',  },
           FS:  { n: 'ライジングアッパー',   s: 5,  a: 10, t: 55, d: 1000, r: 1.25, h: 'h', g: -30, v: 0,  kd: 135, up: 1, aaInv: 12, wallBounceAa: 1 },
@@ -988,7 +988,7 @@
           XB:  { n: 'EXエナジーナックル',   s: 9,  a: 3,  t: 22, d: 1300, r: 1.85, h: 'm', g: 11,  v: 22, chip: 1040, lowWindup: 1 },
           GB:  { n: 'ショックブロー(GB)',   s: 28, a: 3,  t: 54, d: 1000, r: 1.5,  h: 'h', kd: 95,  gb: 60, armor: 2 },
           SUP: { n: 'ギガ・ブラスター',     s: 7, a: 0,  t: 50, fb: 'z_sup', inv: 14 },
-          T:   { n: '投げ',                 s: 5,  a: 1,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 50 },
+          T:   { n: '投げ',                 s: 5,  a: 3,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 50 },
           REV: { n: '無敵切り返し',         s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       },
@@ -996,30 +996,30 @@
         id: 1, name: '肉弾キャラ', role: 'インファイター・一発逆転', spd: 6.75, col: '#ff6b6b',
         chKey: 'NP', chTo: 'NPM', superName: 'ファイナル・ブレイカー', gbName: 'ヘビーナックル',
         M: {
-          NP:  { n: 'スマッシュ',               s: 6,  a: 3,  t: 30, d: 1250, r: 1.55, h: 'h', g: -7,  v: 3,  c: 1 },
-          NPM: { n: 'ギガント・インパクト',     s: 1, a: 8,  t: 30, d: 3300, r: 2.35, h: 'h', g: 4,   v: 0,  chip: 300, c: 1 },   // ダウンしない(kd削除)
+          NP:  { n: 'スマッシュ',               s: 6,  a: 3,  t: 30, d: 1250, r: 0.8, h: 'h', g: -7,  v: 3,  c: 1 },
+          NPM: { n: 'ギガント・インパクト',     s: 1, a: 8,  t: 30, d: 3300, r: 1.55, h: 'h', g: 4,   v: 0,  chip: 300, c: 1 },   // ダウンしない(kd削除)
           FP:  { n: '肘打ち',             s: 8, a: 3,  t: 36, d: 850,  r: 1.4,  h: 'm', g: -4,  v: 2,  c: 1 },
-          DP:  { n: 'ショートパンチ',           s: 4,  a: 2,  t: 10, d: 350,  r: 1.15, h: 'h', g: -2,   v: 6,  c: 1, rapid: 1 },
-          BP:  { n: 'ヘビーボディブロー',       s: 7,  a: 3,  t: 34, d: 1050, r: 1.3,  h: 'h', g: -4,  v: 3,  c: 1, noPush: 1 },
-          NK:  { n: 'ハイキック',               s: 6,  a: 3,  t: 33, d: 850,  r: 1.3,    h: 'h', g: 1,   v: 3, },
-          FK:  { n: '膝蹴り',                   s: 9,  a: 3,  t: 31, d: 1100, r: 1.5,  h: 'h', g: 1,   v: 3,  mv: 1.5},
-          DK:  { n: 'ローキック',               s: 5,  a: 3,  t: 16, d: 480,  r: 1,  h: 'l', g: -1,   v: 9, rapid: 1, rapidTo: ['BP']},   // rapidTo:['BP'] = ヒット/ガード後すぐ後ろPを押すとキャンセルして後ろPが出る
-          BK:  { n: 'バックスピンキック',       s: 9,  a: 3,  t: 33, d: 1200, r: 2,    h: 'h', g: 1,   v: 3,  mv: -1.5, },
-          JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 1050, r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
-          JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 700,  r: 1.55, backR: 1.4, h: 'm', g: -3, v: 3, air: 1 },
+          DP:  { n: 'ショートパンチ',           s: 4,  a: 2,  t: 10, d: 350,  r: 0.95, h: 'h', g: -2,   v: 6,  c: 1, rapid: 1 },
+          BP:  { n: 'ヘビーボディブロー',       s: 7,  a: 3,  t: 34, d: 1050, r: 0.7,  h: 'h', g: -4,  v: 3,  c: 1, noPush: 1 },
+          NK:  { n: 'ハイキック',               s: 6,  a: 3,  t: 33, d: 850,  r: 1.1,    h: 'h', g: 1,   v: 3, },
+          FK:  { n: '膝蹴り',                   s: 9,  a: 3,  t: 31, d: 1100, r: 1,  h: 'h', g: 1,   v: 3,  mv: 1.5},
+          DK:  { n: 'ローキック',               s: 5,  a: 3,  t: 16, d: 480,  r: 0.8,  h: 'l', g: -1,   v: 9, rapid: 1, rapidTo: ['BP']},   // rapidTo:['BP'] = ヒット/ガード後すぐ後ろPを押すとキャンセルして後ろPが出る
+          BK:  { n: 'バックスピンキック',       s: 9,  a: 3,  t: 33, d: 1200, r: 1.3,    h: 'h', g: 1,   v: 3,  mv: -1.5, },
+          JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 1050, r: 1.0,  h: 'm', g: 4,  v: 14,  air: 1 },
+          JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 700,  r: 1, backR: 0.2, h: 'm', g: 3, v: 13, air: 1 },
           NS:  { n: 'ショルダータックル',       s: 22, a: 7,  t: 38, d: 1150, r: 0.1, h: 'h', g: 7,   v: 9,  mv: 19, mvAfterStart: 1, exC: 1 },
-          FS:  { n: 'サマーソルト',             s: 5,  a: 7,  t: 53, d: 1350, r: 1.25, h: 'h', g: -32, v: 0,  kd: 85, up: 1, aaInv: 8 },
-          DS:  { n: 'デストロイサプレックス',   s: 8,  a: 2,  t: 74, d: 2500, r: 1.8, th: 1, thType: 'suplex', cmd: 1, pushFar: 1, kd: 32 },
+          FS:  { n: 'サマーソルト',             s: 5,  a: 7,  t: 53, d: 1350, r: 1.25, h: 'h', g: -32, v: 0,  kd: 85, up: 1, aaInv: 8 ,pushFar: 1},
+          DS:  { n: 'デストロイサプレックス',   s: 8,  a: 2,  t: 74, d: 2500, r: 1.8, th: 1, thType: 'suplex', cmd: 1, pushFar: 1, kd: 32,pushFar: 1 },
           BS:  { n: 'ダッシュステップ',   s: 5,  t: 13, mv: 10},
           XN:  { n: 'EXショルダータックル',     s: 10, a: 12,  t: 25, d: 1500, r: 0.01,  h: 'h', g: 7,   v: 18, mv: 32, mvAfterStart: 1 },
-          XF:  { n: 'EXサマーソルト',           s: 3,  a: 7,  t: 51, d: 1600, r: 1.3,  h: 'h', g: -32, v: 0,  kd: 83, up: 1, inv: 12 },
+          XF:  { n: 'EXサマーソルト',           s: 3,  a: 7,  t: 51, d: 1600, r: 1.3,  h: 'h', g: -32, v: 0,  kd: 83, up: 1, inv: 12 ,pushFar: 1,pushFar: 1},
           XD:  { n: 'EXデストロイサプレックス', s: 5,  a: 2,  t: 76, d: 3300, r: 2.1,  th: 1, thType: 'suplex', cmd: 1, kd: 35 , pushFar: 1},
           XB:  { n: 'EXダッシュスルー',         s: 1,  a: 20, t: 20, mv: 9.4,  projInv: 22, dashDerive: { P: 'XBSP', K: 'XBSK' } },
           XBSP:{ n: 'EXラッシュフック',   s: 5,  a: 3,  t: 24, d: 1200, r: 2.15, h: 'm', g: -4,  v: 9 },
           XBSK:{ n: 'EXラッシュスライディング', s: 5,  a: 5,  t: 26, d: 1200, r: 1.8,  h: 'l', g: 5,  v: 0,  kd: 52, mv: 8, lowSlide: 1 },
           GB:  { n: 'ヘビーナックル(GB)',       s: 25, a: 3,  t: 52, d: 1000, r: 1.95, h: 'h', kd: 95,  gb: 60, mv: 2.2, armor: 2 },
           SUP: { n: 'ファイナル・ブレイカー',   s: 5,  a: 10,  t: 65, d: 4300, r: 2.35, h: 'h', g: -45, v: 0,  kd: 95, inv: 16, mv: 12, superLock: 'breaker' },
-          T:   { n: '投げ',                     s: 5,  a: 1,  t: 35, d: 1000, r: 1.05, th: 1, thType: 'slam', kd: 60 },
+          T:   { n: '投げ',                     s: 5,  a: 3,  t: 35, d: 1000, r: 0.5, th: 1, thType: 'slam', kd: 60 },
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       },
@@ -1027,29 +1027,29 @@
         id: 2, name: '特殊キャラ', role: '弾キラー・ハメ特化', spd: 2.2, col: '#c07aff',
         chKey: 'NS', chTo: 'NSM', superName: 'カオス・ジェネレーター', gbName: 'ロングブレイカー',
         M: {
-          NP:  { n: '大振りなぎ払い',             s: 16, a: 4,  t: 46, d: 1000, r: 1.8,  h: 'h', g: -9,  v: 2,  c: 1 },
-          FP:  { n: 'ロングハンド',         s: 14, a: 3,  t: 38, d: 650,  r: 1.7,  h: 'm', g: -5,  v: 2,  c: 1 },
-          DP:  { n: 'つっつきパンチ',             s: 5,  a: 2,  t: 15, d: 300,  r: 1.0,  h: 'h', g: -1,  v: 2,  c: 1, rapid: 1 },
-          BP:  { n: 'ハーフハート',             s: 8,  a: 6,  t: 35, d: 700,  r: 0.95, h: 'h', g: -4,  v: 3,  pushFar: 1, c: 1, antiAir: 1, aaPartInv: 15 },   // aaPartInv:15 = 出始め〜持続終了(15F)の間、頭と腕は空中の相手の攻撃が当たらない
+          NP:  { n: '大振りなぎ払い',             s: 16, a: 4,  t: 46, d: 1000, r: 0.98,  h: 'h', g: -9,  v: 2,  c: 1 },
+          FP:  { n: 'ロングハンド',         s: 14, a: 3,  t: 38, d: 650,  r: 0.7,  h: 'm', g: -5,  v: 2,  c: 1 },
+          DP:  { n: 'つっつきパンチ',             s: 5,  a: 2,  t: 15, d: 300,  r: 0.3,  h: 'h', g: -1,  v: 2,  c: 1, rapid: 1 },
+          BP:  { n: 'ハーフハート',             s: 8,  a: 6,  t: 35, d: 700,  r: 0.4, h: 'h', g: -4,  v: 3,  pushFar: 1, c: 1, antiAir: 1, aaPartInv: 15 },   // aaPartInv:15 = 出始め〜持続終了(15F)の間、頭と腕は空中の相手の攻撃が当たらない
    // antiAir:1 = 腕を振り上げて頭上にも当たる(最低限の対空)
-          NK:  { n: 'フロントキック',             s: 9,  a: 3,  t: 33, d: 600,  r: 2.0,  h: 'h', g: 1,   v: 3,   },
-          FK:  { n: '踏みつけ',             s: 13, a: 3,  t: 35, d: 700,  r: 1.5,  h: 'm', g: 1,   v: 3,  mv: 1.4,  },
-          DK:  { n: '影払い',                     s: 9,  a: 3,  t: 38, d: 600,  r: 1.8,  h: 'l', g: 1,   v: 0,  kd: 110,  },
-          BK:  { n: '引き足キック',               s: 13, a: 3,  t: 34, d: 550,  r: 1.6,  h: 'h', g: 1,   v: 2,  mv: -1.8,  },
-          JP:  { n: 'ジャンプP',                  s: 5,  a: 4,  t: 24, d: 850,  r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
-          JK:  { n: 'ジャンプK',                  s: 7,  a: 6,  t: 28, d: 550,  r: 1.5,  backR: 1.4, h: 'm', g: -3, v: 3, air: 1 },
+          NK:  { n: 'フロントキック',             s: 9,  a: 3,  t: 33, d: 600,  r: 1.0,  h: 'h', g: 1,   v: 3,   },
+          FK:  { n: '踏みつけ',             s: 13, a: 3,  t: 35, d: 700,  r: 0.78,  h: 'm', g: 1,   v: 3,  mv: 1.4,  },
+          DK:  { n: '影払い',                     s: 9,  a: 3,  t: 38, d: 600,  r: 1.04,  h: 'l', g: 1,   v: 0,  kd: 110,  },
+          BK:  { n: '引き足キック',               s: 13, a: 3,  t: 34, d: 550,  r: 1.01,  h: 'h', g: 1,   v: 2,  mv: -1.8,  },
+          JP:  { n: 'ジャンプP',                  s: 5,  a: 4,  t: 24, d: 850,  r: 1.0,  h: 'm', g: 4,  v: 14,  air: 1 },
+          JK:  { n: 'ジャンプK',                  s: 7,  a: 6,  t: 28, d: 550,  r: 0.65,  backR: 0.3, h: 'm', g: 3, v: 13, air: 1 },
           NS:  { n: 'ブーメランストック',         s: 7,  a: 0,  t: 26, stockAdd: 1 },
           NSM: { n: 'タメブーメラン', s: 2,  a: 0,  t: 10, fb: 's_boom_chg', needStock: 1, exC: 1 },//これだけ特別
           FS:  { n: 'ブーメランスロー',           s: 7,  a: 0,  t: 14, fb: 's_boom', needStock: 1 },
           DS:  { n: 'エナジーソウ', s: 8,  a: 5,  t: 58, d: 500, r: 1.5, th: 1, thType: 'drain', cmd: 1, steal: .75, hitStockAdd: 1, hitLvAdd: 1, kd: 62, pushFar: 1 },
-          BS:  { n: 'シャドウスライド',   s: 14,  a: 14, t: 48, d: 700,  r: 1.4,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
+          BS:  { n: 'シャドウスライド',   s: 17,  a: 4, t: 48, d: 700,  r: 0.44,  h: 'l', g: -16, v: 0,  kd: 77, mv: 4.2, projInv: 24, lowSlide: 1, crossupGuard: 1, exC: 1 },
           XN:  { n: 'EXブーメランストック', s: 5, a: 0, t: 16, stockMax: 1 },
           XF:  { n: 'EXブーメランスロー',         s: 6,  a: 0,  t: 12, fb: 's_boom_ex', needStock: 1 },
           XD:  { n: 'EXエナジーソウ', s: 20, a: 20,  t: 56, d: 750, r: 1.15, th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 1, pushFar: 1, kd: 65, mv: 10, mvEnd: 20, armor: 1, armorStart: 5, upperArmor: 1 },
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
-          T:   { n: '投げ',                       s: 5,  a: 1,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 60 },
+          T:   { n: '投げ',                       s: 5,  a: 3,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 60 },
           REV: { n: '無敵切り返し',               s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 44, rev: 1 }
         }
       },
@@ -1057,31 +1057,31 @@
         id: 3, name: '修羅キャラ', role: '近中距離ラッシュ・コマンド特化', spd: 4.6, maxHp: 9000, col: '#ff922b',
         chKey: 'NS', chTo: 'NSM', superName: '滅殺・天衝', gbName: '砕岩掌', hasCmd: 1,
         M: {
-          NP:  { n: '剛拳',                 s: 7,  a: 3,  t: 28, d: 1150, r: 1.4,  h: 'h', g: -5,  v: 3,  c: 1 },
-          FP:  { n: '兜割り',         s: 12, a: 3,  t: 36, d: 900,  r: 1.35, h: 'm', g: -3,  v: 3,  c: 1 },
-          DP:  { n: '疾風突き',             s: 4,  a: 2,  t: 12, d: 380,  r: 1.05, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1 },
-          BP:  { n: '剛烈双拳',    s: 15, a: 3,  t: 44, d: 1050, r: 1.45, h: 'h', g: -5,  v: 6,  c: 1, mv: 2.0, mvEnd: 24, lightPush: 1, doublePunch: 1, hit2: { s: 24, a: 4, d: 1350, r: 1.65, h: 'h', g: -4, v: 5 } },
-          NK:  { n: '双旋廻し蹴り',    s: 6,  a: 3,  t: 31, d: 500,  r: 1.75, h: 'h', g: -1,  v: 5,  mv: 2.4, mvEnd: 20, lightPush: 1, spinDoubleKick: 1, hit2: { s: 15, a: 3, d: 650, r: 1.95, h: 'h', g: -1, v: 5, lightPush: 1 } },
-          FK:  { n: '踏み込み蹴り',         s: 8,  a: 3,  t: 30, d: 1050, r: 1.9,  h: 'h', g: 0,   v: 4,  mv: 2.2 },
-          DK:  { n: '薙ぎ払い',             s: 7,  a: 3,  t: 33, d: 800,  r: 1.75, h: 'l', g: -6,  v: 0,  kd: 95 },
-          BK:  { n: '昇天脚',         s: 8,  a: 5,  t: 29, d: 1000, r: 1.25, h: 'h', g: -4,  v: 3,  antiAir: 1, aaPartInv: 15, highAntiAirKick: 1 },
-          JP:  { n: 'ジャンプP',            s: 5,  a: 4,  t: 24, d: 1000, r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
-          JK:  { n: 'ジャンプK',            s: 6,  a: 6,  t: 28, d: 800,  r: 1.5,  backR: 1.35, h: 'm', g: -3, v: 3, air: 1 },
-          JDK: { n: '天墜脚',       s: 6,  a: 18, t: 28, d: 950,  r: 1.2,  h: 'm', g: 2,   v: 6,  air: 1, dive: 1 },
-          NS:  { n: '焔波',                 s: 11, a: 0,  t: 40, fb: 'a_norm', exC: 1 },
+          NP:  { n: '剛拳',                 s: 7,  a: 3,  t: 28, d: 1150, r: 0.7,  h: 'h', g: -5,  v: 3,  c: 1 },
+          FP:  { n: '兜割り',         s: 12, a: 3,  t: 36, d: 900,  r: 0.85, h: 'm', g: -3,  v: 3,  c: 1 },
+          DP:  { n: '疾風突き',             s: 4,  a: 2,  t: 12, d: 380,  r: 0.55, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1 },
+          BP:  { n: '剛烈双拳',    s: 15, a: 3,  t: 44, d: 1050, r: 0.78, h: 'h', g: -5,  v: 6,  c: 1, mv: 2.0, mvEnd: 24, lightPush: 1, doublePunch: 1, hit2: { s: 24, a: 4, d: 1350, r: 0.9, h: 'h', g: -4, v: 5 } },
+          NK:  { n: '双旋廻し蹴り',    s: 6,  a: 3,  t: 31, d: 500,  r: 1.05, h: 'h', g: -1,  v: 5,  mv: 2.4, mvEnd: 20, lightPush: 1, spinDoubleKick: 1, hit2: { s: 15, a: 3, d: 650, r: 0.85, h: 'h', g: -1, v: 5, lightPush: 1 } },
+          FK:  { n: '踏み込み蹴り',         s: 8,  a: 3,  t: 30, d: 1050, r: 0.6,  h: 'h', g: 0,   v: 4,  mv: 2.2 },
+          DK:  { n: '薙ぎ払い',             s: 7,  a: 3,  t: 33, d: 800,  r: 1.26, h: 'l', g: -6,  v: 0,  kd: 95 },
+          BK:  { n: '昇天脚',         s: 8,  a: 5,  t: 29, d: 1000, r: 0.65, h: 'h', g: -4,  v: 3,  antiAir: 1, aaPartInv: 15, highAntiAirKick: 1 ,spinLaunch: 1},
+          JP:  { n: 'ジャンプP',            s: 5,  a: 4,  t: 24, d: 1000, r: 1.0,  h: 'm', g: 4,  v: 14,  air: 1 },
+          JK:  { n: 'ジャンプK',            s: 6,  a: 6,  t: 28, d: 800,  r: 0.73,  backR: 0.2, h: 'm', g: -3, v: 3, air: 1 },
+          JDK: { n: '天墜脚',       s: 6,  a: 18, t: 28, d: 950,  r: 0.65,  h: 'm', g: 2,   v: 6,  air: 1, dive: 1 },
+          NS:  { n: '焔波',                 s: 11, a: 0,  t: 32, fb: 'a_norm', exC: 1 },
           NSM: { n: '業炎波',         s: 2,  a: 0,  t: 16, fb: 'a_flame', exC: 1 },
           AS:  { n: '空裂波',               s: 8,  a: 0,  t: 26, fb: 'a_air', air: 1 },
-          FS:  { n: '昇焔拳',               s: 4,  a: 10, t: 54, d: 1350, r: 1.1,  h: 'h', g: -32, v: 0,  kd: 110, up: 1, aaInv: 11 },
+          FS:  { n: '昇焔拳',               s: 4,  a: 10, t: 54, d: 1350, r: 1.1,  h: 'h', g: -32, v: 0,  kd: 110, up: 1, aaInv: 11 ,exC: 1,spinLaunch: 1, spinVy: -1.0, spinVx: 1.75},
           DS:  { n: '影歩',       s: 1,  a: 0,  t: 34, mv: 5.5, strikeInv: 8, projInv: 8, crossupGuard: 1, ghost: 1 },
           BS:  { n: '旋風脚',               s: 11, a: 12, t: 50, d: 800, r: 0.3, h: 'h', g: -18, v: 0,  kd: 85,  mv: 18, mvAfterStart: 1, exC: 1, spinKick: 1, floatY: -45, spinLaunch: 1, spinVy: -6.8, spinVx: 0.85, legProjInv: 23 },
           XN:  { n: 'EX焔波',               s: 7,  a: 0,  t: 22, fb: 'a_ex' },
-          XF:  { n: 'EX昇焔拳',             s: 3,  a: 10, t: 58, d: 1700, r: 1.15, h: 'h', g: -40, v: 0,  kd: 135, up: 1, inv: 14 },
+          XF:  { n: 'EX昇焔拳',             s: 3,  a: 10, t: 58, d: 1700, r: 1.15, h: 'h', g: -40, v: 0,  kd: 135, up: 1, inv: 14 ,exC: 1,spinLaunch: 1, spinVy: -10.0, spinVx: 2.15},
           XD:  { n: 'EX影歩',               s: 1,  a: 0,  t: 20, mv: 10.5, inv: 18, crossupGuard: 1, ghost: 1 },
           XB:  { n: 'EX旋風脚',             s: 8,  a: 14, t: 42, d: 1300, r: 1.1,  h: 'h', g: -14, v: 0,  kd: 100, mv: 6.8, mvAfterStart: 1, spinKick: 1, floatY: -70, spinLaunch: 1, spinVy: -7.7, spinVx: 0.7, legProjInv: 22 },
           XAS: { n: 'EX空裂波',             s: 6,  a: 0,  t: 22, fb: 'a_air_ex', air: 1 },
           GB:  { n: '砕岩掌(GB)',           s: 26, a: 3,  t: 52, d: 1000, r: 1.6,  h: 'h', kd: 95,  gb: 60, mv: 1.6, armor: 2 },
           SUP: { n: '滅殺・天衝',           s: 5,  a: 14, t: 52, d: 3900, r: 1.25, th: 1, thType: 'shun', cmd: 1, inv: 16, mv: 14, mvAfterStart: 1, kd: 75 },
-          T:   { n: '投げ',                 s: 5,  a: 1,  t: 35, d: 1100, r: .95,  th: 1, thType: 'slam', kd: 55 },
+          T:   { n: '投げ',                 s: 5,  a: 3,  t: 35, d: 1100, r: .95,  th: 1, thType: 'slam', kd: 55 },
           REV: { n: '無敵切り返し',         s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       },
@@ -1089,35 +1089,35 @@
         id: 4, name: '疾風キャラ', role: '高速ダッシュ・当て身・間合い操作', spd: 1.6, maxHp: 10000, col: '#38d9a9',
         chKey: 'FS', chTo: 'FSM', superName: 'テンペスト・ブレイク', gbName: 'ソニックブレイカー',
         M: {
-          NP:  { n: 'ストレート',               s: 8,  a: 3,  t: 30, d: 950,  r: 1.45, h: 'h', g: -5,  v: 3,  c: 1 },
-          FP:  { n: '振り下ろし(中段)',         s: 13, a: 3,  t: 36, d: 700,  r: 1.4,  h: 'm', g: -4,  v: 2,  c: 1 },
-          DP:  { n: 'クイックジャブ',           s: 4,  a: 2,  t: 13, d: 300,  r: 1.05, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1 },
+          NP:  { n: 'ストレート',               s: 8,  a: 3,  t: 30, d: 950,  r: 0.6, h: 'h', g: -5,  v: 3,  c: 1 },
+          FP:  { n: '振り下ろし(中段)',         s: 13, a: 3,  t: 36, d: 700,  r: 0.4,  h: 'm', g: -4,  v: 2,  c: 1 },
+          DP:  { n: 'クイックジャブ',           s: 4,  a: 2,  t: 13, d: 300,  r: 0.5, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1 },
           BP:  { n: 'アッパーエルボー(対空)',   s: 8,  a: 5,  t: 31, d: 800,  r: 1.1,  h: 'h', g: -5,  v: 3,  c: 1, antiAir: 1, aaPartInv: 15 },
-          NK:  { n: 'サイドキック',             s: 8,  a: 3,  t: 30, d: 700,  r: 1.7,  h: 'h', g: 0,   v: 3 },
-          FK:  { n: 'ステップミドル',           s: 11, a: 3,  t: 33, d: 850,  r: 1.8,  h: 'h', g: 1,   v: 3,  mv: 1.6 },
-          DK:  { n: '足払い',                   s: 8,  a: 3,  t: 36, d: 650,  r: 1.7,  h: 'l', g: -5,  v: 0,  kd: 90 },
-          BK:  { n: '引き蹴り',                 s: 10, a: 3,  t: 32, d: 650,  r: 1.65, h: 'h', g: 1,   v: 2,  mv: -1.6 },
+          NK:  { n: 'サイドキック',             s: 8,  a: 3,  t: 30, d: 700,  r: 0.75,  h: 'h', g: 0,   v: 3 },
+          FK:  { n: 'ステップミドル',           s: 11, a: 3,  t: 33, d: 850,  r: 0.6,  h: 'h', g: 1,   v: 3,  mv: 1.6 },
+          DK:  { n: '足払い',                   s: 8,  a: 3,  t: 36, d: 650,  r: 0.97,  h: 'l', g: -5,  v: 0,  kd: 90 },
+          BK:  { n: '引き蹴り',                 s: 10, a: 3,  t: 32, d: 650,  r: 1.15, h: 'h', g: 1,   v: 2,  mv: -1.6 },
           JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 850,  r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1 },
-          JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 600,  r: 1.5,  backR: 1.35, h: 'm', g: -3, v: 3, air: 1 },
+          JK:  { n: 'ジャンプK',                s: 6,  a: 6,  t: 28, d: 600,  r: 0.75,  backR: 0.45, h: 'm', g: -3, v: 3, air: 1 },
           NS:  { n: '疾風ダッシュ',             s: 1,  a: 0,  toggleDash: 1, dashFwd: 8.2, dashBack: 6.8, dashDerive: { P: 'NSP', K: 'NSK', S: 'NSB' } },
-          NSB: { n: 'ダッシュブレーキ',         s: 1,  a: 0,  t: 11, mv: 1.5, mvEnd: 4 },
-          NSP: { n: '高速ダイビングプレス',     s: 6, a: 16,  t: 38, d: 1050, r: 1.5,  h: 'm', g: 3,  v: 10,  mv: 8.8, mvEnd: 18, divePress: 1, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12 },
-          NSK: { n: 'エア・ダイブグラブ',       s: 16, a: 5,  t: 58, d: 1700, r: 1.45, th: 1, thType: 'diveGrab', cmd: 1, mv: 5.8, mvEnd: 18, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12, kd: 75 },
-          FS:  { n: 'フリッカー',               s: 6,  a: 3,  t: 32, d: 950,  r: 2.85, h: 'h', g: -4,  v: 3,  flicker: 1, exC: 1 },
-          FSM: { n: 'マグネットフリッカー(引き寄せ)', s: 2, a: 4, t: 30, d: 1200, r: 3.85, h: 'h', g: 4, v: 14, pullTo: 54, guardPull: 38, flicker: 1, exC: 1 },
-          DS:  { n: 'カウンターショック(当て身)', s: 3, a: 6, t: 72, parry: 1, parryStart: 3, parryEnd: 9, parryTo: 'DSP' },
+          NSB: { n: 'ダッシュブレーキ',         s: 1,  a: 0,  t: 7, mv: -1.5, mvEnd: 3 },
+          NSP: { n: '高速ダイビングプレス',     s: 19, a: 16,  t: 48, d: 1050, r: 1.5,  h: 'm', g: 3,  v: 10,  mv: 8.8, mvEnd: 18, divePress: 1, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12 ,kd: 70},
+          NSK: { n: 'エア・ダイブグラブ',       s: 19, a: 5,  t: 58, d: 1700, r: 1.45, th: 1, thType: 'diveGrab', cmd: 1, mv: 5.8, mvEnd: 18, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12, kd: 75 },
+          FS:  { n: 'フリッカー',               s: 6,  a: 3,  t: 32, d: 950,  r: 2.85, h: 'h', g: -8,  v: 3,  flicker: 1, exC: 1 },
+          FSM: { n: 'マグネットフリッカー', s: 2, a: 4, t: 30, d: 1200, r: 3.85, h: 'h', g: 4, v: 14, pullTo: 15, guardPull: 27, flicker: 1, exC: 1 },
+          DS:  { n: 'カウンターショック', s: 3, a: 6, t: 62, parry: 1, parryStart: 3, parryEnd: 9, parryTo: 'DSP' },
           DSP: { n: 'カウンター衝撃波',         s: 1,  a: 6,  t: 30, d: 1000, r: 2.2,  backR: 2.2, h: 'h', g: 0, v: 0, kd: 95, pushFar: 1, inv: 30, revWave: 1 },
-          BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 36, d: 450,  r: 1.35, h: 'l', g: -3,  v: 4,  mv: 6.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 1.5, h: 'l', g: -3, v: 3 } },
+          BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 48, d: 450,  r: 0.55, h: 'l', g: -3,  v: 4,  mv: 6.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 0.5, h: 'l', g: -3, v: 3 } },
           XN:  { n: 'EX疾風ダッシュ',           s: 1,  a: 0,   toggleDash: 1, dashFwd: 10.4, dashBack: 9.6, armor: 2, armorStart: 1, armorEnd: 91, dashDerive: { P: 'XNP', K: 'XNK', S: 'NSB' } },
-          XNP: { n: 'EX高速ダイビングプレス',   s: 13, a: 6,  t: 34, d: 1250, r: 1.65, h: 'm', g: 5,   v: 16,  mv: 6.8, mvEnd: 15, divePress: 1, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10 },
+          XNP: { n: 'EX高速ダイビングプレス',   s: 13, a: 6,  t: 34, d: 1250, r: 1.65, h: 'm', g: 5,   v: 16,  mv: 6.8, mvEnd: 15, divePress: 1, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10 ,kd: 82},
           XNK: { n: 'EXエア・ダイブグラブ',     s: 13, a: 5,  t: 54, d: 2200, r: 1.55, th: 1, thType: 'diveGrab', cmd: 1, mv: 6.8, mvEnd: 15, highDive: 1, divePeakY: -118, diveRise: 8, diveHold: 10, kd: 82 },
-          XF:  { n: 'EXフリッカー',             s: 6,  a: 3,  t: 28, d: 1350,  r: 3.55, h: 'h', g: 2,   v: 10, pullTo: 72, guardPull: 22, flicker: 1 },
-          XD:  { n: 'EXカウンターショック(0F当て身)', s: 0, a: 8, t: 98, parry: 1, parryStart: 0, parryEnd: 8, parryTo: 'XDP' },
+          XF:  { n: 'EXフリッカー',             s: 6,  a: 3,  t: 28, d: 1350,  r: 3.55, h: 'h', g: 2,   v: 10, pullTo: 15, guardPull: 27, flicker: 1 },
+          XD:  { n: 'EXカウンターショック', s: 0, a: 8, t: 58, parry: 1, parryStart: 0, parryEnd: 8, parryTo: 'XDP' },
           XDP: { n: 'EXカウンター衝撃波',       s: 1,  a: 6,  t: 28, d: 1350, r: 2.4,  backR: 2.4, h: 'h', g: 0, v: 0, kd: 115, pushFar: 1, inv: 28, revWave: 1 },
-          XB:  { n: 'EXダブルニー',             s: 8,  a: 4,  t: 33, d: 600,  r: 1.45, h: 'l', g: 2,   v: 8,  mv: 8.8, mvEnd: 20, lightPush: 1, doubleKnee: 1, hit2: { s: 15, a: 4, d: 750, r: 1.6, h: 'l', g: 2, v: 6, spinLaunch: 1, spinVy: -6.8, spinVx: 0.75 } },
+          XB:  { n: 'EXダブルニー',             s: 8,  a: 4,  t: 33, d: 600,  r: 0.95, h: 'l', g: 2,   v: 8,  mv: 8.8, mvEnd: 20, lightPush: 1, doubleKnee: 1, hit2: { s: 15, a: 4, d: 750, r: 0.6, h: 'l', g: 2, v: 6, spinLaunch: 1, spinVy: -3.8, spinVx: 0.75 } },
           GB:  { n: 'ソニックブレイカー(GB)',   s: 26, a: 3,  t: 52, d: 1000, r: 1.7,  h: 'h', kd: 95,  gb: 60, mv: 1.8, armor: 2 },
           SUP: { n: 'テンペスト・ブレイク',     s: 5,  a: 12, t: 58, d: 3800, r: 1.65, th: 1, thType: 'tempest', cmd: 1, kd: 85, inv: 16, mv: 16, mvAfterStart: 1 },
-          T:   { n: '投げ',                     s: 5,  a: 1,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
+          T:   { n: '投げ',                     s: 5,  a: 3,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       },
@@ -1125,28 +1125,28 @@
         id: 5, name: '聖斧キャラ', fullName: 'メリル・ホープレイズ', title: '慈愛と断罪の聖斧執行官', role: '聖斧アーマー・回復・処刑', spd: 2.4, maxHp: 10500, col: '#f2c94c',
         chKey: 'NS', chTo: 'NSM', superName: 'ラスト・ジャッジメント', gbName: '破戒の断罪',
         M: {
-          NP:  { n: '聖書ストレート',           s: 6,  a: 3,  t: 24, d: 850,  r: 1.35, h: 'h', g: -4,  v: 3,  c: 1, bibleAtk: 1 },
-          FP:  { n: '聖書振り下ろし',     s: 14, a: 3,  t: 36, d: 750,  r: 1.35, h: 'm', g: -4,  v: 2,  c: 1, bibleAtk: 1 },
-          DP:  { n: '聖書角打ち',               s: 4,  a: 2,  t: 13, d: 320,  r: 1.05, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1, bibleAtk: 1 },
+          NP:  { n: '聖書ストレート',           s: 6,  a: 3,  t: 24, d: 850,  r: 0.55, h: 'h', g: -4,  v: 3,  c: 1, bibleAtk: 1 },
+          FP:  { n: '聖書振り下ろし',     s: 14, a: 3,  t: 36, d: 750,  r: 0.35, h: 'm', g: -4,  v: 2,  c: 1, bibleAtk: 1 },
+          DP:  { n: '聖書角打ち',               s: 4,  a: 2,  t: 13, d: 320,  r: 0.65, h: 'h', g: -2,  v: 5,  c: 1, rapid: 1, bibleAtk: 1 },
           BP:  { n: '懺悔の鐘',           s: 8,  a: 5,  t: 32, d: 850,  r: 1.25, h: 'h', g: -5,  v: 3,  c: 1, antiAir: 1, aaPartInv: 15, axeAtk: 1 , axeUpper: 1},
-          NK:  { n: '聖斧・横薙ぎ',             s: 15, a: 8,  t: 47, d: 950,  r: 2.6, h: 'h', g: -3,  v: 3,  chip: 220, armor: 1, armorStart: 8, axeAtk: 1, axeSweep: 1,axeSlam: 1},
-          FK:  { n: '大斧・叩きつけ',           s: 19, a: 8,  t: 44, d: 1150, r: 2.5, h: 'h', g: -4,  v: 5,  mv: 1.4, mvEnd: 18, chip: 320, armor: 1, armorStart: 5, axeAtk: 1, axeSlam: 1 },
-          DK:  { n: '低空刈り払い',             s: 16, a: 8,  t: 38, d: 800,  r: 2.5, h: 'l', g: -6,  v: 0,  kd: 95, axeAtk: 1, axeLow: 1 },
-          BK:  { n: '柄突き・距離離し',         s: 11, a: 6,  t: 48, d: 750,  r: 2.85, h: 'h', g: -3,  v: 3,  mv: -1.6, pushFar: 1, axeAtk: 1,axeSlam: 1 },
+          NK:  { n: '聖斧・横薙ぎ',             s: 15, a: 8,  t: 57, d: 950,  r: 2.6, h: 'h', g: -8,  v: 3,  chip: 220, armor: 1, armorStart: 8, axeAtk: 1, axeSweep: 1,axeSlam: 1},
+          FK:  { n: '大斧・叩きつけ',           s: 19, a: 8,  t: 54, d: 1150, r: 2.5, h: 'h', g: -6,  v: 5,  mv: 1.4, mvEnd: 18, chip: 320, armor: 1, armorStart: 5, axeAtk: 1, axeSlam: 1 },
+          DK:  { n: '低空刈り払い',             s: 16, a: 8,  t: 48, d: 800,  r: 2.5, h: 'l', g: -7,  v: 0,  kd: 95, axeAtk: 1, axeLow: 1 },
+          BK:  { n: '柄突き・距離離し',         s: 11, a: 6,  t: 58, d: 750,  r: 2.85, h: 'h', g: -10,  v: 3,  mv: -1.6, pushFar: 1, axeAtk: 1,axeSlam: 1 },
           JP:  { n: '空中聖書打ち',             s: 5,  a: 6,  t: 24, d: 850,  r: 1.0,  h: 'm', g: -4,  v: 4,  air: 1, bibleAtk: 1 },
-          JK:  { n: '空中大斧落とし',           s: 9,  a: 6,  t: 30, d: 950,  r: 2.75, backR: 1.35, h: 'm', g: -3, v: 5, air: 1, axeAtk: 1 },
-          NS:  { n: '断罪の片手薙ぎ',           s: 18, a: 8,  t: 46, d: 1150, r: 2.75, h: 'h', g: -6,  v: 0,  kd: 92, pushFar: 1, chip: 420, armor: 1, armorStart: 4, exC: 1, axeAtk: 1, axeSweep: 1 ,axeSlam: 1},
-          NSM: { n: '大審判・一閃',             s: 10, a: 13,  t: 38, d: 1850, r: 2.95, h: 'h', g: -6,  v: 0,  mv: 14.8, mvEnd: 12, kd: 115, spinLaunch: 1, spinVy: -8.6, spinVx: 1.1, chip: 750, armor: 2, armorStart: 0, exC: 1, axeAtk: 1, axeUpper: 1 },
-          FS:  { n: '慈悲の鉄槌(中段)',         s: 24, a: 4,  t: 48, d: 1150, r: 2.55, h: 'm', g: -4,  v: 6,  mv: 3.2, mvEnd: 20, chip: 380, armor: 1, armorStart: 5, projInv: 18, exC: 1, axeAtk: 1, axeSlam: 1 },
-          DS:  { n: 'ヒーリング(聖光の祈り)',   s: 26, a: 0,  t: 56, heal: 550, pray: 1 },
+          JK:  { n: '空中大斧落とし',           s: 28,  a: 8, t: 40, d: 1950,  r: 2.65,  h: 'm', g: 10,   v: 26,  air: 1, dive: 1,axeAtk: 1,axeSlam: 1,armor: 1, armorStart: 15},
+          NS:  { n: '断罪の片手薙ぎ',           s: 18, a: 8,  t: 56, d: 1150, r: 2.75, h: 'h', g: -7,  v: 0,  kd: 92, pushFar: 1, chip: 420, armor: 1, armorStart: 4, exC: 1, axeAtk: 1, axeSweep: 1 ,axeSlam: 1},
+          NSM: { n: '大審判・一閃',             s: 10, a: 13,  t: 38, d: 2850, r: 2.95, h: 'h', g: 6,  v: 0,  mv: 14.8, mvEnd: 12, kd: 115, spinLaunch: 1, spinVy: -8.6, spinVx: 1.1, chip: 750, armor: 2, armorStart: 0, exC: 1, axeAtk: 1, axeUpper: 1 },
+          FS:  { n: '慈悲の鉄槌(中段)',         s: 24, a: 4,  t: 58, d: 1150, r: 2.55, h: 'm', g: -10,  v: 6,  mv: 3.2, mvEnd: 20, chip: 380, armor: 1, armorStart: 5, projInv: 18, exC: 1, axeAtk: 1, axeSlam: 1 },
+          DS:  { n: 'ヒーリング(聖光の祈り)',   s: 26, a: 0,  t: 56, heal: 250, pray: 1 },
           BS:  { n: '贖罪の斬り上げ(対空)',     s: 14,  a: 9,  t: 62, d: 1850, r: 1.65, h: 'h', g: -28, v: 0,  kd: 105, up: 1, aaInv: 12, axeAtk: 1 },
           XN:  { n: 'EX断罪の片手薙ぎ',         s: 11, a: 9,  t: 38, d: 1500, r: 3.65, h: 'h', g: -4,  v: 0,  kd: 110, pushFar: 1, mv: 3.4, mvEnd: 12, chip: 560, armor: 2, armorStart: 1, axeAtk: 1, axeSweep: 1 },
           XF:  { n: 'EX慈悲の鉄槌(中段)',       s: 15, a: 8,  t: 40, d: 1400, r: 3.0,  h: 'm', g: -5,  v: 0,  kd: 95, mv: 4.6, mvEnd: 15, chip: 500, armor: 2, armorStart: 1, projInv: 15, spinLaunch: 1, spinVy: -6.9, spinVx: 0.65, axeAtk: 1, axeSlam: 1 },
-          XD:  { n: 'EXヒーリング(聖光衝撃)',   s: 10, a: 6,  t: 30, d: 450,  r: 1.95, backR: 1.95, h: 'h', g: 2, v: 0, kd: 75, pushFar: 1, heal: 1300, pray: 1, armor: 1, armorStart: 1, armorEnd: 12, revWave: 1 },
+          XD:  { n: 'EXヒーリング(聖光衝撃)',   s: 10, a: 6,  t: 30, d: 0,  r: 1.95, backR: 1.95, h: 'h', g: -10, v: 0, kd: 75, pushFar: 1, heal: 1000, pray: 1, armor: 1, armorStart: 3, armorEnd: 6, revWave: 1 },
           XB:  { n: 'EX贖罪の斬り上げ',         s: 10,  a: 10, t: 56, d: 2200, r: 2.75, h: 'h', g: -36, v: 0,  kd: 125, up: 1, inv: 14, axeAtk: 1 },
           GB:  { n: '破戒の断罪(GB)',           s: 26, a: 3,  t: 52, d: 1000, r: 2.1,  h: 'h', kd: 95,  gb: 60, mv: 1.6, armor: 2, axeAtk: 1, axeSlam: 1 },
           SUP: { n: 'ラスト・ジャッジメント',   s: 7,  a: 10, t: 58, d: 4000, r: 2.35, h: 'h', g: -32, v: 0,  kd: 105, inv: 16, mv: 9, mvAfterStart: 1, chip: 800, superLock: 'guillotine', axeAtk: 1, axeSweep: 1 },
-          T:   { n: '投げ',                     s: 5,  a: 1,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
+          T:   { n: '投げ',                     s: 5,  a: 3,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       }];
@@ -1188,7 +1188,7 @@
       s_boom_chg:{ pwr: 0, useLvPwr: 1, minPwr: 2, d: 800,  h: 'h', g: 24, v: 28, spd: 5.2,  retSpd: 4.5, maxLife: 74, rad: 16, col: '#ffe250', boom: 1, gDrain: .35, chip: 0 },
       s_chaos_m: { pwr: 0, useLvPwr: 1, minPwr: 2, d: 800,  h: 'm', g: 14, v: 18, spd: 6.4,  rad: 12, col: '#ff6b9d', chip: 0 },
       s_chaos_l: { pwr: 0, useLvPwr: 1, minPwr: 2, d: 800,  h: 'l', g: 14, v: 18, spd: 6.4,  rad: 12, col: '#5ce1e6', chip: 0 },
-      a_norm:    { pwr: 1, d: 800,  h: 'h', g: 16, v: 29, spd: 8.5,  rad: 10, col: '#ff922b', one: 1, maxDist: 300 },
+      a_norm:    { pwr: 1, d: 800,  h: 'h', g: 16, v: 29, spd: 8.5,  rad: 10, col: '#ff922b', one: 1, maxDist: 100 },
       a_flame:   { pwr: 2, d: 1300, h: 'h', g: 30, v: 0,  kd: 80, spd: 10.5, rad: 15, col: '#ff4d4d', one: 1, chip: 100 },
       a_ex:      { pwr: 2, d: 1100, h: 'h', g: 26, v: 30, kd: 70, spd: 13,   rad: 12, col: '#ffd34d', twice: 1, maxDist: 380 },
       a_air:     { pwr: 1, d: 750,  h: 'm', g: 12, v: 20, spd: 6.5,  vy: 5.2, rad: 9,  col: '#ff922b', one: 1 },

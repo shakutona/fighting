@@ -319,11 +319,19 @@
             // tempest は掴み超必殺のため、下のダメージ＆ダウン処理へそのまま合流させる
             if (def) {
               def.y = 0;
-              const dmg = Math.round(m.d * (def.pun ? TUNE.counterDmgMul : 1) * (p.cmdBonus ? TUNE.cmdDmgMul : 1) * getDefDmgMul(def));   // パニッシュ・コマンド入力・特殊Lv防御でダメージ補正
-              def.rhp = def.hp;
+              const inComboThrow = !!(m && m._inCombo);
+              if (inComboThrow) {
+                def.cmb = (def.cmb || 0) + 1;
+              } else {
+                def.cmb = 1;
+                def.cd = 0;
+                def.rhp = def.hp;
+              }
+              const comboScale = inComboThrow ? Math.max(TUNE.superMinScale, TUNE.comboScale[Math.min(def.cmb - 1, TUNE.comboScale.length - 1)]) : 1;
+              const dmg = Math.round(m.d * comboScale * (def.pun ? TUNE.counterDmgMul : 1) * (p.cmdBonus ? TUNE.cmdDmgMul : 1) * getDefDmgMul(def));   // パニッシュ・コマンド入力・コンボ・特殊Lv防御でダメージ補正
               def.hp -= dmg;
               def.g = Math.min(4, def.g + dmg / TUNE.gaugePerDamage);
-              def.cd = dmg; def.dn = 1; def.cs = 90;   // ダメージ表示（「1技コンボ / N ダメージ（パニッシュ）」）
+              def.cd += dmg; def.dn = def.cmb; def.cs = 90;   // ダメージ表示（「N技コンボ / 合計ダメージ」）
               if (m.cmd || def.pun) {
                 HS = Math.max(HS, 10);
                 SHK = Math.max(SHK, 12);
@@ -669,6 +677,22 @@
 
     // ★【調整】パニッシュ：相手が技の「後隙」（持続が終わった後）の間に当てると成立。ダメージ ×TUNE.counterDmgMul。
     //   通常攻撃(hit)・投げ(tryHit/executeThrowAnim)の両方でこの判定を使う。
+    function triggerPunishDopamine(p, o, isThrow) {
+      pnT = Math.max(pnT, 85);
+      HS = Math.max(HS, isThrow ? 16 : 18);
+      SHK = Math.max(SHK, isThrow ? 14 : 15);
+      const ey = (o.y < 0 ? G + o.y : G) - 48;
+      addSpark(o.x, ey, '#ffd43b');
+      for (let k = 0; k < 22; k++) {
+        const ang = (Math.PI * 2 * k) / 22;
+        const spd = 3.8 + (k % 4) * 1.8;
+        const col = k % 3 === 0 ? '#ffffff' : k % 3 === 1 ? '#ffd43b' : '#ff6b35';
+        sparks.push({ x: o.x, y: ey - G, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 24 + (k % 3) * 4, c: col, sz: k % 2 === 0 ? 5.2 : 3.6 });
+      }
+      if (isThrow) se('heavy');
+      else se('gb');
+    }
+
     function isPunishable(o) {
       const endAct = o.m ? (o.m.hit2 ? (o.m.hit2.s + o.m.hit2.a) : (o.m.s + (o.m.a || 0))) : 0;
       return (o.s === 'atk' && o.fr >= endAct) || (!NET.active && !LOCAL_VS.active && o === E && TRN.counter === 1);
@@ -688,7 +712,9 @@
 
       if (m.th) {
         const isUnblockableSuper = (m.thType === 'shun' || m.thType === 'tempest');
-        if (o.y < 0 || o.s === 'js' || o.s === 'air' || o.s === 'dn' || o.s === 'hs' || o.s === 'spin' || (!isUnblockableSuper && o.s === 'bs')) return;   // 空中・きりもみ・ヒット硬直中は投げ不可（滅殺・天衝はガード中も掴める）
+        const isSuperThrow = (m.k === 'SUP' || isUnblockableSuper);
+        const inComboState = (o.s === 'hs' || o.s === 'spin');
+        if ((!isSuperThrow && (o.y < 0 || inComboState)) || o.s === 'js' || o.s === 'air' || o.s === 'dn' || (!isUnblockableSuper && o.s === 'bs')) return;   // 超必殺投げはコンボ中(hs/spin)も掴める
         const hitThrow = hBoxes.some(hb => dBoxes.some(db => rectsOverlap(hb, db)));
         if (!hitThrow) return;
         // 通常投げと相手のコマ投げが同フレームでかち合った場合はコマ投げを優先（1P/2Pの処理順による有利不利を防止）
@@ -697,20 +723,22 @@
           if (oBoxes.some(hb => pBoxes.some(db => rectsOverlap(hb, db)))) return;
         }
         p.hit = 1;
-        o.pun = isPunishable(o);   // 投げが入った瞬間に、相手が後隙ならパニッシュ確定
-        o.cd = 0;
-        if (o.pun) pnT = 70;
-        if (m.cmd || o.pun) {
+        const wasComboThrow = inComboState;
+        if (wasComboThrow) { o.y = 0; o.vy = 0; o.vx = 0; }
+        o.pun = wasComboThrow ? false : isPunishable(o);   // 投げが入った瞬間に、相手が後隙ならパニッシュ確定（コンボ中は引き継がない）
+        if (!wasComboThrow) o.cd = 0;
+        if (o.pun) triggerPunishDopamine(p, o, true);
+        if (m.cmd || o.pun || wasComboThrow) {
           if (o.pun && !m.cmd) pop(o, 'パニッシュ投げ！(抜け不可)');
           // コマ投げ・パニッシュ投げ成立時のドパみ演出（ヒットストップ＋画面揺れ＋集中スパーク）
-          HS = Math.max(HS, m.cmd ? 12 : 10);
-          SHK = Math.max(SHK, m.cmd ? 11 : 9);
+          HS = Math.max(HS, m.cmd ? 14 : 12);
+          SHK = Math.max(SHK, m.cmd ? 12 : 10);
           for (let k = 0; k < 14; k++) {
             const ang = (Math.PI * 2 * k) / 14;
             const spd = 3.2 + (k % 3) * 1.4;
             sparks.push({ x: o.x, y: o.y - 38, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 18, c: m.cmd ? '#ff5ef7' : '#ffe250', sz: 3.5 });
           }
-          executeThrowAnim(p, o, m, p.f);
+          executeThrowAnim(p, o, wasComboThrow ? Object.assign({}, m, { _inCombo: 1 }) : m, p.f);
         } else {
           o.s = 'i'; o.m = null; o.fr = 0; o.hit = 0; o.t = 0; o.cr = 0; o.vx = 0; o.vy = 0; o.y = 0; o.pulledT = 0; o.pullAnimT = 0;
           o.thWin = TUNE.throwWindow;
@@ -885,7 +913,7 @@
       if ((m.k === 'SUP' || (fbSpec && fbSpec.beam)) && scale < TUNE.superMinScale && n < COMBO_LAST) scale = TUNE.superMinScale;
       const dm = Math.round(m.d * scale * (o.pun ? TUNE.counterDmgMul : 1) * cmdMul * getDefDmgMul(o));
       o.cd += dm; o.dn = o.cmb; o.cs = 90;
-      if (o.pun && n === 0) pnT = 70;
+      if (o.pun && n === 0) triggerPunishDopamine(p, o, false);
 
       if (!NET.active && !LOCAL_VS.active && o === E) {
         TRN.lastDmg = dm;
