@@ -82,6 +82,27 @@
         c2Role.style.color = effCpu ? '#ff922b' : '#ff6b6b';
         c2Role.textContent = LOCAL_VS.c2Rand ? '毎試合ランダム選出' : ((CHARS[LOCAL_VS.c2] && CHARS[LOCAL_VS.c2].role) || '');
       }
+      const vsPrev = $('vsMatchupPreview');
+      if (vsPrev && typeof CUTIN_URLS !== 'undefined') {
+        const c1 = CHARS[NET.myCid] || CHARS[0];
+        const u1 = CUTIN_URLS[NET.myCid] || '';
+        const isR2 = !!LOCAL_VS.c2Rand;
+        const c2 = CHARS[LOCAL_VS.c2] || CHARS[1];
+        const u2 = !isR2 ? (CUTIN_URLS[LOCAL_VS.c2] || '') : '';
+        const p2Badge = effCpu ? `CPU (${CPU_LV_LABELS[LOCAL_VS.cpuLv] || '普通'})` : '2P';
+        vsPrev.innerHTML = `
+          <div style="flex:1;min-width:0;text-align:left">
+            <img src="${u1}" alt="1P" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;image-rendering:pixelated;border:1.5px solid ${c1.col};display:block;margin-bottom:3px">
+            <div style="font-size:11.5px;font-weight:bold;color:${c1.col};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">1P: ${c1.fullName || c1.name}</div>
+          </div>
+          <div style="font-size:15px;font-weight:900;color:#ffd34d;padding:0 4px;text-shadow:0 2px 6px #000">VS</div>
+          <div style="flex:1;min-width:0;text-align:right">
+            ${isR2
+              ? `<div style="width:100%;aspect-ratio:16/9;border-radius:6px;border:1.5px dashed #ffd34d;background:#191d2e;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#ffd34d;margin-bottom:3px">🎲 RANDOM</div>`
+              : `<img src="${u2}" alt="2P" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;image-rendering:pixelated;border:1.5px solid ${c2.col};display:block;margin-bottom:3px">`}
+            <div style="font-size:11.5px;font-weight:bold;color:${isR2 ? '#ffd34d' : c2.col};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p2Badge}: ${isR2 ? 'ランダム選出' : (c2.fullName || c2.name)}</div>
+          </div>`;
+      }
 
       const startBtn = $('vsStartBtn');
       if (startBtn) {
@@ -1000,10 +1021,56 @@
       }
     }
 
+    function renderResultWinnerBanner() {
+      const wb = $('resWinBanner');
+      if (!wb) return;
+      const mWin = rw[0] > rw[1] ? 0 : rw[1] > rw[0] ? 1 : winSide;
+      if (mWin !== 0 && mWin !== 1) {
+        wb.innerHTML = `<div style="text-align:center;padding:6px 10px;border-radius:9px;background:rgba(24,28,44,.9);border:1px solid #5c6484">
+          <div style="font-size:16px;font-weight:900;color:#ffe250">⚔ DRAW GAME（引き分け）</div>
+          <div style="font-size:11.5px;color:#b8bfd8">ROUND SCORE: ${rw[0]} - ${rw[1]}</div>
+        </div>`;
+        return;
+      }
+      const wf = mWin === 0 ? P : E;
+      const wc = CHARS[wf.cid] || CHARS[0];
+      const imgUrl = (typeof CUTIN_URLS !== 'undefined' && CUTIN_URLS[wf.cid]) ? CUTIN_URLS[wf.cid] : '';
+      const isCpuWin = mWin === 1 && ((LOCAL_VS.active && LOCAL_VS.vsCpu) || (typeof STORY !== 'undefined' && STORY.active));
+      const badgeTxt = mWin === 0 ? '1P' : (isCpuWin ? 'CPU' : '2P');
+      const sideCol = mWin === 0 ? '#4aa3ff' : '#ff6b6b';
+      const whoName = (NET.active || NET.spectate)
+        ? (mWin === 0 ? (NET.p1Name || '1P') : (NET.p2Name || '2P'))
+        : badgeTxt;
+      let headTxt = `🏆 ${escHtml(whoName)} WIN!`;
+      let headCol = '#ffd34d';
+      if (NET.active && !NET.spectate) {
+        const iWon = (mWin === 0 && NET.side === 1) || (mWin === 1 && NET.side === 2);
+        headTxt = iWon ? `🏆 YOU WIN! (${escHtml(whoName)})` : `💀 YOU LOSE... (${escHtml(whoName)} WIN)`;
+        headCol = iWon ? '#ffd34d' : '#ff8787';
+      } else if (typeof STORY !== 'undefined' && STORY.active) {
+        headTxt = mWin === 0 ? '🏆 VICTORY!' : '💀 DEFEAT...';
+        headCol = mWin === 0 ? '#ffd34d' : '#ff8787';
+      }
+      const cCol = wc.col || sideCol;
+      wb.innerHTML = `<div class="res-win-card${mWin === 1 ? ' side-p2' : ''}" style="border-color:${cCol}">
+        ${imgUrl ? `<div class="res-win-art-wrap" style="border-color:${cCol}">
+          <img src="${imgUrl}" alt="${escHtml(wc.fullName || wc.name)}">
+          <span class="res-win-side-pill" style="background:${sideCol}">${badgeTxt}</span>
+        </div>` : ''}
+        <div class="res-win-meta">
+          <div style="font-size:15.5px;font-weight:900;color:${headCol};line-height:1.25;text-shadow:0 2px 6px rgba(0,0,0,.7)">${headTxt}</div>
+          <div style="font-size:13.5px;font-weight:800;color:#fff;margin-top:3px">${escHtml(wc.fullName || wc.name)}</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:1px">${escHtml(wc.title || '')}</div>
+          <div style="font-size:11px;font-weight:bold;color:${sideCol};margin-top:4px">ROUND ${rw[0]} - ${rw[1]}</div>
+        </div>
+      </div>`;
+    }
+
     function showResultOverlay() {
       const ro = $('resOverlay');
       if (!ro) return;
       ro.classList.add('open');
+      renderResultWinnerBanner();
       const charBox = $('resCharBox');
       const l2Box = $('resLocal2PBox');
       const lobbyBtn = $('resLobbyBtn');
@@ -1522,6 +1589,14 @@
       $('kcPrompt').textContent = 'キーボード割り当てを保存しました！';
       renderKcList();
     }, true);
+    const dprBtns = [...document.querySelectorAll('.dpr-btn')];
+    function syncDprBtns() {
+      for (const b of dprBtns) b.classList.toggle('pri', Number(b.dataset.dpr) === DPR);
+    }
+    for (const b of dprBtns) {
+      b.addEventListener('click', () => { setGraphicsDPR(Number(b.dataset.dpr)); syncDprBtns(); });
+    }
+    syncDprBtns();
 
     setInterval(() => {
       if (!kcListening || kcListening.kind !== 'pad') return;

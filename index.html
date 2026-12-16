@@ -79,6 +79,7 @@
   </div>
   <div id="chatToast"></div>
   <div id="resOverlay">
+    <div id="resWinBanner" style="width:100%"></div>
     <div id="resRateBox" style="display:none"></div>
     <div id="resCharBox" style="width:100%;text-align:center">
       <div style="font-size:11px;color:#b8bfd8;margin-bottom:4px">次の試合の使用キャラ（変更可）</div>
@@ -324,6 +325,7 @@
 
     <div class="ocard">
       <h3>2. キャラクター選択</h3>
+      <div id="vsMatchupPreview" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;background:#111420;border:1px solid #2e344b;border-radius:9px;padding:7px 9px"></div>
       <div class="olbl" style="margin-top:0;margin-bottom:4px">1P キャラクター <span id="vsC1Role" style="color:#6fe3ff;margin-left:6px"></span></div>
       <div class="orow" id="vsC1Row" style="margin-bottom:8px">
         <button class="obtn sel" data-vc1="0">弾キャラ</button>
@@ -603,6 +605,14 @@
       </div>
       <div id="kcPrompt" style="font-size:12px;color:#ffd34d;margin-bottom:8px">変更したいボタンの「変更」を押してから、割り当てたいキー／パッドボタンを押してください。</div>
       <div id="kcList"></div>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid #2b3248;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span style="font-size:12px;color:#cbd5e1;font-weight:bold">🖼 画質 (解像度)</span>
+        <div style="display:flex;gap:6px">
+          <button class="obtn dpr-btn" data-dpr="1" style="font-size:12px;padding:4px 10px">低 (1x)</button>
+          <button class="obtn dpr-btn" data-dpr="2" style="font-size:12px;padding:4px 10px">標準 (2x)</button>
+          <button class="obtn dpr-btn" data-dpr="3" style="font-size:12px;padding:4px 10px">高 (3x)</button>
+        </div>
+      </div>
       <div class="orow" style="margin-top:10px;justify-content:space-between">
         <button class="obtn dan" id="kcResetBtn" style="font-size:12px">初期設定に戻す</button>
         <button class="obtn pri" id="kcDoneBtn" style="font-size:12px">完了</button>

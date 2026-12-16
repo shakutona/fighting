@@ -18,6 +18,24 @@
     };
     const CHAR_IMG_BASE = ['assets/char0_zoner', 'assets/char1_brawler', 'assets/char2_trick', 'assets/char3_shura', 'assets/char4_gale', 'assets/char5_sister'];
     const SPRITES = [null, null, null, null, null, null];
+    const CUTIN_URLS = [
+      'assets/char0_cutin.jpg',
+      'assets/char1_cutin.jpg',
+      'assets/char2_cutin.jpg',
+      'assets/char3_cutin.jpg',
+      'assets/char4_cutin.jpg',
+      'assets/meryl_cutin.jpg'
+    ];
+    const CUTIN_IMGS = CUTIN_URLS.map(url => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = url;
+      return im;
+    });
+    function getCutinImg(cid) {
+      const im = CUTIN_IMGS[cid];
+      return (im && im.complete && im.naturalWidth > 0) ? im : null;
+    }
 
     function buildCharSprite(img) {
       const mkTint = (fill) => {

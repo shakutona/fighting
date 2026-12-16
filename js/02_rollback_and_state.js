@@ -1245,86 +1245,134 @@
           }
         } else if (p.thType === 'guillotine') {
           const fr = p.fr || 0;
-          if (fr <= 22) {
-            const k = Math.min(1, fr / 14);
-            hh = 38; ln = lerpVal(4, -4, k);
-            aF = lerpArr([40, 120], [-42, 62], k);
-            aB = lerpArr([20, 110], [68, 146], k);
-            lF = [24, 6]; lB = [-24, -8];
-          } else if (fr <= 48) {
-            const k = (fr - 22) / 26;
-            const wob = dsin(fr * 0.8) * 2;
-            hh = 36; ln = lerpVal(-4, -18, k); tilt = -0.22 * k;
-            aF = [lerpVal(-42, -162, k) + wob, lerpVal(62, -172, k) + wob];
-            aB = [72, 142];
-            lF = [48, 8]; lB = [-40, -18];
-            extF = 6 * k;
-          } else if (fr <= 62) {
-            const k = Math.min(1, (fr - 48) / 3);
-            hh = 29; ln = lerpVal(-18, 18, k); tilt = lerpVal(-0.22, 0.24, k);
-            aF = lerpArr([-162, -172], [48, 22], k);
-            aB = [64, 134];
-            lF = [58, -6]; lB = [-46, -24];
-            extF = 24 * k;
+          if (fr <= 66) {
+            // フェーズ1：左手(aB)の分厚い聖書で容赦なくタコ殴り！！
+            const sw = dsin(fr * 0.92);
+            hh = 34; ln = 11 + sw * 5; tilt = 0.12 + sw * 0.09;
+            aF = [-46, 54]; // 大斧は後方へ保持
+            aB = [92 + sw * 62, 88 + sw * 48];
+            lF = [44, 6]; lB = [-36, -14];
+          } else if (fr <= 143) {
+            // フェーズ2：ギロチンの傍らで静かに聖書を開き祈りを捧げる
+            const wob = dsin(fr * 0.25) * 2;
+            hh = 37; ln = -2; tilt = -0.04;
+            aB = [74, 142 + wob];
+            aF = [-28, 52];
+            lF = [22, 8]; lB = [-22, -8];
           } else {
-            const k = Math.min(1, (fr - 62) / Math.max(1, p.thDur - 62));
-            hh = lerpVal(29, 38, k); ln = lerpVal(18, 0, k); tilt = lerpVal(0.24, 0, k);
-            aF = lerpArr([48, 22], [-24, 62], k);
-            aB = lerpArr([64, 134], [64, 134], k);
-            lF = lerpArr([58, -6], [22, 8], k);
-            lB = lerpArr([-46, -24], [-22, -8], k);
+            // フェーズ3：断罪の振り下ろし＆余韻
+            const k = Math.min(1, (fr - 144) / 8);
+            const rec = fr > 164 ? (fr - 164) / Math.max(1, p.thDur - 164) : 0;
+            hh = lerpVal(30, 38, rec); ln = lerpVal(lerpVal(-14, 16, k), 0, rec);
+            tilt = lerpVal(lerpVal(-0.18, 0.22, k), 0, rec);
+            aF = lerpArr(lerpArr([-152, -162], [52, 26], k), [-24, 62], rec);
+            aB = [66, 136];
+            lF = lerpArr([54, -4], [22, 8], rec);
+            lB = lerpArr([-42, -20], [-22, -8], rec);
+            extF = 18 * k * (1 - rec);
           }
         } else if (p.thType === 'breaker') {
           const fr = p.fr || 0;
-          if (fr <= 26) {
-            const alt = (fr % 6 < 3) ? 1 : -1;
-            hh = 33; ln = 14;
-            aF = alt > 0 ? [92, 90] : [-55, 138];
-            aB = alt > 0 ? [-55, 138] : [90, 92];
-            lF = [52, 4]; lB = [-44, -18];
-            extF = alt > 0 ? 24 : 4;
-          } else if (fr <= 38) {
-            const k = (fr - 26) / 12;
-            hh = lerpVal(33, 24, k); ln = lerpVal(14, -18, k); tilt = -0.22 * k;
-            aF = lerpArr([40, 120], [-95, 145], k);
-            aB = [58, 128];
-            lF = [68, -12]; lB = [-52, -36];
-          } else if (fr <= 52) {
-            const k = Math.min(1, (fr - 38) / 3);
-            hh = lerpVal(24, 39, k); ln = lerpVal(-18, 16, k); eo = -10 * k; tilt = lerpVal(-0.22, 0.12, k);
-            aF = lerpArr([-95, 145], [156, 168], k);
-            aB = [-48, -95];
-            lF = [62, -16]; lB = [-36, 6];
-            extF = 30 * k;
+          if (fr <= 12) {
+            // ロック＆渾身の吹き飛ばし溜め
+            const k = fr / 12;
+            hh = lerpVal(35, 28, k); ln = lerpVal(6, -16, k); tilt = -0.18 * k;
+            aF = lerpArr([70, 95], [-95, 145], k); aB = [55, 125];
+            lF = [54, 4]; lB = [-46, -22];
+          } else if (fr <= 28) {
+            // 画面外へ殴り飛ばす豪快なストレート！
+            const k = Math.min(1, (fr - 12) / 3);
+            hh = 33; ln = lerpVal(-16, 18, k); tilt = 0.14 * k;
+            aF = lerpArr([-95, 145], [92, 90], k); aB = [-48, -95];
+            lF = [60, -8]; lB = [-46, -22]; extF = 28 * k;
+          } else if (fr <= 79) {
+            // キョロキョロする相手の背後へ忍び寄り、顔面への一撃を振りかぶる
+            const k = Math.max(0, (fr - 62) / 17);
+            hh = lerpVal(36, 29, k); ln = lerpVal(4, -16, k); tilt = -0.16 * k;
+            aF = lerpArr([40, 120], [-98, 142], k); aB = [56, 128];
+            lF = [46, 6]; lB = [-42, -18];
+          } else if (fr <= 98) {
+            // 背後から顔面を一撃殴り！！
+            const k = Math.min(1, (fr - 79) / 3);
+            hh = 34; ln = lerpVal(-16, 18, k); tilt = 0.16 * k;
+            aF = lerpArr([-98, 142], [94, 92], k); aB = [-50, -96];
+            lF = [58, -6]; lB = [-44, -20]; extF = 26 * k;
+          } else if (fr <= 124) {
+            // 壁から崩れ落ちる相手へダッシュで踏み込む
+            const rw = dsin(fr * 0.75);
+            hh = 32; ln = 16; tilt = 0.18;
+            lF = [rw * 52 + 12, rw * 46 - 18]; lB = [-rw * 52 - 12, -rw * 46 - 18];
+            aF = [30 - rw * 35, 115]; aB = [15 + rw * 35, 110];
+          } else if (fr <= 134) {
+            // 背後からガッチリ胴クラッチ！
+            hh = 29; ln = 8; tilt = 0.10;
+            aF = [78, 98]; aB = [68, 92];
+            lF = [48, -8]; lB = [-38, -24];
+          } else if (fr <= 162) {
+            // 豪快なハイアーチ・スープレックス！！
+            const k = (fr - 134) / 28;
+            pivY = 42; tilt = -k * 2.55;
+            hh = 30; ln = -18 * k; eo = 10 * k;
+            aF = [56 - 24 * k, 72 - 24 * k]; aB = [48 - 22 * k, 64 - 22 * k];
+            lF = [54 * k, -10]; lB = [-44 * k, -24];
           } else {
-            const k = Math.min(1, (fr - 52) / Math.max(1, p.thDur - 52));
-            hh = 38; ln = lerpVal(16, 0, k); tilt = lerpVal(0.12, 0, k);
-            aF = lerpArr([156, 168], [40, 120], k);
-            aB = lerpArr([-48, -95], [20, 110], k);
-            lF = lerpArr([52, -8], [22, 8], k);
-            lB = lerpArr([-36, -12], [-22, -8], k);
+            // 大爆発からの着地決めポーズ
+            const k = Math.min(1, (fr - 162) / Math.max(1, p.thDur - 162));
+            hh = lerpVal(28, 38, k); ln = lerpVal(-8, 0, k); tilt = 0;
+            aF = lerpArr([60, 130], [40, 120], k); aB = lerpArr([30, 120], [20, 110], k);
+            lF = lerpArr([50, -8], [22, 8], k); lB = lerpArr([-38, -18], [-22, -8], k);
+          }
+        } else if (p.thType === 'shun') {
+          const fr = p.fr || 0;
+          if (fr <= 18) {
+            // 阿修羅閃空風の片足上げ滑走ロック構え
+            hh = 35; ln = 4;
+            lF = [68, 0]; lB = [-12, -4];
+            aF = [46, 132]; aB = [-34, 110];
+          } else if (fr <= 140) {
+            // 暗闇の中の瞬獄連撃シルエット
+            const st = Math.floor(fr / 4) % 4;
+            hh = 33; ln = st % 2 === 0 ? 14 : -8;
+            aF = st === 0 ? [92, 90] : st === 1 ? [135, 155] : [-48, 128];
+            aB = st === 2 ? [90, 92] : [-42, 118];
+            lF = st === 3 ? [95, 10] : [48, 6]; lB = [-40, -16];
+            extF = st === 0 ? 22 : 6;
+          } else {
+            // 瞬獄殺フィニッシュ：仁王立ち（背中を見せ天の文字を背負うポーズ）
+            hh = 38; ln = 0; tilt = 0;
+            lF = [28, 6]; lB = [-28, -6];
+            aF = [-16, 46]; aB = [16, -46];
           }
         } else if (p.thType === 'tempest') {
           const fr = p.fr || 0;
-          if (fr <= 28) {
-            const alt = (fr % 6 < 3) ? 1 : -1;
-            hh = 36; ln = 12;
-            aF = alt > 0 ? [90, 90] : [-40, 130];
-            aB = alt > 0 ? [-45, 130] : [90, 90];
-            lF = [42, 8]; lB = [-38, -14]; extF = alt > 0 ? 28 : 4;
-          } else if (fr <= 40) {
-            const k = (fr - 28) / 12;
-            pivY = 44; tilt = lerpVal(-0.2, 0.75, k);
-            hh = 34; ln = 14;
-            aF = [130, 145]; aB = [-45, -90];
-            lF = [108, -24]; lB = [-42, -55]; extK = 18;
+          if (fr <= 36) {
+            // フェーズ1：フリッカーを相手の首に巻き付けてグイッと締め上げる
+            const k = Math.min(1, fr / 10);
+            hh = 35; ln = lerpVal(10, -14, k); tilt = -0.16 * k;
+            aF = [88, 92]; aB = [-46, 126];
+            lF = [46, 6]; lB = [-42, -18]; extF = 8 * (1 - k * 0.5);
+          } else if (fr <= 134) {
+            // フェーズ2：首にフリッカーを繋いだまま音速ダッシュでステージ中を引きずり回す！
+            const rw = dsin(fr * 0.85);
+            hh = 31; ln = 18; tilt = 0.22;
+            lF = [rw * 62 + 14, rw * 54 - 22];
+            lB = [-rw * 62 - 14, -rw * 54 - 22];
+            aF = [-76, -92]; // 後方の相手へ伸びるフリッカー保持腕
+            aB = [52 - rw * 32, 118];
+          } else if (fr <= 156) {
+            // フェーズ3：豪快に振り抜いて空へ投げ飛ばしフィニッシュ！
+            const k = Math.min(1, (fr - 134) / 11);
+            hh = 34; ln = lerpVal(-16, 18, k); tilt = lerpVal(-0.22, 0.24, k);
+            aF = lerpArr([-125, -140], [116, 108], k);
+            aB = lerpArr([-60, 110], [-48, -92], k);
+            lF = [56, -6]; lB = [-46, -20]; extF = 18 * k;
           } else {
-            const k = Math.min(1, (fr - 40) / Math.max(1, p.thDur - 40));
-            hh = 38; ln = lerpVal(-10, 0, k);
-            aF = lerpArr([50, 135], [40, 120], k);
-            aB = lerpArr([30, 125], [20, 110], k);
-            lF = lerpArr([48, -6], [22, 8], k);
-            lB = lerpArr([-32, -12], [-22, -8], k);
+            const k = Math.min(1, (fr - 156) / Math.max(1, p.thDur - 156));
+            hh = lerpVal(34, 38, k); ln = lerpVal(18, 0, k); tilt = lerpVal(0.24, 0, k);
+            aF = lerpArr([116, 108], [40, 120], k);
+            aB = lerpArr([-48, -92], [20, 110], k);
+            lF = lerpArr([52, -6], [22, 8], k);
+            lB = lerpArr([-42, -16], [-22, -8], k);
           }
         } else if (p.thType === 'suplex') {
           if (u < 0.35) {
@@ -1397,38 +1445,102 @@
           }
         } else if (p.thType === 'guillotine') {
           const fr = p.fr || 0;
-          if (fr < 50) {
-            const tre = dsin(fr * 1.4) * 0.04;
-            pivY = 24; tilt = 0.88 + tre;
-            hh = 22; ln = 14;
-            aF = [-35, -65]; aB = [-45, -75];
-            lF = [82, -68]; lB = [64, -84];
+          if (fr <= 66) {
+            // 聖書タコ殴りを食らって激しくのけぞる
+            const wob = dsin(fr * 1.45);
+            hh = 32; ln = -10 + wob * 6; tilt = -0.22 + wob * 0.22;
+            aF = [24, 48]; aB = [-16, 32];
+            lF = [30, 8]; lB = [-26, -10];
+          } else if (fr < 152) {
+            // ギロチン首枷に拘束され、足をバタバタさせて必死にもがく！
+            const kw = dsin(fr * 1.38) * 34;
+            pivY = 22; tilt = 0.98 + dsin(fr * 1.65) * 0.07;
+            hh = 21 + dsin(fr * 1.85) * 2.2; ln = 16;
+            aF = [-40, -70]; aB = [-50, -80];
+            lF = [76 + kw, -64 - kw * 0.5]; lB = [70 - kw, -74 + kw * 0.5];
           } else {
-            const bk = Math.min(1, (fr - 50) / 16);
-            pivY = 20; tilt = lerpVal(-0.8, -1.52, bk);
-            hh = 30; ln = -6;
-            aF = [130, 155]; aB = [110, 140];
-            lF = [35, 12]; lB = [-24, 10];
+            // 断罪・首チョンパ直後の脱力崩れ落ち
+            pivY = 16; tilt = 1.44;
+            hh = 19; ln = 12;
+            aF = [8, 4]; aB = [-8, -4];
+            lF = [68, -76]; lB = [60, -82];
           }
         } else if (p.thType === 'breaker') {
           const fr = p.fr || 0;
-          if (fr <= 38) {
-            tilt = -0.28 + dsin(fr * 1.5) * 0.16;
-            hh = 34; ln = -12;
-            aF = [125, 150]; aB = [110, 138]; lF = [32, 10]; lB = [-28, -12];
+          if (fr <= 12) {
+            tilt = -0.24; hh = 34; ln = -10;
+            aF = [120, 145]; aB = [105, 132]; lF = [30, 10]; lB = [-26, -10];
+          } else if (fr <= 28) {
+            // 画面外へ吹き飛ぶ
+            pivY = HB.spinCenterY; tilt = -(fr - 12) * 0.48;
+            hh = 30; ln = -6; aF = [140, 165]; aB = [120, 150]; lF = [54, 16]; lB = [-34, 22];
+          } else if (fr <= 79) {
+            // 別画面で「あれ？どこ行った？」と左右にキョロキョロ見回す
+            const sway = dsin(fr * 0.36);
+            hh = 36; ln = sway * 4; tilt = sway * 0.07;
+            aF = [36, 128]; aB = [-18, 114];
+            lF = [24, 8]; lB = [-24, -8];
+          } else if (fr <= 98) {
+            // 後ろから顔面を殴られ、壁へ真っ直ぐ激突！
+            pivY = 40; tilt = 0.78;
+            hh = 32; ln = 14;
+            aF = [-58, -22]; aB = [-68, -32]; lF = [-24, -40]; lB = [-44, -56];
+          } else if (fr <= 124) {
+            // 壁に張り付いてからズルズルと膝から崩れ落ちる
+            const ck = (fr - 98) / 26;
+            pivY = 24; tilt = lerpVal(0.42, 0.96, ck);
+            hh = lerpVal(33, 19, ck); ln = lerpVal(8, 15, ck);
+            aF = [14, 6]; aB = [6, 2];
+            lF = [lerpVal(30, 78, ck), lerpVal(8, -68, ck)];
+            lB = [lerpVal(-20, 62, ck), lerpVal(-10, -78, ck)];
+          } else if (fr <= 134) {
+            // 背後から抱え上げられる
+            hh = 32; ln = -6; tilt = -0.25;
+            aF = [125, 148]; aB = [112, 138]; lF = [36, 12]; lB = [-28, -8];
+          } else if (fr <= 162) {
+            // スープレックスで真っ逆さまに脳天から落下！
+            const k = (fr - 134) / 28;
+            pivY = 40; tilt = -0.25 - k * 2.55;
+            hh = 32; ln = -8;
+            aF = [142, 162]; aB = [130, 152]; lF = [52, 20]; lB = [-38, -10];
           } else {
-            pivY = HB.spinCenterY; tilt = -(fr - 38) * 0.52;
-            hh = 30; ln = -6;
-            aF = [142, 165]; aB = [122, 152]; lF = [56, 18]; lB = [-36, 24];
+            pivY = 14; tilt = -1.52;
+            hh = 30; ln = -4; aF = [24, 12]; aB = [-18, -8]; lF = [18, 6]; lB = [-12, -6];
+          }
+        } else if (p.thType === 'shun') {
+          const fr = p.fr || 0;
+          if (fr <= 140) {
+            tilt = -0.18 + dsin(fr * 1.85) * 0.26;
+            hh = 34; ln = -10;
+            aF = [120, 148]; aB = [100, 134]; lF = [32, 10]; lB = [-28, -10];
+          } else {
+            // 瞬獄殺決着：足元にうつ伏せで大の字に沈む
+            pivY = 10; tilt = -1.55;
+            hh = 34; ln = -2;
+            aF = [18, 8]; aB = [-16, -8]; lF = [12, 4]; lB = [-8, -4];
           }
         } else if (p.thType === 'tempest') {
           const fr = p.fr || 0;
-          if (fr <= 28) {
-            tilt = -0.22 + dsin(fr * 1.3) * 0.16;
-            hh = 34; ln = -12; aF = [120, 145]; aB = [105, 135]; lF = [30, 10]; lB = [-28, -10];
+          if (fr <= 36) {
+            // フリッカーで首を締め上げられ、喉元を掴んで苦しむ
+            tilt = -0.15 + dsin(fr * 1.6) * 0.08;
+            hh = 37; ln = -6;
+            aF = [48, 164]; aB = [36, 158];
+            lF = [24, 18]; lB = [-18, 14];
+          } else if (fr <= 134) {
+            // 地面を高速で引きずり回される！
+            const fl = dsin(fr * 1.55) * 14;
+            pivY = 14; tilt = -1.42 + dsin(fr * 1.8) * 0.07;
+            hh = 34; ln = -4;
+            aF = [146, 166]; aB = [132, 154];
+            lF = [20 + fl, 6]; lB = [-14 - fl, -4];
+          } else if (fr <= 160) {
+            // 豪快に空へ投げ飛ばされきりもみ落下
+            pivY = HB.spinCenterY; tilt = -(fr - 134) * 0.58;
+            hh = 30; ln = -6; aF = [138, 162]; aB = [122, 150]; lF = [56, 16]; lB = [-36, 24];
           } else {
-            pivY = HB.spinCenterY; tilt = -(fr - 28) * 0.55;
-            hh = 30; ln = -6; aF = [135, 160]; aB = [120, 150]; lF = [55, 15]; lB = [-35, 25];
+            pivY = 12; tilt = -1.52;
+            hh = 31; ln = -4; aF = [22, 12]; aB = [-18, -8]; lF = [16, 6]; lB = [-10, -4];
           }
         } else if (p.thType === 'suplex') {
           tilt = Math.min(1, u / 0.75) * 2.5;
@@ -1452,7 +1564,29 @@
         const q = Math.max(0, e);
         const reachPx = Math.max(0, (m.r || 1) * CW * 0.48) * q;
 
-        if (m.k === 'JP') {
+        if (p.cid === 0 && m.k === 'SUP') {
+          // ★ニコラスSA3：天へキャノン腕を高く掲げてエネルギーを凝縮（スローモーション中）→ 砲撃発射！
+          if (isWindup) {
+            const chargeK = Math.min(1, k / Math.max(1, t0 * 0.72));
+            hh = 36; ln = -9 * chargeK; tilt = -0.14 * chargeK;
+            aF = lerpArr([40, 120], [175, 180], chargeK);
+            aB = lerpArr([20, 110], [-42, 106], chargeK);
+            lF = [36, 8]; lB = [-38, -16];
+          } else {
+            hh = 34; ln = 12 * q; tilt = 0.08 * q;
+            aF = [90 * q + 40 * (1 - q), 90 * q + 120 * (1 - q)];
+            aB = [-46 * q + 20 * (1 - q), 112];
+            lF = [48, 4]; lB = [-44, -18];
+            extF = 10 * q;
+          }
+        } else if (p.cid === 2 && m.k === 'SUP') {
+          // ★ノクスSA3：胸〜顔前で両手を合わせて禁断の印を結ぶ！
+          const wob = dsin(FR * 0.55) * 2;
+          hh = 37; ln = -2;
+          aF = [58, 156 + wob];
+          aB = [54, 152 - wob];
+          lF = [26, 8]; lB = [-26, -8];
+        } else if (m.k === 'JP') {
           hh = 38;
           if (isWindup) {
             lF = [55, -10]; lB = [-30, 30];
@@ -2278,11 +2412,14 @@
     function recordCmdHist(p, i) {
       if (!CHARS[p.cid].hasCmd) return;
       const lr = i.l && i.r;
+      const ud = i.u && i.d;
       const fw = lr ? 0 : (p.f > 0 ? i.r : i.l);
       const bk = lr ? 0 : (p.f > 0 ? i.l : i.r);
+      const d = ud ? 0 : i.d;
+      const u = ud ? 0 : i.u;
       let dir = 5;
-      if (i.d) dir = fw ? 3 : bk ? 1 : 2;
-      else if (i.u) dir = fw ? 9 : bk ? 7 : 8;
+      if (d) dir = fw ? 3 : bk ? 1 : 2;
+      else if (u) dir = fw ? 9 : bk ? 7 : 8;
       else dir = fw ? 6 : bk ? 4 : 5;
       p.dirHist.push(dir);
       if (p.dirHist.length > 24) p.dirHist.shift();
@@ -2306,7 +2443,7 @@
       }
       return false;
     }
-    function isCmdDP(p) { return hasDirSeq(p.dirHist, [[6], [2, 1], [3, 6]], 16); }
+    function isCmdDP(p) { return hasDirSeq(p.dirHist, [[6], [2, 1], [3]], 12); }
     function isCmdQCF(p) { return hasDirSeq(p.dirHist, [[2], [6]], 14); }
     function isCmdQCB(p) { return hasDirSeq(p.dirHist, [[2], [4]], 14); }
     function isCmdDoubleQCF(p) { return hasDirSeq(p.dirHist, [[2], [6], [2], [6]], 24); }
@@ -2351,11 +2488,12 @@
         p.f = o.x > p.x ? 1 : -1;
       }
       const lr = i.l && i.r;
+      const d = (i.u && i.d) ? 0 : i.d;
       p.inL = lr ? 0 : i.l;
       p.inR = lr ? 0 : i.r;
       const bk = p.f > 0 ? p.inL : p.inR;
       p.gd = bk;
-      p.cr = p.s === 'atk' ? !!(p.m && p.m.c && i.d) : !!i.d && (p.s === 'i' || p.s === 'bs' || p.s === 'gb');
+      p.cr = p.s === 'atk' ? !!(p.m && p.m.c && d) : !!d && (p.s === 'i' || p.s === 'bs' || p.s === 'gb');
     }
 
     // ダウン終了間際(wakeupBufferFrames以内 / 起き上がり切り返し←+Sは起き上がりモーション中)のアクションボタンを先行入力バッファに保存
@@ -2546,7 +2684,9 @@
       const C0 = CHARS[p.cid];
       p.g = 0;
       p.supCd = SUP_CD_MAX;
-      cutT = TUNE.superCutFrames || 68; cutTxt = C0.name + '：' + C0.superName + (isCmd ? '★！' : '！'); cutCol = C0.col; cutSide = (p === P ? 1 : 2); cutCid = p.cid;
+      // 技名表示は廃止し、キャラ別のSA3演出時間（ノクス：顔ドアップ印結び92F ／ ニコラス：スロー溜め移行46F ／ 他：64F）を設定
+      cutT = p.cid === 2 ? 92 : p.cid === 0 ? 46 : (TUNE.superCutFrames || 64);
+      cutTxt = 'SA3'; cutCol = C0.col; cutSide = (p === P ? 1 : 2); cutCid = p.cid;
       se('sup');
       speakVoice(p, 'super', { force: true });
       go(p, C0.M.SUP, isCmd);

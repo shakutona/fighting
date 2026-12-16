@@ -475,29 +475,55 @@
       if (!cv) return;
       const cx = cv.getContext('2d');
       cx.clearRect(0, 0, cv.width, cv.height);
-      const bgG = cx.createLinearGradient(0, 0, 0, cv.height);
-      bgG.addColorStop(0, '#161b2e');
-      bgG.addColorStop(1, '#0d101c');
-      cx.fillStyle = bgG;
-      cx.fillRect(0, 0, cv.width, cv.height);
       const cCol = (CHARS[cid] && CHARS[cid].col) || '#ffd34d';
-      const rg = cx.createRadialGradient(56, 58, 6, 56, 58, 54);
-      rg.addColorStop(0, rgbaStr(cCol, isTalking ? 0.36 : 0.16));
-      rg.addColorStop(1, 'rgba(0,0,0,0)');
-      cx.fillStyle = rg;
-      cx.fillRect(0, 0, cv.width, cv.height);
+      const cImg = typeof getCutinImg === 'function' ? getCutinImg(cid) : null;
 
-      const dummy = mk(0, cid);
-      if (isTalking) { dummy.s = 'i'; }
-      const po = getPose(dummy);
-      const rVis = resolveVis(getVisSlot(isRight ? 2 : 1, cid), cid, false);
-      cx.save();
-      cx.translate(56, 182);
-      cx.scale(isRight ? -2 : 2, 2);
-      cx.imageSmoothingEnabled = false;
-      drawTricksterStockOrbs(cx, dummy, po, true);
-      drawFighterGraphic(cx, dummy, po, rVis, rVis.color, true);
-      cx.restore();
+      if (cImg) {
+        const iw = cImg.naturalWidth, ih = cImg.naturalHeight;
+        const sh = ih * 0.78;
+        const sx = Math.max(0, (iw - sh) * 0.5);
+        const sy = ih * 0.05;
+        cx.save();
+        cx.imageSmoothingEnabled = false;
+        cx.drawImage(cImg, sx, sy, sh, sh, 0, 0, cv.width, cv.height);
+        if (!isTalking) {
+          cx.fillStyle = 'rgba(7, 9, 18, 0.44)';
+          cx.fillRect(0, 0, cv.width, cv.height);
+        }
+        cx.strokeStyle = isTalking ? cCol : 'rgba(148, 163, 184, 0.35)';
+        cx.lineWidth = isTalking ? 2.5 : 1.2;
+        cx.strokeRect(1, 1, cv.width - 2, cv.height - 2);
+        cx.restore();
+      } else {
+        if (typeof CUTIN_IMGS !== 'undefined' && CUTIN_IMGS[cid] && !CUTIN_IMGS[cid]._storyHooked) {
+          CUTIN_IMGS[cid]._storyHooked = 1;
+          CUTIN_IMGS[cid].addEventListener('load', () => {
+            if (STORY.dlgOpen) renderStoryDialogueStep();
+          }, { once: true });
+        }
+        const bgG = cx.createLinearGradient(0, 0, 0, cv.height);
+        bgG.addColorStop(0, '#161b2e');
+        bgG.addColorStop(1, '#0d101c');
+        cx.fillStyle = bgG;
+        cx.fillRect(0, 0, cv.width, cv.height);
+        const rg = cx.createRadialGradient(56, 58, 6, 56, 58, 54);
+        rg.addColorStop(0, rgbaStr(cCol, isTalking ? 0.36 : 0.16));
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        cx.fillStyle = rg;
+        cx.fillRect(0, 0, cv.width, cv.height);
+
+        const dummy = mk(0, cid);
+        if (isTalking) { dummy.s = 'i'; }
+        const po = getPose(dummy);
+        const rVis = resolveVis(getVisSlot(isRight ? 2 : 1, cid), cid, false);
+        cx.save();
+        cx.translate(56, 182);
+        cx.scale(isRight ? -2 : 2, 2);
+        cx.imageSmoothingEnabled = false;
+        drawTricksterStockOrbs(cx, dummy, po, true);
+        drawFighterGraphic(cx, dummy, po, rVis, rVis.color, true);
+        cx.restore();
+      }
 
       cv.classList.toggle('talk', !!isTalking);
       cv.classList.toggle('dim', !isTalking);
@@ -532,7 +558,12 @@
         const isClr = !!STORY.cleared[idx];
         const heroineTag = idx === 5 ? '<span class="story-tag" style="background:rgba(242,201,76,.22);color:#ffe066;border:1px solid #f2c94c">★新キャラ・紅一点</span>' : '';
         const clrTag = isClr ? '<span class="story-tag" style="background:rgba(56,217,169,.2);color:#38d9a9;border:1px solid #38d9a9">✅ CLEAR</span>' : '';
+        const imgUrl = (typeof CUTIN_URLS !== 'undefined' && CUTIN_URLS[idx]) ? CUTIN_URLS[idx] : '';
+        const thumbHtml = imgUrl
+          ? `<img src="${imgUrl}" alt="${escHtml(c.fullName || c.name)}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin-bottom:5px;image-rendering:pixelated;border:1px solid ${isSel ? c.col : '#2d3348'};display:block">`
+          : '';
         return `<div class="story-card${isSel ? ' sel' : ''}" data-scid="${idx}">
+          ${thumbHtml}
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap">
             <b style="color:${c.col};font-size:13.5px">${escHtml(c.fullName || c.name)}</b>
             <div>${heroineTag}${clrTag}</div>
@@ -553,12 +584,18 @@
       const sc = CHARS[STORY.selCid] || CHARS[0];
       const rt = STORY_ROUTES[STORY.selCid] || STORY_ROUTES[0];
       const foeNames = rt.stages.map((s, idx) => `第${idx + 1}章:${CHARS[s.foe].fullName ? CHARS[s.foe].fullName.split('・')[0] : CHARS[s.foe].name}`).join(' → ');
-      det.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px">
-          <b style="font-size:14px;color:${sc.col}">【${escHtml(sc.title || sc.name)}】${escHtml(sc.fullName || sc.name)}</b>
-          <span style="font-size:11px;color:#ffd34d">${escHtml(rt.sub)}</span>
-        </div>
-        <div style="color:#d8dee9;margin-bottom:6px">${escHtml(rt.synopsis)}</div>
-        <div style="font-size:11px;color:#6fe3ff"><b>対戦ルート：</b>${escHtml(foeNames)}</div>`;
+      const selImgUrl = (typeof CUTIN_URLS !== 'undefined' && CUTIN_URLS[STORY.selCid]) ? CUTIN_URLS[STORY.selCid] : '';
+      det.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          ${selImgUrl ? `<img src="${selImgUrl}" alt="${escHtml(sc.fullName || sc.name)}" style="width:152px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;image-rendering:pixelated;border:1.5px solid ${sc.col};flex-shrink:0">` : ''}
+          <div style="flex:1;min-width:210px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px">
+              <b style="font-size:14px;color:${sc.col}">【${escHtml(sc.title || sc.name)}】${escHtml(sc.fullName || sc.name)}</b>
+              <span style="font-size:11px;color:#ffd34d">${escHtml(rt.sub)}</span>
+            </div>
+            <div style="color:#d8dee9;margin-bottom:6px">${escHtml(rt.synopsis)}</div>
+            <div style="font-size:11px;color:#6fe3ff"><b>対戦ルート：</b>${escHtml(foeNames)}</div>
+          </div>
+        </div>`;
 
       const startBtn = $('storyStartBtn');
       if (startBtn) {
@@ -698,27 +735,45 @@
       if (cv) {
         const cx = cv.getContext('2d');
         cx.clearRect(0, 0, cv.width, cv.height);
-        const grd = cx.createLinearGradient(0, 0, 0, cv.height);
-        grd.addColorStop(0, '#12172a');
-        grd.addColorStop(0.75, '#222844');
-        grd.addColorStop(1, '#181c2e');
-        cx.fillStyle = grd; cx.fillRect(0, 0, cv.width, cv.height);
-        const halo = cx.createRadialGradient(180, 68, 8, 180, 68, 110);
-        halo.addColorStop(0, rgbaStr(c.col, 0.42));
-        halo.addColorStop(1, 'rgba(0,0,0,0)');
-        cx.fillStyle = halo; cx.fillRect(0, 0, cv.width, cv.height);
-        cx.fillStyle = 'rgba(242,201,76,0.35)'; cx.fillRect(0, 112, cv.width, 2);
+        const cImg = typeof getCutinImg === 'function' ? getCutinImg(cid) : null;
+        if (cImg) {
+          const iw = cImg.naturalWidth, ih = cImg.naturalHeight;
+          const sw = iw * 0.92;
+          const sh = Math.min(ih * 0.88, sw * (cv.height / cv.width));
+          const sx = (iw - sw) * 0.5;
+          const sy = Math.max(ih * 0.04, (ih - sh) * 0.30);
+          cx.save();
+          cx.imageSmoothingEnabled = false;
+          cx.drawImage(cImg, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+          const btmG = cx.createLinearGradient(0, cv.height - 34, 0, cv.height);
+          btmG.addColorStop(0, 'rgba(10, 12, 22, 0)');
+          btmG.addColorStop(1, 'rgba(10, 12, 22, 0.82)');
+          cx.fillStyle = btmG;
+          cx.fillRect(0, cv.height - 34, cv.width, 34);
+          cx.restore();
+        } else {
+          const grd = cx.createLinearGradient(0, 0, 0, cv.height);
+          grd.addColorStop(0, '#12172a');
+          grd.addColorStop(0.75, '#222844');
+          grd.addColorStop(1, '#181c2e');
+          cx.fillStyle = grd; cx.fillRect(0, 0, cv.width, cv.height);
+          const halo = cx.createRadialGradient(180, 68, 8, 180, 68, 110);
+          halo.addColorStop(0, rgbaStr(c.col, 0.42));
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          cx.fillStyle = halo; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.fillStyle = 'rgba(242,201,76,0.35)'; cx.fillRect(0, 112, cv.width, 2);
 
-        const dummy = mk(0, cid);
-        const po = getPose(dummy);
-        const rVis = resolveVis(getVisSlot(1, cid), cid, false);
-        cx.save();
-        cx.translate(180, 112);
-        cx.scale(1.25, 1.25);
-        cx.imageSmoothingEnabled = false;
-        drawTricksterStockOrbs(cx, dummy, po, true);
-        drawFighterGraphic(cx, dummy, po, rVis, rVis.color, true);
-        cx.restore();
+          const dummy = mk(0, cid);
+          const po = getPose(dummy);
+          const rVis = resolveVis(getVisSlot(1, cid), cid, false);
+          cx.save();
+          cx.translate(180, 112);
+          cx.scale(1.25, 1.25);
+          cx.imageSmoothingEnabled = false;
+          drawTricksterStockOrbs(cx, dummy, po, true);
+          drawFighterGraphic(cx, dummy, po, rVis, rVis.color, true);
+          cx.restore();
+        }
 
         cx.fillStyle = '#ffd34d';
         cx.font = 'bold 11px system-ui';

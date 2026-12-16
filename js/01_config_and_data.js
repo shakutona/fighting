@@ -4,15 +4,23 @@
     const DEFAULT_NET_WS_URL = '';
     const QUICK_LOBBY_PEER_ID = 'fgt2d-quick-match-lobby-v1';
 
-    const C = document.getElementById('c'), X = C.getContext('2d'), DPR = 2; C.width = 640 * DPR; C.height = 360 * DPR; X.scale(DPR, DPR);
+    const C = document.getElementById('c'), X = C.getContext('2d');
+    let DPR = (() => { try { const v = Number(localStorage.getItem('fgt2d_dpr')); return (v === 1 || v === 2 || v === 3) ? v : 2; } catch { return 2; } })();
+    function setGraphicsDPR(v) {
+      DPR = (v === 1 || v === 2 || v === 3) ? v : 2;
+      C.width = 640 * DPR; C.height = 360 * DPR;
+      X.setTransform(DPR, 0, 0, DPR, 0, 0);
+      try { localStorage.setItem('fgt2d_dpr', String(DPR)); } catch {}
+    }
+    setGraphicsDPR(DPR);
     const W = 640, G = 282, CW = 40;
 
-    const STEP_MS = 19.6;
-    const SUP_CD_MAX = 900;
-    const GAME_VER = '6.1.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
-    const CHORD_WIN = 3;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
+    const STEP_MS = 1000 / 60;
+    const SUP_CD_MAX = 1060;
+    const GAME_VER = '6.3.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const CHORD_WIN = 4;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
-    const BUF_LIFE = 10;              // 同時押し判定バッファの保持フレーム数
+    const BUF_LIFE = 12;              // 同時押し判定バッファの保持フレーム数
     // ★【調整】距離(px)：
     const SEP = {
       techEach: 58,        // 投げ抜け成功時：お互いが離れる距離（ずつ）
@@ -70,18 +78,18 @@
     const TUNE = {
       /* --- 歩き・ジャンプ・バックステップ --- */
       walkBackRatio: .75,         // 後ろ歩きの速度倍率（各キャラの spd に掛ける。1で前進と同じ）
-      walkGaugeEvery: 5,         // 前進を何フレーム続けるごとにゲージが貯まるか
+      walkGaugeEvery: 6,         // 前進を何フレーム続けるごとにゲージが貯まるか
       walkGaugeGain: .045,        // 上記で貯まるゲージ量（1.0 = ゲージ1本）
-      jumpPreFrames: 6,          // ジャンプ入力から離陸までの溜めフレーム（この間は地上で無防備）
-      jumpVy: -9.6,               // ジャンプの初速（マイナス=上。絶対値が大きいほど高く跳ぶ）
-      jumpGravity: .36,           // 空中の重力（大きいほど早く落ちる＝滞空が短い）
-      jumpAirSpeed: 2.1,          // 前/後ろジャンプの横移動速度（px/フレーム）
-      backstepDoubleTapWin: 10,   // 「後ろ2回押し」でバックステップが出る受付フレーム
-      backstepFrames: 22,         // バックステップの全体フレーム
-      backstepInv: 4,             // バックステップ開始から何フレーム無敵か
-      backstepFastFrames: 4,      // 最初の何フレームが速い移動か
-      backstepSpeedFast: 4.5,     // 〃 速い移動の速度(px/F)
-      backstepSpeedSlow: 3.6,     // それ以降の速度(px/F)
+      jumpPreFrames: 7,          // ジャンプ入力から離陸までの溜めフレーム（この間は地上で無防備）
+      jumpVy: -10.05,              // ジャンプの初速（軌道高さ・飛距離を維持したまま上昇・落下を約12%高速化）
+      jumpGravity: .3945,          // 空中の重力（軌道高さ維持のため 1.12^2 倍）
+      jumpAirSpeed: 2.20,         // 前/後ろジャンプの横移動速度（飛距離維持のため 1.12 倍）
+      backstepDoubleTapWin: 12,   // 「後ろ2回押し」でバックステップが出る受付フレーム
+      backstepFrames: 26,         // バックステップの全体フレーム
+      backstepInv: 5,             // バックステップ開始から何フレーム無敵か
+      backstepFastFrames: 5,      // 最初の何フレームが速い移動か
+      backstepSpeedFast: 3.83,    // 〃 速い移動の速度(px/F)
+      backstepSpeedSlow: 3.06,    // それ以降の速度(px/F)
 
       /* --- ヒット / ガードしたときの押し出し距離(px) --- */
       hitPush: 12,                // ヒットした時、相手が後ろへ押される距離
@@ -90,13 +98,13 @@
       blockPushAtk: 13,            // ガードされた時、攻撃側が下がる距離（技に noPush:1 があると下がらない）
 
       /* --- ヒットストップ / ガードストップ(当たった・ガードした瞬間の一瞬の停止)と画面揺れ --- */
-      hitstopLight: 8,            // 軽い攻撃のヒットストップ(フレーム)
-      hitstopHeavy: 14,           // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技）
-      blockstopLight: 6,          // 軽い攻撃をガードした時のガードストップ(フレーム)
-      blockstopHeavy: 10,         // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技 or ビーム）をガードした時のガードストップ
+      hitstopLight: 9,            // 軽い攻撃のヒットストップ(フレーム)
+      hitstopHeavy: 16,           // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技）
+      blockstopLight: 7,          // 軽い攻撃をガードした時のガードストップ(フレーム)
+      blockstopHeavy: 12,         // 重い攻撃（ダメージが heavyDmg 以上 or ダウン技 or ビーム）をガードした時のガードストップ
       heavyDmg: 1000,             // 「重い攻撃」とみなすダメージ
       shakeHeavy: 4,              // 重い攻撃の画面揺れの強さ
-      gbHitstop: 16,              // ガードブレイク成立時のヒットストップ
+      gbHitstop: 19,              // ガードブレイク成立時のヒットストップ
       gbShake: 10,                // ガードブレイク時の画面揺れ
       gbPush: 14,                 // ガードブレイク時に相手が押される距離(px)
       gbArmorHits: 2,             // ガードブレイクのスーパーアーマー回数（2発まで耐える・ダメージはそのまま入る）
@@ -118,15 +126,15 @@
       kdLaunchGround: -7.0,       // 地上の相手をダウンさせる時の浮き上がり(マイナス=上)
       kdLaunchAir: -4,          // 空中の相手をダウンさせる時の浮き上がり
       kdLaunchDefault: -4.4,      // startDown() に指定が無い時の浮き上がり
-      kdDefaultFrames: 45,        // kd が未指定のダウン技の基準値
+      kdDefaultFrames: 53,        // kd が未指定のダウン技の基準値
       kdScale: .65,               // ダウン時間 = kd × この値 （技データの kd を大きくするとダウンが長くなる）
-      kdMinFrames: 28,            // ダウン時間の最低フレーム
-      revCutFrames: 20,           // 無敵切り返しが発動した時の暗転(ゲームが止まる)フレーム数（0で暗転なし）
-      superCutFrames: 96,         // ★超必殺技の専用暗転カットイン演出フレーム数（約51fpsなので96≒約1.88秒。タメ・個性をしっかり見せる）
+      kdMinFrames: 33,            // ダウン時間の最低フレーム
+      revCutFrames: 24,           // 無敵切り返しが発動した時の暗転(ゲームが止まる)フレーム数（0で暗転なし）
+      superCutFrames: 64,         // ★SA3発動時のカットイン暗転フレーム数（技名テキスト廃止・キレ重視の約1.07秒）
       revDimAlpha: .62,           // 暗転の濃さ（0〜1。1で真っ暗）
-      inputBufferFrames: 6,       // ★先行入力：技の後隙/硬直/ガード硬直の最後の何フレーム前から押したボタンを保持するか（0で無効）
-      wakeupBufferFrames: 6,      // 起き上がり何フレーム前からのボタン入力を先行入力として保持するか
-      getupMin: 7, getupMax: 13,  // 起き上がりモーション(＝やられ判定が起き上がる)のフレーム範囲
+      inputBufferFrames: 7,       // ★先行入力：技の後隙/硬直/ガード硬直の最後の何フレーム前から押したボタンを保持するか（0で無効）
+      wakeupBufferFrames: 7,      // 起き上がり何フレーム前からのボタン入力を先行入力として保持するか
+      getupMin: 8, getupMax: 15,  // 起き上がりモーション(＝やられ判定が起き上がる)のフレーム範囲
       getupRatio: .36,            // 起き上がりフレーム = ダウン時間 × この値 （上の範囲に収める）
       gaugePerDamage: 3400,       // 「やられゲージ」：ダメージ÷この値 ゲージが貯まる（小さいほど貯まりやすい）
 
@@ -158,12 +166,12 @@
       throwAnimSlam: 40,          // 通常投げの演出フレーム（＝投げ終わるまで）
       throwAnimSuplex: 55,        // サプレックス系
       throwAnimDrain: 60,         // ゲージ強奪系
-      throwAnimShun: 108,          // 滅殺・天衝（超必殺コマ投げ）
+      throwAnimShun: 180,          // 滅殺・天衝（瞬獄殺オマージュ：約3秒＝180F）
       throwAnimWallAa: 46,        // 弾キャラ対空ヒット時のズーム＋吹き飛ばし＋壁激突演出
       throwAnimDiveGrab: 44,      // 疾風キャラK派生（エア・ダイブグラブ）専用叩きつけ演出
-      throwAnimTempest: 102,       // 疾風キャラ超必殺（テンペスト・ブレイク）専用乱舞演出
-      throwAnimBreaker: 104,       // 肉弾キャラ超必殺（ファイナル・ブレイカー）紅蓮マグマ噴火ロック演出
-      throwAnimGuillotine: 108,    // 聖斧キャラ超必殺（ラスト・ジャッジメント）断頭台拘束＆断罪演出
+      throwAnimTempest: 180,       // 疾風キャラSA3（フリッカー首締め引きずり回し＆投げ：約3秒＝180F）
+      throwAnimBreaker: 180,       // 肉弾キャラSA3（吹き飛ばし→キョロキョロ→背後顔面殴り壁激突→スープレックス大爆発：約3秒＝180F）
+      throwAnimGuillotine: 180,    // 聖斧キャラSA3（聖書タコ殴り→謎ギロチン拘束もがき→断罪・首チョンパ：約3秒＝180F）
       throwTechStun: 30,          // 投げ抜け成功後、両者の硬直フレーム
       throwHitstop: 12, throwShake: 10,   // 投げ決着時のヒットストップ / 画面揺れ
 
@@ -987,7 +995,7 @@
           XD:  { n: 'EXエア・シューター',   s: 9,  a: 0,  t: 25, fb: 'z_air_ex', hop: 1 },
           XB:  { n: 'EXエナジーナックル',   s: 9,  a: 3,  t: 22, d: 1300, r: 1.85, h: 'm', g: 11,  v: 22, chip: 1040, lowWindup: 1 },
           GB:  { n: 'ショックブロー(GB)',   s: 28, a: 3,  t: 54, d: 1000, r: 1.5,  h: 'h', kd: 95,  gb: 60, armor: 2 },
-          SUP: { n: 'ギガ・ブラスター',     s: 7, a: 0,  t: 50, fb: 'z_sup', inv: 14 },
+          SUP: { n: 'ギガ・ブラスター',     s: 22, a: 0, t: 62, fb: 'z_sup', inv: 26 },
           T:   { n: '投げ',                 s: 5,  a: 3,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 50 },
           REV: { n: '無敵切り返し',         s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
@@ -1048,7 +1056,7 @@
           XD:  { n: 'EXエナジーソウ', s: 20, a: 20,  t: 56, d: 750, r: 1.15, th: 1, thType: 'drain', cmd: 1, steal: 1.5, hitStockMax: 1, hitLvAdd: 1, pushFar: 1, kd: 65, mv: 10, mvEnd: 20, armor: 1, armorStart: 5, upperArmor: 1 },
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
-          SUP: { n: 'カオス・ジェネレーター',     s: 0,  a: 0,  t: 0, chaos: 1 },
+          SUP: { n: 'カオス・ジェネレーター',     s: 1,  a: 0,  t: 18, inv: 18, chaos: 1 },
           T:   { n: '投げ',                       s: 5,  a: 3,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 60 },
           REV: { n: '無敵切り返し',               s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 44, rev: 1 }
         }

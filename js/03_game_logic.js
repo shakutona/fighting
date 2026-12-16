@@ -168,59 +168,136 @@
                 def.y = -dsin(Math.min(1, k * 1.4) * D_PI) * 28;
               }
             } else if (p.thType === 'guillotine') {
-              p.x = Math.max(70, Math.min(W - 70, p.thEndX));
-              p.y = 0;
-              def.x = Math.max(48, Math.min(W - 48, p.x + dir * 56));
-              if (p.fr < 50) {
-                def.y = 0;
-                if (p.fr === 6 || p.fr === 24) {
-                  addSpark(def.x, G - 48, '#f2c94c');
-                  se('chg');
-                }
-              } else if (p.fr === 50) {
-                // 50Fで断頭台ギロチン刃＆巨大聖斧の断罪斬撃が同時炸裂！
-                const preDmg = m._lockPreDmg || 0;
-                const totDmg = m._lockDmg || 4000;
-                const finDmg = Math.max(0, totDmg - preDmg);
-                if (finDmg > 0) {
-                  def.hp -= finDmg;
-                  def.g = Math.min(4, def.g + finDmg / TUNE.gaugePerDamage);
-                  def.cd = (def.cd || 0) + finDmg;
-                  def.cs = 95;
-                  if (!NET.active && !LOCAL_VS.active && def === E) {
-                    TRN.lastDmg = totDmg;
-                    if (def.cd > TRN.maxComboDmg) TRN.maxComboDmg = def.cd;
+              // メリルSA3（180F）：1..66F 聖書でタコ殴り → 67..151F 謎ギロチン拘束＆もがき → 152..180F 『断罪』＆首チョンパ！
+              if (p.fr <= 66) {
+                p.x = Math.max(70, Math.min(W - 70, p.thEndX));
+                p.y = 0; p.f = dir;
+                def.x = Math.max(40, Math.min(W - 40, p.x + dir * 34));
+                def.y = (p.fr % 7 === 0) ? -4 : 0;
+                def.f = -dir;
+                if (p.fr >= 5 && p.fr <= 62 && (p.fr - 5) % 7 === 0) {
+                  const isLastSmack = p.fr >= 60;
+                  const sy = G - 54 + ((p.fr * 13) % 18) - 9;
+                  addSpark(def.x + dir * 4, sy, isLastSmack ? '#ffffff' : '#f2c94c');
+                  // 飛び散る聖書の白いページ＆黄金火花
+                  for (let pk = 0; pk < (isLastSmack ? 6 : 3); pk++) {
+                    const ang = -1.5 + (pk - 1) * 0.65;
+                    sparks.push({ x: def.x, y: sy, vx: Math.cos(ang) * (2.2 + pk * 0.6) * dir, vy: -2.4 - pk * 0.5, t: 20, c: pk % 2 === 0 ? '#fff9db' : '#f2c94c', sz: 3.4 });
                   }
+                  se(isLastSmack ? 'heavy' : 'hit');
+                  SHK = Math.max(SHK, isLastSmack ? 11 : 5);
                 }
-                const isExec = def.hp <= 0 || (def.hp / (def.maxHp || 10000)) <= 0.25;
-                addSpark(def.x, G - 46, '#ffffff');
-                addSpark(def.x + dir * 10, G - 56, '#f2c94c');
-                addSpark(def.x - dir * 10, G - 34, isExec ? '#ff3b5c' : '#ffe250');
-                se('axeSlash'); se('gb');
-                SHK = Math.max(SHK, isExec ? 18 : 15);
-                HS = Math.max(HS, isExec ? 14 : 10);
-                pop(p, isExec ? '† EXECUTION !! †' : '† JUDGMENT ! †');
               } else {
-                const k = (p.fr - 50) / Math.max(1, p.thDur - 50);
-                def.x = Math.max(24, Math.min(W - 24, p.x + dir * (56 + 68 * k)));
-                def.y = -dsin(k * D_PI) * 44;
+                const gx = Math.max(150, Math.min(W - 150, W * 0.5 + dir * 24));
+                p.x = gx - dir * 68;
+                p.y = 0; p.f = dir;
+                def.x = gx;
+                def.f = dir; // うつ伏せ前屈みで首枷に固定
+                if (p.fr === 67) { se('grab'); SHK = Math.max(SHK, 7); }
+                if (p.fr < 152) {
+                  def.y = 0;
+                  if (p.fr === 128) { se('chg'); SHK = Math.max(SHK, 9); } // 『断 罪』表示ドン！
+                } else if (p.fr === 152) {
+                  const preDmg = m._lockPreDmg || 0;
+                  const totDmg = m._lockDmg || 4000;
+                  const finDmg = Math.max(0, totDmg - preDmg);
+                  if (finDmg > 0) {
+                    def.hp -= finDmg;
+                    def.g = Math.min(4, def.g + finDmg / TUNE.gaugePerDamage);
+                    def.cd = (def.cd || 0) + finDmg;
+                    def.cs = 95;
+                    if (!NET.active && !LOCAL_VS.active && def === E) {
+                      TRN.lastDmg = totDmg;
+                      if (def.cd > TRN.maxComboDmg) TRN.maxComboDmg = def.cd;
+                    }
+                  }
+                  addSpark(def.x, G - 44, '#ffffff');
+                  addSpark(def.x + dir * 12, G - 46, '#ff2e55');
+                  se('axeSlash'); se('gb');
+                  SHK = Math.max(SHK, 20);
+                  HS = Math.max(HS, 12);
+                } else {
+                  const k = (p.fr - 152) / Math.max(1, p.thDur - 152);
+                  def.x = gx + dir * (18 * k);
+                  def.y = 0;
+                }
               }
             } else if (p.thType === 'breaker') {
-              p.x = Math.max(54, Math.min(W - 54, p.thEndX));
-              def.x = Math.max(28, Math.min(W - 28, p.x + dir * 42));
-              if (p.fr <= 26) {
-                p.y = 0; def.y = 0;
-                if (p.fr % 4 === 0) {
-                  const ox = ((p.fr * 13) % 28) - 14, oy = ((p.fr * 19) % 36) - 58;
-                  addSpark(def.x + ox, G + oy, p.fr % 8 === 0 ? '#ff6b6b' : '#ffd34d');
-                  se('hit');
-                  SHK = Math.max(SHK, 5);
+              // ロベルSA3（180F）：1..28F 吹き飛ばし → 29..79F 別画面でキョロキョロ → 80..124F 背後顔面殴り＆壁激突崩れ落ち → 125..180F スープレックス大爆発！
+              const wallX = dir > 0 ? W - 38 : 38;
+              const stageMidX = dir > 0 ? 375 : 265;
+              if (p.fr <= 12) {
+                p.x = Math.max(54, Math.min(W - 54, p.thStartX));
+                p.y = 0; p.f = dir;
+                def.x = p.x + dir * 34; def.y = 0; def.f = -dir;
+              } else if (p.fr <= 28) {
+                const k = (p.fr - 12) / 16;
+                p.y = 0; p.f = dir;
+                if (p.fr === 13) {
+                  addSpark(p.x + dir * 42, G - 52, '#ffd34d');
+                  addSpark(p.x + dir * 42, G - 52, '#ffffff');
+                  se('heavy'); SHK = Math.max(SHK, 13);
                 }
-              } else if (p.fr <= 38) {
-                p.y = 0; def.y = 0;
-                if (p.fr === 28) se('chg');
-              } else {
-                if (p.fr === 39) {
+                def.x = lerpVal(p.x + dir * 34, dir > 0 ? W + 70 : -70, k);
+                def.y = -dsin(Math.min(1, k * 1.1) * D_HPI) * 34;
+              } else if (p.fr <= 79) {
+                // 画面切替後：相手が中央で左右にキョロキョロ、終盤にロベルが背後へ迫る
+                def.x = stageMidX; def.y = 0;
+                if (p.fr < 68) {
+                  const lookStep = Math.floor((p.fr - 29) / 10);
+                  def.f = (lookStep % 2 === 0) ? -dir : dir;
+                } else {
+                  def.f = dir; // 前を向いた隙に真後ろにロベル！
+                }
+                if (p.fr < 60) {
+                  p.x = dir > 0 ? -90 : W + 90; p.y = 0; p.f = dir;
+                } else {
+                  const sk = (p.fr - 60) / 19;
+                  const ease = 1 - (1 - sk) * (1 - sk);
+                  p.x = lerpVal(stageMidX - dir * 135, stageMidX - dir * 36, ease);
+                  p.y = 0; p.f = dir;
+                  if (p.fr === 68) se('chg');
+                }
+              } else if (p.fr <= 98) {
+                // 背後から顔面を一撃殴り → 壁へ吹っ飛び激突！
+                p.x = stageMidX - dir * 24; p.y = 0; p.f = dir;
+                if (p.fr === 80) {
+                  addSpark(stageMidX + dir * 6, G - 62, '#ffffff');
+                  addSpark(stageMidX + dir * 6, G - 62, '#ff6b35');
+                  se('heavy'); se('gb'); SHK = Math.max(SHK, 16);
+                }
+                const fk = Math.min(1, (p.fr - 80) / 17);
+                def.x = lerpVal(stageMidX, wallX, fk);
+                def.y = lerpVal(-6, -32, dsin(fk * D_HPI));
+                def.f = dir;
+                if (p.fr === 97) {
+                  addSpark(wallX, G - 56, '#ffd34d');
+                  se('gb'); SHK = Math.max(SHK, 15);
+                }
+              } else if (p.fr <= 124) {
+                // 壁からズルズルと崩れ落ちる相手へロベルがダッシュ接近
+                const ck = (p.fr - 98) / 26;
+                def.x = wallX - dir * (4 * ck);
+                def.y = lerpVal(-26, 0, ck);
+                def.f = dir;
+                p.x = lerpVal(stageMidX - dir * 24, def.x - dir * 24, Math.min(1, ck * 1.15));
+                p.y = 0; p.f = dir;
+              } else if (p.fr <= 134) {
+                // 背後からガッチリ掴む！
+                if (p.fr === 125) se('grab');
+                def.x = wallX - dir * 12; def.y = 0; def.f = dir;
+                p.x = def.x - dir * 18; p.y = 0; p.f = dir;
+              } else if (p.fr <= 162) {
+                // 超高度バックアーチ・スープレックス！！
+                const k = (p.fr - 134) / 28;
+                const landX = Math.max(90, Math.min(W - 90, wallX - dir * 195));
+                p.x = lerpVal(wallX - dir * 30, landX + dir * 22, k);
+                p.y = -dsin(k * D_PI) * 96;
+                p.f = dir;
+                def.x = lerpVal(wallX - dir * 12, landX, k);
+                def.y = -dsin(k * D_PI) * 114;
+                def.f = dir;
+                if (p.fr === 162) {
                   const preDmg = m._lockPreDmg || 0;
                   const totDmg = m._lockDmg || 4300;
                   const finDmg = Math.max(0, totDmg - preDmg);
@@ -234,55 +311,104 @@
                       if (def.cd > TRN.maxComboDmg) TRN.maxComboDmg = def.cd;
                     }
                   }
-                  addSpark(def.x, G - 56, '#ffffff');
-                  addSpark(def.x, G - 36, '#ff6b6b');
-                  addSpark(def.x, G - 16, '#ffd34d');
-                  se('heavy'); se('gb');
-                  SHK = Math.max(SHK, 16);
-                  HS = Math.max(HS, 11);
-                  pop(p, 'FINAL BREAKER!!');
-                }
-                const k = (p.fr - 38) / Math.max(1, p.thDur - 38);
-                p.y = -dsin(Math.min(1, k * 1.4) * D_PI) * 28;
-                def.x = Math.max(24, Math.min(W - 24, p.x + dir * (42 + 86 * k)));
-                def.y = -dsin(k * D_PI) * 96;
-              }
-            } else if (p.thType === 'tempest') {
-              if (p.fr <= 28) {
-                def.x = Math.max(24, Math.min(W - 24, p.x + dir * 36));
-                def.y = 0;
-                if (p.fr >= 4 && p.fr % 4 === 0) {
-                  const ox = ((p.fr * 17) % 34) - 17, oy = ((p.fr * 29) % 44) - 62;
-                  addSpark(def.x + ox, G + oy, p.fr % 8 === 0 ? '#38d9a9' : '#ffe250');
-                  se('hit');
-                  SHK = Math.max(SHK, 5);
-                }
-              } else if (p.fr <= 40) {
-                const k = (p.fr - 28) / 12;
-                p.y = -dsin(k * D_PI) * 62;
-                def.x = Math.max(24, Math.min(W - 24, p.x + dir * (36 + 56 * k)));
-                def.y = -dsin(k * D_PI) * 76;
-                if (p.fr === 34) {
-                  addSpark(def.x, G + def.y - 36, '#38d9a9');
-                  addSpark(def.x, G + def.y - 36, '#ffffff');
-                  se('heavy'); se('ex');
-                  SHK = Math.max(SHK, 13);
-                  pop(p, 'TEMPEST BREAK!');
+                  addSpark(def.x, G - 18, '#ffffff');
+                  addSpark(def.x, G - 42, '#ff6b35');
+                  for (let ek = 0; ek < 24; ek++) {
+                    const ang = (Math.PI * 2 * ek) / 24;
+                    const spd = 3.2 + (ek % 4) * 1.8;
+                    sparks.push({ x: def.x, y: G - 16, vx: Math.cos(ang) * spd, vy: -Math.abs(Math.sin(ang) * spd) - 1.5, t: 26, c: ek % 3 === 0 ? '#ffffff' : ek % 2 === 0 ? '#ffd34d' : '#ff4d4d', sz: 5.2 });
+                  }
+                  se('heavy'); se('gb'); se('ex');
+                  SHK = Math.max(SHK, 22);
+                  HS = Math.max(HS, 12);
                 }
               } else {
-                const k = Math.min(1, (p.fr - 40) / Math.max(1, p.thDur - 40));
+                const k = (p.fr - 162) / Math.max(1, p.thDur - 162);
+                const landX = Math.max(90, Math.min(W - 90, wallX - dir * 195));
+                p.x = lerpVal(landX + dir * 22, landX + dir * 48, k);
+                p.y = -dsin(k * D_PI) * 22;
+                def.x = landX - dir * (16 * k);
+                def.y = -dsin(k * D_PI) * 32;
+              }
+            } else if (p.thType === 'tempest') {
+              // ゼファー(アベリル)SA3（180F）：1..36F フリッカーで首締め → 37..134F ステージ中を引きずり回し → 135..180F 豪快に投げ飛ばしてフィニッシュ！
+              if (p.fr <= 36) {
+                p.y = 0; p.f = dir;
+                def.x = Math.max(36, Math.min(W - 36, p.x + dir * 56));
+                def.y = p.fr > 8 ? -6 : 0;
+                def.f = -dir;
+                if (p.fr === 6 || p.fr === 18 || p.fr === 30) {
+                  addSpark(def.x, G + def.y - 62, '#ffe047');
+                  se('hit');
+                  SHK = Math.max(SHK, 4);
+                }
+              } else if (p.fr <= 134) {
+                const edgeA = dir > 0 ? W - 82 : 82;
+                const edgeB = dir > 0 ? 82 : W - 82;
+                const midStage = W * 0.5 - dir * 44;
+                if (p.fr <= 70) {
+                  const k = (p.fr - 36) / 34;
+                  p.x = lerpVal(p.thStartX, edgeA, k);
+                  p.f = dir;
+                } else if (p.fr <= 106) {
+                  const k = (p.fr - 70) / 36;
+                  p.x = lerpVal(edgeA, edgeB, k);
+                  p.f = -dir;
+                } else {
+                  const k = (p.fr - 106) / 28;
+                  p.x = lerpVal(edgeB, midStage, k);
+                  p.f = dir;
+                }
                 p.y = 0;
-                def.x = Math.max(24, Math.min(W - 24, p.x + dir * (92 + 34 * k)));
-                def.y = lerpVal(-18, 0, k);
+                def.x = Math.max(24, Math.min(W - 24, p.x - p.f * 64));
+                def.y = -2;
+                def.f = p.f;
+                if (p.fr % 5 === 0) {
+                  sparks.push({ x: def.x, y: G - 6, vx: -p.f * (1.8 + (p.fr % 3)), vy: -1.6 - (p.fr % 2), t: 16, c: p.fr % 10 === 0 ? '#ffe047' : '#38d9a9', sz: 3.6 });
+                  if (p.fr % 10 === 0) { se('hit'); SHK = Math.max(SHK, 5); }
+                }
+              } else if (p.fr <= 160) {
+                const midStage = W * 0.5 - dir * 44;
+                const crashX = Math.max(46, Math.min(W - 46, midStage + dir * 158));
+                const k = (p.fr - 134) / 26;
+                p.x = midStage; p.y = 0; p.f = dir;
+                if (p.fr === 136) se('ex');
+                def.x = lerpVal(midStage - dir * 58, crashX, k);
+                def.y = -dsin(k * D_PI) * 124;
+                if (p.fr === 160) {
+                  addSpark(def.x, G - 18, '#ffffff');
+                  addSpark(def.x, G - 28, '#ffe047');
+                  addSpark(def.x, G - 38, '#38d9a9');
+                  se('heavy'); se('gb');
+                  SHK = Math.max(SHK, 18);
+                }
+              } else {
+                const midStage = W * 0.5 - dir * 44;
+                const crashX = Math.max(46, Math.min(W - 46, midStage + dir * 158));
+                const k = (p.fr - 160) / Math.max(1, p.thDur - 160);
+                p.x = midStage; p.y = 0; p.f = dir;
+                def.x = crashX;
+                def.y = -dsin(k * D_PI) * 18;
               }
             } else if (p.thType === 'shun') {
-              def.x = p.x + dir * 32;
-              def.y = 0;
-              if (p.fr >= 8 && p.fr <= 44 && p.fr % 4 === 0) {
-                const ox = ((p.fr * 19) % 36) - 18, oy = ((p.fr * 23) % 44) - 62;
-                addSpark(def.x + ox, G + oy, p.fr % 8 === 0 ? '#ff4d4d' : '#ffd34d');
-                se('shun');
-                SHK = Math.max(SHK, 5);
+              // ジン(セツナ)SA3（180F）：豪鬼の瞬獄殺オマージュ（暗転→闇の十五連撃フラッシュ→仁王立ちの背に『天』！）
+              const cxStage = Math.max(120, Math.min(W - 120, p.thStartX + dir * 24));
+              if (p.fr <= 140) {
+                p.x = cxStage - dir * 14; p.y = 0; p.f = dir;
+                def.x = cxStage + dir * 18; def.y = 0; def.f = -dir;
+                if (p.fr >= 22 && p.fr <= 134 && (p.fr - 22) % 8 === 0) {
+                  const ox = ((p.fr * 19) % 44) - 22, oy = ((p.fr * 23) % 52) - 68;
+                  addSpark(def.x + ox, G + oy, (p.fr % 16 === 6) ? '#ffffff' : '#ff3b3b');
+                  se('shun');
+                  SHK = Math.max(SHK, 7);
+                }
+              } else {
+                p.x = cxStage + dir * 22; p.y = 0; p.f = dir;
+                def.x = cxStage - dir * 26; def.y = 0; def.f = -dir;
+                if (p.fr === 141) {
+                  se('gb'); se('shun');
+                  SHK = Math.max(SHK, 19);
+                }
               }
             } else if (p.thType === 'suplex') {
               def.x = p.x + dir * (26 - 66 * u);
@@ -338,7 +464,7 @@
                 for (let k = 0; k < 18; k++) {
                   const ang = (Math.PI * 2 * k) / 18;
                   const spd = 2.6 + (k % 4) * 1.5;
-                  sparks.push({ x: def.x, y: -12, vx: Math.cos(ang) * spd, vy: -Math.abs(Math.sin(ang) * spd) - 1.2, t: 22, c: def.pun ? '#ff9d2e' : '#ff5ef7', sz: 4 });
+                  sparks.push({ x: def.x, y: G - 12, vx: Math.cos(ang) * spd, vy: -Math.abs(Math.sin(ang) * spd) - 1.2, t: 22, c: def.pun ? '#ff9d2e' : '#ff5ef7', sz: 4 });
                 }
               }
               if (!NET.active && !LOCAL_VS.active && def === E) {
@@ -667,7 +793,7 @@
     }
 
     function isInv(o, isProj) {
-      if (o.s === 'dn' || o.s === 'gb' || o.thWin > 0 || o.s === 'thAtk' || o.s === 'thDef') return 1;
+      if (o.s === 'dn' || o.thWin > 0 || o.s === 'thAtk' || o.s === 'thDef') return 1;
       if (o.s === 'bstep' && o.fr <= TUNE.backstepInv) return 1;
       if (o.s === 'atk' && o.m.inv && o.fr <= o.m.inv) return 1;
       if (isProj && o.s === 'atk' && o.m.projInv && o.fr <= o.m.projInv) return 1;
@@ -687,7 +813,7 @@
         const ang = (Math.PI * 2 * k) / 22;
         const spd = 3.8 + (k % 4) * 1.8;
         const col = k % 3 === 0 ? '#ffffff' : k % 3 === 1 ? '#ffd43b' : '#ff6b35';
-        sparks.push({ x: o.x, y: ey - G, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 24 + (k % 3) * 4, c: col, sz: k % 2 === 0 ? 5.2 : 3.6 });
+        sparks.push({ x: o.x, y: ey, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 24 + (k % 3) * 4, c: col, sz: k % 2 === 0 ? 5.2 : 3.6 });
       }
       if (isThrow) se('heavy');
       else se('gb');
@@ -714,7 +840,7 @@
         const isUnblockableSuper = (m.thType === 'shun' || m.thType === 'tempest');
         const isSuperThrow = (m.k === 'SUP' || isUnblockableSuper);
         const inComboState = (o.s === 'hs' || o.s === 'spin');
-        if ((!isSuperThrow && (o.y < 0 || inComboState)) || o.s === 'js' || o.s === 'air' || o.s === 'dn' || (!isUnblockableSuper && o.s === 'bs')) return;   // 超必殺投げはコンボ中(hs/spin)も掴める
+        if ((!isSuperThrow && (o.y < 0 || inComboState)) || o.s === 'js' || o.s === 'air' || o.s === 'dn' || o.s === 'bs') return;   // 超必殺投げはコンボ中(hs/spin)も掴めるがガード硬直中(bs)は掴めない
         const hitThrow = hBoxes.some(hb => dBoxes.some(db => rectsOverlap(hb, db)));
         if (!hitThrow) return;
         // 通常投げと相手のコマ投げが同フレームでかち合った場合はコマ投げを優先（1P/2Pの処理順による有利不利を防止）
@@ -736,7 +862,7 @@
           for (let k = 0; k < 14; k++) {
             const ang = (Math.PI * 2 * k) / 14;
             const spd = 3.2 + (k % 3) * 1.4;
-            sparks.push({ x: o.x, y: o.y - 38, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 18, c: m.cmd ? '#ff5ef7' : '#ffe250', sz: 3.5 });
+            sparks.push({ x: o.x, y: G + o.y - 38, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 18, c: m.cmd ? '#ff5ef7' : '#ffe250', sz: 3.5 });
           }
           executeThrowAnim(p, o, wasComboThrow ? Object.assign({}, m, { _inCombo: 1 }) : m, p.f);
         } else {
@@ -778,15 +904,16 @@
     }
 
     function hit(p, o, m, rem, fbSpec, hitDir) {
-      const dir = hitDir || p.f;
+      const dir = hitDir || (p.x < o.x ? 1 : -1);
       const holdGuard = dir > 0 ? o.inR : o.inL;
       const canGuard = holdGuard && (o.s === 'i' || o.s === 'bs') && o.y >= 0;
       const heightOk = m.h === 'h' || (m.h === 'm' && !o.cr) || (m.h === 'l' && o.cr);
       if (!NET.active && !LOCAL_VS.active && o === E) TRN.guardHitCnt++;
 
       if (canGuard && heightOk) {
+        if (sparks.length && sparks[sparks.length - 1].col === '#ffe250') sparks[sparks.length - 1].col = '#5ce1e6';
         if (m.gb) {
-          o.s = 'gb'; o.t = m.gb; o._noDec = 1; o.x += dir * TUNE.gbPush;
+          o.s = 'gb'; o.t = Math.min(m.gb, 28); o._noDec = 1; o.x += dir * TUNE.gbPush;
           const drained = Math.min(o.g, 1);
           o.g = Math.max(0, o.g - 1);
           pop(o, drained > 0 ? 'GUARD BREAK! ゲージ-1' : 'GUARD BREAK!');
@@ -932,9 +1059,10 @@
       if (o.hp > 0) speakVoice(o, (heavyHit || o.pun) ? 'hurtHeavy' : 'hurt');
 
       if (m.superLock && !fbSpec) {
-        // ★打撃ロック超必殺（肉弾：ファイナル・ブレイカー ／ 聖斧：ラスト・ジャッジメント）
-        // 初段ヒットで30%ダメージを与え、断頭台／紅蓮フィニッシュのクライマックスで残り70%を炸裂させる！
-        const preDmg = Math.round(dm * 0.3);
+        // ★打撃ロック超必殺（ロベル：ファイナル・ブレイカー ／ メリル：ラスト・ジャッジメント）
+        // 初段で即K.O.して3秒演出がスキップされないようHPを最低1残し、フィニッシュの爆発／断罪で残り全ダメージを叩き込む！
+        const rawPre = Math.round(dm * 0.25);
+        const preDmg = Math.min(rawPre, Math.max(0, (o.hp + dm) - 1));
         o.hp = (o.hp + dm) - preDmg;
         o.cd = (o.cd - dm) + preDmg;
         const lockType = typeof m.superLock === 'string' ? m.superLock : 'breaker';
@@ -1901,13 +2029,17 @@
       if (TUNE.inputBufferFrames <= 0) { p.pend = []; return }
       // (1) 行動可能(通常状態 / ヒット・ガード後のキャンセル受付中)になったら、溜めた入力を「押した」扱いにする
       if (p.pend.length && (p.s === 'i' || (p.s === 'atk' && p.hit))) {
-        for (const e of p.pend) inp.pr[e.b] = 1;
+        const noDir = !inp.l && !inp.r && !inp.u && !inp.d;
+        for (const e of p.pend) {
+          inp.pr[e.b] = 1;
+          if (noDir && e.l !== undefined) { inp.l = e.l; inp.r = e.r; inp.u = e.u; inp.d = e.d; }
+        }
         if (p.s === 'i') p.pend = [];   // 通常状態なら消費。技の途中(キャンセル受付)では期限まで残す
       }
       // (2) 行動できない間に押された新しい入力を保存
       if (BUFFER_STATES.has(p.s)) {
         for (const k of BUFFER_KEYS) {
-          if (inp.pr[k] && !p.pend.some(e => e.b === k)) p.pend.push({ b: k, t: TUNE.inputBufferFrames });
+          if (inp.pr[k] && !p.pend.some(e => e.b === k)) p.pend.push({ b: k, t: TUNE.inputBufferFrames, l: inp.l, r: inp.r, u: inp.u, d: inp.d });
         }
       }
       // (3) 期限切れを破棄（きりもみ落下中は着地フレームまで入力を保持）
@@ -1922,6 +2054,10 @@
       }
       if (HS > 0) { HS--; ageInputBuffer(I); ageInputBuffer(CI); return }
       if (cutT > 0) { cutT--; ageInputBuffer(I); ageInputBuffer(CI); return }
+      // ★ニコラスSA3：手を天に掲げてエネルギーを溜める発生モーション中はドラマチックなスローモーションに！
+      const nicSupSlow = (P.s === 'atk' && P.cid === 0 && P.m && P.m.k === 'SUP' && P.fr < P.m.s)
+        || (E.s === 'atk' && E.cid === 0 && E.m && E.m.k === 'SUP' && E.fr < E.m.s);
+      if (nicSupSlow && (FR % 3 !== 0)) { ageInputBuffer(I); ageInputBuffer(CI); return }
       if (NET.active || LOCAL_VS.active) {
         if (ph === 2) {
           I.pr = {}; CI.pr = {}; I.buf = []; CI.buf = [];
@@ -2088,7 +2224,10 @@
         return 1;
       });
 
-      sparks = sparks.filter(s => --s.t > 0);
+      sparks = sparks.filter(s => {
+        if (s.vx !== undefined) { s.x += s.vx; s.y += s.vy; s.vy += (s.grav ?? 0.14); }
+        return --s.t > 0;
+      });
 
       const pCross = P.s === 'atk' && P.m && P.m.crossupGuard;
       const eCross = E.s === 'atk' && E.m && E.m.crossupGuard;
@@ -2119,7 +2258,8 @@
       if (goT > 0) goT--;
 
       if (NET.active || LOCAL_VS.active) {
-        if (--T <= 0 || P.hp <= 0 || E.hp <= 0) {
+        const inSuperLockCine = (P.s === 'thAtk' && P.fr < P.thDur - 2) || (E.s === 'thAtk' && E.fr < E.thDur - 2);
+        if (!inSuperLockCine && (--T <= 0 || P.hp <= 0 || E.hp <= 0)) {
           const isKo = (P.hp <= 0 || E.hp <= 0);
           if (isKo) koSlowT = 45;
           endType = isKo ? (P.hp <= 0 && E.hp <= 0 ? 'DOUBLE K.O.' : 'K.O.') : 'TIME UP';

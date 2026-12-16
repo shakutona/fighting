@@ -1028,20 +1028,36 @@
       const shunAtk = (P.s === 'thAtk' && P.thType === 'shun') ? P : (E.s === 'thAtk' && E.thType === 'shun') ? E : null;
       const breakerAtk = (P.s === 'thAtk' && P.thType === 'breaker') ? P : (E.s === 'thAtk' && E.thType === 'breaker') ? E : null;
       const guillotineAtk = (P.s === 'thAtk' && P.thType === 'guillotine') ? P : (E.s === 'thAtk' && E.thType === 'guillotine') ? E : null;
+      const nicChargeAtk = (P.s === 'atk' && P.cid === 0 && P.m && P.m.k === 'SUP' && P.fr < P.m.s) ? P
+        : (E.s === 'atk' && E.cid === 0 && E.m && E.m.k === 'SUP' && E.fr < E.m.s) ? E : null;
       let wallZoomK = 0;
       X.save();
+      if (SHK > 0) {
+        const amp = Math.min(SHK, 14) * 0.7;
+        X.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+      }
       if (isSuperZoom) {
         const target = cutSide === 1 ? P : E;
-        const cutMax = TUNE.superCutFrames || 68;
+        const cutMax = cutCid === 2 ? 92 : cutCid === 0 ? 46 : (TUNE.superCutFrames || 64);
         const prog = Math.max(0, Math.min(1, 1 - cutT / cutMax));
         const zoomAmt = prog < 0.15 ? (prog / 0.15) : prog > 0.86 ? ((1 - prog) / 0.14) : 1;
-        const slowPush = (prog >= 0.15 && prog <= 0.86) ? ((prog - 0.15) / 0.71) * 0.14 : 0;
-        const z = 1 + (0.56 + slowPush) * Math.max(0, Math.min(1, zoomAmt));
-        const fx = Math.max(120, Math.min(W - 120, target.x));
-        const fy = Math.max(90, Math.min(G - 20, G + target.y - 46));
+        const slowPush = (prog >= 0.15 && prog <= 0.86) ? ((prog - 0.15) / 0.71) * 0.18 : 0;
+        const baseZ = cutCid === 2 ? 1.45 : 0.56;
+        const z = 1 + (baseZ + slowPush) * Math.max(0, Math.min(1, zoomAmt));
+        const fx = Math.max(100, Math.min(W - 100, target.x));
+        const fy = Math.max(75, Math.min(G - 20, G + target.y - (cutCid === 2 ? 66 : 46)));
         X.translate(W / 2, 175);
         X.scale(z, z);
         X.translate(-fx, -fy);
+      } else if (nicChargeAtk) {
+        // ニコラスSA3スロー溜め中：掲げたキャノン腕へカメラがじわりとズームイン
+        const ck = nicChargeAtk.fr / Math.max(1, nicChargeAtk.m.s);
+        const z = 1.0 + 0.42 * Math.sin(Math.min(1, ck * 1.15) * (Math.PI * 0.5));
+        const fx = Math.max(115, Math.min(W - 115, nicChargeAtk.x));
+        const fy = Math.max(85, Math.min(G - 24, G + nicChargeAtk.y - 62));
+        X.translate(W / 2, 176);
+        X.scale(z, z);
+        X.translate(-lerpVal(W / 2, fx, z - 1), -lerpVal(180, fy, z - 1));
       } else if (wallAaAtk) {
         const wfr = wallAaAtk.fr || 0;
         if (wfr <= 8) wallZoomK = 0.25 + 0.75 * (wfr / 8);
@@ -1075,19 +1091,34 @@
       } else if (tempestAtk || shunAtk || breakerAtk || guillotineAtk) {
         const lockA = tempestAtk || shunAtk || breakerAtk || guillotineAtk;
         const lfr = lockA.fr || 0;
-        const holdEnd = guillotineAtk ? 58 : breakerAtk ? 46 : 38;
-        const maxZ = guillotineAtk ? 1.50 : breakerAtk ? 1.48 : 1.45;
-        if (lfr <= 8) wallZoomK = lfr / 8;
-        else if (lfr <= holdEnd) wallZoomK = 1;
-        else wallZoomK = Math.max(0, 1 - (lfr - holdEnd) / 14);
-        const z = lerpVal(1.0, maxZ, wallZoomK);
         const tgt = lockA.thTarget;
-        const midX = tgt ? (lockA.x * 0.45 + tgt.x * 0.55) : (lockA.x + (lockA.thDir || 1) * 28);
-        const focusX = Math.max(105, Math.min(W - 105, midX));
-        const focusY = Math.max(74, Math.min(G - 24, G + (lockA.y * 0.4) - (guillotineAtk ? 52 : 44)));
+        let maxZ = 1.38, focusX = W / 2, focusY = G - 48;
+        if (breakerAtk) {
+          maxZ = (lfr >= 130) ? 1.18 : (lfr >= 29 && lfr <= 79) ? 1.42 : 1.36;
+          focusX = (lfr >= 29 && lfr <= 124 && tgt) ? tgt.x : (tgt ? (lockA.x * 0.4 + tgt.x * 0.6) : lockA.x);
+          focusY = G + ((tgt ? tgt.y : 0) * 0.35) - 48;
+        } else if (tempestAtk) {
+          maxZ = (lfr >= 37 && lfr <= 134) ? 1.12 : 1.42;
+          focusX = tgt ? (lockA.x * 0.5 + tgt.x * 0.5) : lockA.x;
+          focusY = G + ((tgt ? tgt.y : 0) * 0.3) - 44;
+        } else if (guillotineAtk) {
+          maxZ = (lfr <= 66) ? 1.54 : 1.34;
+          focusX = tgt ? (lfr <= 66 ? (lockA.x * 0.45 + tgt.x * 0.55) : tgt.x - (lockA.thDir || 1) * 16) : lockA.x;
+          focusY = G - (lfr <= 66 ? 48 : 54);
+        } else {
+          maxZ = 1.40;
+          focusX = tgt ? (lockA.x * 0.5 + tgt.x * 0.5) : lockA.x;
+          focusY = G - 46;
+        }
+        if (lfr <= 8) wallZoomK = lfr / 8;
+        else if (lfr <= 166) wallZoomK = 1;
+        else wallZoomK = Math.max(0, 1 - (lfr - 166) / 14);
+        const z = lerpVal(1.0, maxZ, wallZoomK);
+        const clampedX = Math.max(105, Math.min(W - 105, focusX));
+        const clampedY = Math.max(74, Math.min(G - 22, focusY));
         X.translate(W / 2, lerpVal(180, 176, wallZoomK));
         X.scale(z, z);
-        X.translate(-lerpVal(W / 2, focusX, wallZoomK), -lerpVal(180, focusY, wallZoomK));
+        X.translate(-lerpVal(W / 2, clampedX, wallZoomK), -lerpVal(180, clampedY, wallZoomK));
       }
 
       if (typeof drawStoryStageBg === 'function' && !drawStoryStageBg()) {
@@ -1102,6 +1133,77 @@
             X.beginPath(); X.moveTo(gx, 120); X.lineTo(gx, G); X.stroke();
           }
         }
+      }
+
+      // ★SA3専用ステージ背景転換（ロベル別画面の激突鉄壁 ／ メリル断頭台の暗黒大聖堂 ／ ニコラス溜め暗転）
+      if (nicChargeAtk) {
+        const ck = Math.min(1, nicChargeAtk.fr / Math.max(1, nicChargeAtk.m.s * 0.5));
+        X.fillStyle = `rgba(4, 10, 26, ${(0.56 * ck).toFixed(3)})`;
+        X.fillRect(-W, -200, W * 3, 800);
+      } else if (breakerAtk && breakerAtk.fr >= 28) {
+        const bfr = breakerAtk.fr;
+        const bDir = breakerAtk.thDir || 1;
+        const wallX = bDir > 0 ? W - 26 : 26;
+        X.save();
+        // 別画面：暗赤色の重工業外壁エリア
+        const bgB = X.createLinearGradient(0, 0, 0, G);
+        bgB.addColorStop(0, '#140b0e');
+        bgB.addColorStop(0.65, '#261419');
+        bgB.addColorStop(1, '#361b1e');
+        X.fillStyle = bgB;
+        X.fillRect(-W, -180, W * 3, G + 180);
+        X.fillStyle = '#1b171c';
+        X.fillRect(-W, G, W * 3, 260);
+        // 激突用の重厚な鉄骨コンクリート壁
+        const wx0 = bDir > 0 ? wallX : -140;
+        const ww0 = bDir > 0 ? 180 : (wallX + 140);
+        X.fillStyle = '#2d3142';
+        X.fillRect(wx0, -120, ww0, G + 120);
+        X.strokeStyle = '#4f5d75'; X.lineWidth = 2;
+        X.beginPath(); X.moveTo(wallX, -120); X.lineTo(wallX, G); X.stroke();
+        if (bfr >= 97) {
+          // 97F〜：相手が顔面殴りで壁に激突した蜘蛛の巣状の亀裂！
+          const impY = G - 54;
+          X.strokeStyle = '#0b0d14'; X.lineWidth = 2.4;
+          for (let ci = 0; ci < 7; ci++) {
+            const ang = -1.3 + ci * 0.43;
+            const len = 18 + (ci % 3) * 14;
+            X.beginPath();
+            X.moveTo(wallX, impY);
+            X.lineTo(wallX + bDir * Math.cos(ang) * len, impY + Math.sin(ang) * len);
+            X.stroke();
+          }
+        }
+        X.restore();
+      } else if (guillotineAtk && guillotineAtk.fr >= 67) {
+        // 別画面：処刑場の荘厳な暗黒大聖堂背景
+        X.save();
+        const bgM = X.createLinearGradient(0, 0, 0, G);
+        bgM.addColorStop(0, '#0a0714');
+        bgM.addColorStop(0.7, '#1c1026');
+        bgM.addColorStop(1, '#291533');
+        X.fillStyle = bgM;
+        X.fillRect(-W, -180, W * 3, G + 180);
+        X.fillStyle = '#140f1d';
+        X.fillRect(-W, G, W * 3, 260);
+        X.restore();
+      }
+
+      // 空気遠近法（地面付近の霞）と接地影
+      const fogG = X.createLinearGradient(0, G - 90, 0, G);
+      fogG.addColorStop(0, 'rgba(12,14,22,0)');
+      fogG.addColorStop(1, 'rgba(12,14,22,0.24)');
+      X.fillStyle = fogG;
+      X.fillRect(0, G - 90, W, 90);
+      for (const q of [P, E]) {
+        const sc = Math.max(0.45, 1 + q.y / 180);
+        const al = Math.max(0.16, 0.48 + q.y / 260);
+        X.save();
+        X.fillStyle = `rgba(0,0,0,${al.toFixed(2)})`;
+        X.beginPath();
+        X.ellipse(q.x, G + 2, 24 * sc, 5.5 * sc, 0, 0, Math.PI * 2);
+        X.fill();
+        X.restore();
       }
 
       if (E.s === 'thAtk') { body(P); body(E) }
@@ -1446,251 +1548,365 @@
             X.restore();
           }
         }
-        // 5) 超必殺ロック演出（ロベル：ファイナル・ブレイカー ／ セツナ：滅殺・天衝 ／ アベリル：テンペスト・ブレイク ／ メリル：ラスト・ジャッジメント）
+        // 4c) ニコラスSA3スローモーション中：天に掲げた手に超高密度プラズマ球を収束！
+        if (q.cid === 0 && q.s === 'atk' && q.m && q.m.k === 'SUP' && q.fr < q.m.s) {
+          const ck = q.fr / Math.max(1, q.m.s);
+          const cx0 = q.x - q.f * 3, cy0 = G + q.y - 106;
+          const orbR = 8 + ck * 28 + Math.sin(FR * 0.8) * 2;
+          X.save();
+          // 周囲から手元へ吸い込まれるエネルギースパイラル粒子
+          for (let pi = 0; pi < 12; pi++) {
+            const ph = ((FR * 0.04 + pi / 12) % 1);
+            const dist = (1 - ph) * 115;
+            const ang = pi * (Math.PI / 6) + ph * 2.6;
+            const px0 = cx0 + Math.cos(ang) * dist, py0 = cy0 + Math.sin(ang) * dist;
+            X.fillStyle = pi % 2 === 0 ? '#64ebff' : '#ffffff';
+            X.beginPath(); X.arc(px0, py0, 1.8 + ph * 2.2, 0, 7); X.fill();
+          }
+          const pg = X.createRadialGradient(cx0, cy0, 2, cx0, cy0, orbR * 1.6);
+          pg.addColorStop(0, '#ffffff');
+          pg.addColorStop(0.4, 'rgba(100,235,255,0.92)');
+          pg.addColorStop(0.75, 'rgba(51,120,240,0.45)');
+          pg.addColorStop(1, 'rgba(51,120,240,0)');
+          X.fillStyle = pg;
+          X.beginPath(); X.arc(cx0, cy0, orbR * 1.6, 0, 7); X.fill();
+          X.strokeStyle = '#ffffff'; X.lineWidth = 2;
+          X.beginPath(); X.ellipse(cx0, cy0, orbR * 1.25, orbR * 0.42, FR * 0.12, 0, 7); X.stroke();
+          X.strokeStyle = '#64ebff'; X.lineWidth = 1.6;
+          X.beginPath(); X.ellipse(cx0, cy0, orbR * 1.25, orbR * 0.42, -FR * 0.15 + 1.1, 0, 7); X.stroke();
+          X.restore();
+        }
+        // 5) SA3シネマティックロック演出（約3秒＝180F：ロベル ／ ジン(セツナ) ／ ゼファー(アベリル) ／ メリル）
         if (q.s === 'thAtk' && q.thType === 'breaker') {
           const bfr = q.fr || 0;
           const dir = q.thDir || q.f || 1;
-          const tx = q.thTarget ? q.thTarget.x : (q.x + dir * 32);
-          const ty = G - 48;
+          const tgt = q.thTarget || opp;
+          const tx = tgt.x, ty = G + tgt.y - 48;
           X.save();
-          // 足元のひび割れマグマ亀裂
-          const fGrd = X.createLinearGradient(tx - 55, G - 6, tx + 55, G + 14);
-          fGrd.addColorStop(0, 'rgba(255,69,0,0)');
-          fGrd.addColorStop(0.5, 'rgba(255,160,40,0.88)');
-          fGrd.addColorStop(1, 'rgba(255,69,0,0)');
-          X.fillStyle = fGrd;
-          X.fillRect(tx - 56, G - 3, 112, 8);
-          if (bfr < 32) {
-            // 紅蓮のラッシュ拳圧残像＆衝撃波コーン
-            for (let pi = 0; pi < 4; pi++) {
-              const offY = ((bfr * 11 + pi * 17) % 44) - 22;
-              const offX = ((bfr * 7 + pi * 13) % 24);
-              X.strokeStyle = pi % 2 === 0 ? '#ffd34d' : '#ff4d4d';
-              X.lineWidth = 3.2 - pi * 0.5;
-              X.beginPath();
-              X.moveTo(q.x + dir * 10, ty + offY);
-              X.lineTo(tx + dir * (12 + offX), ty + offY * 0.6);
-              X.stroke();
-              X.fillStyle = '#ffffff';
-              X.beginPath(); X.arc(tx + dir * (4 + offX * 0.5), ty + offY * 0.6, 3.5, 0, 7); X.fill();
-            }
-          } else if (bfr >= 36) {
-            // フィニッシュ：巨大ボルケーノ火柱噴火！！
-            const vk = Math.min(1, (bfr - 36) / 22);
-            const fade = Math.max(0, 1 - Math.max(0, bfr - 44) / 18);
+          if (bfr >= 22 && bfr <= 32) {
+            // 吹き飛ばし後の画面切り替え斜めワイプ！
+            const wk = (bfr - 22) / 10;
+            const wx = lerpVal(-W * 0.6, W * 1.4, wk);
+            X.fillStyle = '#07060a';
+            X.beginPath();
+            X.moveTo(wx - 140, -120); X.lineTo(wx + 90, -120);
+            X.lineTo(wx + 20, G + 120); X.lineTo(wx - 210, G + 120);
+            X.closePath(); X.fill();
+          } else if (bfr >= 32 && bfr < 68) {
+            // キョロキョロ見回す相手の頭上に「？」「汗」マーク
+            X.font = 'bold 18px system-ui';
+            X.textAlign = 'center';
+            X.strokeStyle = '#000'; X.lineWidth = 4;
+            X.fillStyle = '#ffe066';
+            const qOff = Math.sin(bfr * 0.35) * 8;
+            X.strokeText('？', tx + qOff, G - 98);
+            X.fillText('？', tx + qOff, G - 98);
+          } else if (bfr >= 68 && bfr <= 79) {
+            // ロベルが真後ろに立った瞬間の「！！」警告マーク
+            X.font = '900 21px system-ui';
+            X.textAlign = 'center';
+            X.strokeStyle = '#000'; X.lineWidth = 4;
+            X.fillStyle = '#ff4d4d';
+            X.strokeText('！！', tx, G - 100);
+            X.fillText('！！', tx, G - 100);
+          } else if (bfr >= 80 && bfr <= 96) {
+            // 背後顔面殴りの紅蓮拳圧コーン
+            X.strokeStyle = '#ff6b35'; X.lineWidth = 3.5;
+            X.beginPath(); X.moveTo(q.x + dir * 18, G - 60); X.lineTo(tx, ty - 8); X.stroke();
+          } else if (bfr >= 135 && bfr < 162) {
+            // スープレックス落下軌道の紅蓮炎トレイル
+            X.strokeStyle = 'rgba(255,107,53,0.75)'; X.lineWidth = 6;
+            X.beginPath(); X.arc(tx, ty + 16, 26, 0, 7); X.stroke();
+          } else if (bfr >= 162) {
+            // 162F〜：スープレックス叩きつけ大爆発！！
+            const vk = Math.min(1, (bfr - 162) / 14);
+            const fade = Math.max(0, 1 - Math.max(0, bfr - 168) / 13);
             X.globalAlpha = fade;
-            const vGrd = X.createLinearGradient(tx, 0, tx, G);
-            vGrd.addColorStop(0, 'rgba(255,80,30,0)');
-            vGrd.addColorStop(0.35, 'rgba(255,75,35,0.82)');
-            vGrd.addColorStop(0.75, 'rgba(255,205,60,0.95)');
-            vGrd.addColorStop(1, 'rgba(255,255,255,1)');
-            X.fillStyle = vGrd;
-            const vw = 28 + Math.sin(bfr * 0.8) * 7 + vk * 16;
-            X.fillRect(tx - vw, 18, vw * 2, G - 16);
-            X.fillStyle = '#ffffff';
-            X.fillRect(tx - vw * 0.42, 34, vw * 0.84, G - 34);
-            X.strokeStyle = '#ffd34d'; X.lineWidth = 3.5;
-            X.beginPath(); X.ellipse(tx, G - 2, 24 + vk * 68, 10 + vk * 10, 0, 0, 7); X.stroke();
+            const exR = 26 + vk * 115;
+            const exG = X.createRadialGradient(tx, G - 12, 6, tx, G - 18, exR);
+            exG.addColorStop(0, '#ffffff');
+            exG.addColorStop(0.32, '#ffe066');
+            exG.addColorStop(0.66, 'rgba(255,77,45,0.92)');
+            exG.addColorStop(1, 'rgba(180,20,10,0)');
+            X.fillStyle = exG;
+            X.beginPath(); X.arc(tx, G - 10, exR, Math.PI, Math.PI * 2); X.fill();
+            X.fillRect(tx - exR * 0.55, 10, exR * 1.1, G - 10);
+            X.strokeStyle = '#ffd34d'; X.lineWidth = 4;
+            X.beginPath(); X.ellipse(tx, G - 2, 32 + vk * 110, 12 + vk * 14, 0, 0, 7); X.stroke();
           }
           X.restore();
         } else if (q.s === 'thAtk' && q.thType === 'shun') {
+          // ジン(セツナ)SA3：豪鬼『瞬獄殺』完全オマージュ（完全暗転→十五連撃閃光→白閃→仁王立ちの背に真紅の『天』！）
           const sfr = q.fr || 0;
-          const tx = q.thTarget ? q.thTarget.x : (q.x + q.f * 24);
-          const ty = G - 48;
+          const tgt = q.thTarget || opp;
+          const tx = tgt.x, ty = G - 48;
           X.save();
-          if (sfr < 34) {
-            // 一瞬の闇空間ドーム＋縦横無尽の閃光拳撃＆墨飛沫
-            const voidG = X.createRadialGradient(tx, ty, 6, tx, ty, 92);
-            voidG.addColorStop(0, 'rgba(12,6,16,0.78)');
-            voidG.addColorStop(0.7, 'rgba(35,10,16,0.48)');
-            voidG.addColorStop(1, 'rgba(0,0,0,0)');
-            X.fillStyle = voidG;
-            X.beginPath(); X.arc(tx, ty, 92, 0, 7); X.fill();
-            for (let si = 0; si < 5; si++) {
-              const ang = ((sfr * 0.72 + si * 1.256) % 6.28);
-              const r = 56;
-              X.strokeStyle = si === 0 ? '#ffffff' : (si % 2 === 1 ? '#ff3b3b' : '#ff922b');
-              X.lineWidth = 3.6 - si * 0.5;
-              X.beginPath();
-              X.moveTo(tx - Math.cos(ang) * r, ty - Math.sin(ang) * r);
-              X.lineTo(tx + Math.cos(ang) * r, ty + Math.sin(ang) * r);
-              X.stroke();
+          if (sfr >= 12 && sfr <= 140) {
+            const hitPhase = (sfr - 22);
+            const isFlashFrame = sfr >= 22 && sfr <= 136 && (hitPhase % 8 === 0 || hitPhase % 8 === 1);
+            // 画面全体を漆黒の闇で覆い尽くす（打撃瞬間のみ白紅ストロボが走る）
+            X.fillStyle = isFlashFrame ? 'rgba(255,245,245,0.22)' : 'rgba(2,2,5,0.97)';
+            X.fillRect(-W, -220, W * 3, 840);
+            if (sfr >= 20) {
+              const strikeIdx = Math.floor(Math.max(0, sfr - 22) / 8);
+              const sx0 = tx + (((strikeIdx * 37) % 52) - 26);
+              const sy0 = ty + (((strikeIdx * 29) % 56) - 24);
+              const burstK = ((sfr - 22) % 8) / 8;
+              if (burstK >= 0 && burstK < 0.75) {
+                const br = 12 + burstK * 52;
+                const bg = X.createRadialGradient(sx0, sy0, 2, sx0, sy0, br);
+                bg.addColorStop(0, '#ffffff');
+                bg.addColorStop(0.45, 'rgba(255,55,45,0.92)');
+                bg.addColorStop(1, 'rgba(255,30,30,0)');
+                X.fillStyle = bg;
+                X.beginPath(); X.arc(sx0, sy0, br, 0, 7); X.fill();
+                X.strokeStyle = '#ffffff'; X.lineWidth = 2.6;
+                for (let ri = 0; ri < 6; ri++) {
+                  const a = ri * (Math.PI / 3) + strikeIdx * 0.5;
+                  X.beginPath();
+                  X.moveTo(sx0 + Math.cos(a) * 6, sy0 + Math.sin(a) * 6);
+                  X.lineTo(sx0 + Math.cos(a) * (br * 1.25), sy0 + Math.sin(a) * (br * 1.25));
+                  X.stroke();
+                }
+              }
             }
-          } else {
-            const fk = Math.min(1, (sfr - 34) / 16);
-            X.globalAlpha = Math.max(0, 1 - fk * 0.92);
-            // 紅蓮の後光＋大書「滅」スタンプ
-            const mGrd = X.createRadialGradient(tx, ty, 4, tx, ty, 74 + fk * 36);
-            mGrd.addColorStop(0, 'rgba(255,230,150,0.85)');
-            mGrd.addColorStop(0.45, 'rgba(234,85,12,0.55)');
-            mGrd.addColorStop(1, 'rgba(0,0,0,0)');
-            X.fillStyle = mGrd;
-            X.beginPath(); X.arc(tx, ty, 74 + fk * 36, 0, 7); X.fill();
-            X.strokeStyle = '#140808'; X.lineWidth = 7;
-            X.font = 'bold 68px serif';
+          } else if (sfr > 140) {
+            // 141F〜：白閃からの決着！背を向け仁王立ちするセツナの背中と背景に真紅の『天』が燃え上がる！
+            if (sfr <= 152) {
+              const wf = 1 - (sfr - 141) / 11;
+              X.fillStyle = `rgba(255,255,255,${(wf * 0.92).toFixed(3)})`;
+              X.fillRect(-W, -220, W * 3, 840);
+            }
+            const fade = sfr > 170 ? Math.max(0, 1 - (sfr - 170) / 10) : 1;
+            X.globalAlpha = fade;
+            // 背景に浮かぶ巨大な紅蓮の『天』
+            X.font = '900 138px serif';
             X.textAlign = 'center';
-            X.strokeText('滅', tx, ty + 24);
-            X.fillStyle = '#ff2e2e';
-            X.fillText('滅', tx, ty + 24);
-            X.strokeStyle = '#ffd34d'; X.lineWidth = 3.2;
-            X.beginPath(); X.arc(tx, ty, 24 + fk * 78, 0, 7); X.stroke();
+            X.fillStyle = 'rgba(235, 28, 28, 0.34)';
+            X.fillText('滅', q.x, G - 48);
+            // セツナの背中に輝く真紅の発光『天』印
+            X.shadowColor = '#ff2a2a';
+            X.shadowBlur = 14;
+            X.font = '900 22px serif';
+            X.strokeStyle = '#2b0505'; X.lineWidth = 3.5;
+            X.strokeText('滅', q.x, G - 50);
+            X.fillStyle = '#ff4733';
+            X.fillText('滅', q.x, G - 50);
+            X.shadowBlur = 0;
           }
           X.restore();
         } else if (q.s === 'thAtk' && q.thType === 'tempest') {
+          // ゼファー(アベリル)SA3：フリッカーで首締め → ステージ引きずり回し → 豪快投げ飛ばし雷撃フィニッシュ！
           const tfr = q.fr || 0;
-          const tx = q.thTarget ? q.thTarget.x : (q.x + (q.thDir || 1) * 26);
-          const grdT = X.createLinearGradient(tx - 44, G - 190, tx + 44, G);
-          grdT.addColorStop(0, 'rgba(56,217,169,0.12)');
-          grdT.addColorStop(0.5, 'rgba(37,173,121,0.52)');
-          grdT.addColorStop(1, 'rgba(111,227,255,0.24)');
+          const tgt = q.thTarget || opp;
+          const tx = tgt.x, ty = G + tgt.y;
           X.save();
-          X.fillStyle = grdT;
-          const tw = 30 + Math.sin(tfr * 0.55) * 9;
-          X.beginPath();
-          X.moveTo(tx - tw * 1.85, G - 195);
-          X.lineTo(tx + tw * 1.85, G - 195);
-          X.lineTo(tx + tw * 0.72, G);
-          X.lineTo(tx - tw * 0.72, G);
-          X.closePath();
-          X.fill();
-          // 竜巻の周囲を音速で交差する翠緑の残像スラッシュ
-          if (tfr < 33) {
-            for (let ai = 0; ai < 3; ai++) {
-              const sy = G - 42 - ((tfr * 5 + ai * 38) % 110);
-              const dirA = (ai + tfr) % 2 === 0 ? 1 : -1;
-              X.strokeStyle = ai === 0 ? '#ffffff' : '#38d9a9';
-              X.lineWidth = 2.6;
-              X.beginPath();
-              X.moveTo(tx - dirA * 54, sy + 12);
-              X.lineTo(tx + dirA * 54, sy - 12);
-              X.stroke();
+          if (tfr <= 142) {
+            // アベリルの手元から相手の首輪へピンと張った翠緑×黄金のフリッカーエネルギー鞭！
+            const handX = tfr <= 36 ? (q.x + q.f * 20) : (q.x - q.f * 16);
+            const handY = G + q.y - (tfr <= 36 ? 56 : 44);
+            const neckX = tx, neckY = ty - (tfr <= 36 ? 62 : 16);
+            X.strokeStyle = '#38d9a9'; X.lineWidth = 3.6;
+            X.beginPath();
+            X.moveTo(handX, handY);
+            const midX = (handX + neckX) * 0.5, midY = (handY + neckY) * 0.5 + Math.sin(tfr * 0.9) * 5;
+            X.quadraticCurveTo(midX, midY, neckX, neckY);
+            X.stroke();
+            X.strokeStyle = '#ffe047'; X.lineWidth = 1.6;
+            X.stroke();
+            // 首に巻き付いた電撃チョークリング
+            X.strokeStyle = '#ffe047'; X.lineWidth = 2.6;
+            X.beginPath(); X.ellipse(neckX, neckY, 7, 3.5, tfr <= 36 ? 0 : 1.3, 0, 7); X.stroke();
+            if (tfr > 36 && tfr <= 134) {
+              // 引きずり回し中の音速ソニックコーン＆砂煙ライン
+              for (let wi = 0; wi < 4; wi++) {
+                const wy = G - 12 - wi * 16;
+                X.strokeStyle = wi % 2 === 0 ? 'rgba(56,217,169,0.7)' : 'rgba(255,224,71,0.7)';
+                X.lineWidth = 2.2;
+                X.beginPath();
+                X.moveTo(q.x + q.f * 18, wy);
+                X.lineTo(q.x - q.f * 48, wy - 4);
+                X.stroke();
+              }
             }
           }
-          for (let ri = 0; ri < 6; ri++) {
-            const ry = G - 18 - ri * 31;
-            const rw0 = 18 + ri * 7.5 + Math.sin(tfr * 0.75 + ri) * 5;
-            X.strokeStyle = ri % 2 === 0 ? '#6fe3ff' : '#ffe250';
-            X.lineWidth = 2.4;
-            X.beginPath(); X.ellipse(tx, ry, rw0, 6.5, 0, 0, 7); X.stroke();
-          }
-          // フィニッシュ：ガスタの黄金雷撃落とし！
-          if (tfr >= 33 && tfr <= 45) {
-            const lk = 1 - (tfr - 33) / 12;
-            X.globalAlpha = Math.max(0, lk);
-            X.strokeStyle = '#ffe250'; X.lineWidth = 5;
+          if (tfr >= 158) {
+            // 投げ飛ばし着弾時の黄金雷撃＆ソニック爆発！
+            const lk = Math.max(0, 1 - (tfr - 158) / 20);
+            X.globalAlpha = lk;
+            X.strokeStyle = '#ffe047'; X.lineWidth = 5.5;
             X.beginPath();
-            X.moveTo(tx - 6, G - 210); X.lineTo(tx + 14, G - 135); X.lineTo(tx - 10, G - 85); X.lineTo(tx + 8, G - 38); X.lineTo(tx, G);
+            X.moveTo(tx - 10, G - 220); X.lineTo(tx + 16, G - 140); X.lineTo(tx - 12, G - 82); X.lineTo(tx + 10, G - 34); X.lineTo(tx, G);
             X.stroke();
-            X.strokeStyle = '#ffffff'; X.lineWidth = 2.2;
-            X.stroke();
+            X.strokeStyle = '#ffffff'; X.lineWidth = 2.4; X.stroke();
+            X.strokeStyle = '#38d9a9'; X.lineWidth = 3.5;
+            X.beginPath(); X.ellipse(tx, G - 3, 24 + (1 - lk) * 90, 10 + (1 - lk) * 10, 0, 0, 7); X.stroke();
           }
           X.restore();
         } else if (q.s === 'thAtk' && q.thType === 'guillotine') {
-          // メリル超必殺『ラスト・ジャッジメント』：大聖堂のステンドグラス聖光＋黄金断頭台（ギロチン）拘束＆処刑演出！
+          // メリルSA3：1..66F 聖書タコ殴り → 67..151F 謎ギロチン拘束＆ジタバタもがき → 128F〜『断 罪』二文字 → 152F〜首チョンパ一閃！！
           const gfr = q.fr || 0;
+          const dir = q.thDir || q.f || 1;
           const tgt = q.thTarget || opp;
           const tx = tgt.x;
-          const isLethal = (tgt.hp <= 0) || (tgt.hp / (tgt.maxHp || 10000) <= 0.25);
           X.save();
-          // 天上から降り注ぐ大聖堂のステンドグラス光の柱
-          const sGrd = X.createLinearGradient(tx, 0, tx, G);
-          sGrd.addColorStop(0, isLethal ? 'rgba(220,38,68,0.42)' : 'rgba(255,243,191,0.38)');
-          sGrd.addColorStop(0.6, 'rgba(242,201,76,0.26)');
-          sGrd.addColorStop(1, 'rgba(242,201,76,0.06)');
-          X.fillStyle = sGrd;
-          X.beginPath();
-          X.moveTo(tx - 58, 0); X.lineTo(tx + 58, 0);
-          X.lineTo(tx + 38, G); X.lineTo(tx - 38, G);
-          X.closePath(); X.fill();
+          if (gfr <= 66) {
+            // 聖書タコ殴り中の深紅×黄金残像アーク
+            const sw = Math.sin(gfr * 0.92);
+            X.strokeStyle = Math.abs(sw) > 0.5 ? '#f2c94c' : '#c92a42';
+            X.lineWidth = 4.2;
+            X.beginPath();
+            X.arc(q.x + dir * 20, G - 54, 24, dir > 0 ? -1.1 : 2.0, dir > 0 ? 1.1 : 4.2);
+            X.stroke();
+          } else {
+            // 67Fカット切替フラッシュ
+            if (gfr <= 72) {
+              X.fillStyle = `rgba(255,255,255,${((73 - gfr) / 6 * 0.75).toFixed(3)})`;
+              X.fillRect(-W, -200, W * 3, 800);
+            }
+            const gTop = G - 172;
+            const stockY = G - 38;
+            // 大聖堂の処刑スポットライト
+            const sGrd = X.createLinearGradient(tx, -60, tx, G);
+            sGrd.addColorStop(0, 'rgba(220,38,68,0.42)');
+            sGrd.addColorStop(0.6, 'rgba(242,201,76,0.22)');
+            sGrd.addColorStop(1, 'rgba(242,201,76,0.04)');
+            X.fillStyle = sGrd;
+            X.beginPath();
+            X.moveTo(tx - 64, -60); X.lineTo(tx + 64, -60);
+            X.lineTo(tx + 42, G); X.lineTo(tx - 42, G);
+            X.closePath(); X.fill();
 
-          // 相手を拘束する黄金と黒鉄の大聖堂ギロチン（断頭台フレーム）
-          const frameAlpha = gfr < 62 ? Math.min(1, gfr / 8) : Math.max(0, 1 - (gfr - 62) / 14);
-          X.globalAlpha = frameAlpha;
-          const gTop = G - 168;
-          // 左右の黒鉄支柱＋金装飾
-          X.fillStyle = '#181c2e';
-          X.fillRect(tx - 24, gTop, 6, G - gTop);
-          X.fillRect(tx + 18, gTop, 6, G - gTop);
-          X.strokeStyle = '#f2c94c'; X.lineWidth = 1.8;
-          X.strokeRect(tx - 24, gTop, 6, G - gTop);
-          X.strokeRect(tx + 18, gTop, 6, G - gTop);
-          // 頂上の断罪梁（クロス紋章付き）
-          X.fillStyle = '#232840';
-          X.fillRect(tx - 30, gTop - 10, 60, 12);
-          X.strokeRect(tx - 30, gTop - 10, 60, 12);
-          // 首枷（ストック）＆拘束する黄金の鎖
-          const stockY = G - 44;
-          X.fillStyle = '#2a304a';
-          X.fillRect(tx - 22, stockY - 6, 44, 10);
-          X.strokeStyle = '#f2c94c';
-          X.strokeRect(tx - 22, stockY - 6, 44, 10);
-          X.setLineDash([4, 3]);
-          X.strokeStyle = '#ffe066'; X.lineWidth = 2;
-          X.beginPath();
-          X.moveTo(tx - 46, G); X.lineTo(tx - 10, stockY);
-          X.moveTo(tx + 46, G); X.lineTo(tx + 10, stockY);
-          X.stroke();
-          X.setLineDash([]);
+            // 黒鉄と黄金のギロチン（断頭台）本体
+            X.fillStyle = '#181c2e';
+            X.fillRect(tx - 26, gTop, 7, G - gTop);
+            X.fillRect(tx + 19, gTop, 7, G - gTop);
+            X.strokeStyle = '#f2c94c'; X.lineWidth = 1.8;
+            X.strokeRect(tx - 26, gTop, 7, G - gTop);
+            X.strokeRect(tx + 19, gTop, 7, G - gTop);
+            X.fillStyle = '#232840';
+            X.fillRect(tx - 34, gTop - 11, 68, 13);
+            X.strokeRect(tx - 34, gTop - 11, 68, 13);
+            // 首枷（ストック）
+            X.fillStyle = '#3b2316';
+            X.fillRect(tx - 24, stockY - 7, 48, 12);
+            X.strokeStyle = '#f2c94c';
+            X.strokeRect(tx - 24, stockY - 7, 48, 12);
 
-          // 頭上から落下する巨大斜めギロチン処刑刃（44F〜50Fで高速落下、50Fで断罪インパクト！）
-          let bladeY = gTop + 6;
-          if (gfr >= 42 && gfr < 50) {
-            const dropK = (gfr - 42) / 8;
-            bladeY = gTop + 6 + dropK * dropK * (stockY - 18 - (gTop + 6));
-          } else if (gfr >= 50) {
-            bladeY = stockY - 16;
-          }
-          X.fillStyle = '#e8eef7';
-          X.strokeStyle = '#ffffff'; X.lineWidth = 1.8;
-          X.beginPath();
-          X.moveTo(tx - 17, bladeY);
-          X.lineTo(tx + 17, bladeY);
-          X.lineTo(tx + 17, bladeY + 24);
-          X.lineTo(tx - 17, bladeY + 13);
-          X.closePath();
-          X.fill(); X.stroke();
+            // 68..144F：拘束されてジタバタもがく相手の焦り汗マーク！
+            if (gfr < 144) {
+              const swSide = (Math.floor(gfr / 6) % 2 === 0) ? 1 : -1;
+              X.fillStyle = '#6fe3ff';
+              X.beginPath(); X.ellipse(tx + dir * 16 + swSide * 6, stockY - 18 - (gfr % 9), 2.4, 4.5, 0.3 * swSide, 0, 7); X.fill();
+              X.beginPath(); X.ellipse(tx + dir * 24 - swSide * 4, stockY - 12 - ((gfr + 4) % 9), 2.0, 3.8, -0.3 * swSide, 0, 7); X.fill();
+            }
 
-          // 50F〜断罪インパクト：黄金×真紅の巨大十字架閃光＆『† JUDGMENT / EXECUTION †』演出
-          if (gfr >= 50) {
-            const ik = Math.min(1, (gfr - 50) / 22);
-            X.globalAlpha = Math.max(0, 1 - ik * 0.88);
-            // 巨大黄金十字フラッシュ
-            X.fillStyle = isLethal ? '#ff2e55' : '#f2c94c';
-            X.fillRect(tx - 5, G - 185, 10, 185);
-            X.fillRect(tx - 68, stockY - 5, 136, 10);
-            X.fillStyle = '#ffffff';
-            X.fillRect(tx - 2, G - 180, 4, 180);
-            X.fillRect(tx - 60, stockY - 2, 120, 4);
-            X.strokeStyle = isLethal ? '#ff4d6d' : '#fff3bf';
-            X.lineWidth = 3.5;
-            X.beginPath(); X.arc(tx, stockY, 18 + ik * 86, 0, 7); X.stroke();
-            if (isLethal) {
-              X.font = 'bold 24px serif';
+            // 頭上の巨大斜めギロチン刃（145..152Fで超高速落下！）
+            let bladeY = gTop + 6;
+            if (gfr >= 145 && gfr < 152) {
+              const dk = (gfr - 145) / 7;
+              bladeY = gTop + 6 + dk * dk * (stockY - 14 - (gTop + 6));
+            } else if (gfr >= 152) {
+              bladeY = stockY - 8;
+            }
+            X.fillStyle = '#e8eef7';
+            X.strokeStyle = '#ffffff'; X.lineWidth = 1.8;
+            X.beginPath();
+            X.moveTo(tx - 18, bladeY);
+            X.lineTo(tx + 18, bladeY);
+            X.lineTo(tx + 18, bladeY + 26);
+            X.lineTo(tx - 18, bladeY + 14);
+            X.closePath();
+            X.fill(); X.stroke();
+
+            // 152F〜：首チョンパ！！ 漆黒×真紅シルエット画面を真っ二つに断ち割る一閃スラッシュ！
+            if (gfr >= 152) {
+              const ik = Math.min(1, (gfr - 152) / 26);
+              const silAlpha = gfr < 170 ? 0.94 : Math.max(0, 0.94 * (1 - (gfr - 170) / 10));
+              X.fillStyle = `rgba(6, 2, 6, ${silAlpha.toFixed(3)})`;
+              X.fillRect(-W, -200, W * 3, 800);
+              // 真紅の断罪スラッシュ帯＆白銀の斬撃線（首の高さを一閃で横断！）
+              X.strokeStyle = `rgba(225, 20, 55, ${Math.max(0, 1 - ik * 0.5).toFixed(3)})`;
+              X.lineWidth = Math.max(1.5, 16 * (1 - ik * 0.75));
+              X.beginPath();
+              X.moveTo(tx - 290, stockY + 18);
+              X.lineTo(tx + 290, stockY - 22);
+              X.stroke();
+              X.strokeStyle = '#ffffff';
+              X.lineWidth = Math.max(1, 4.5 * (1 - ik * 0.6));
+              X.beginPath();
+              X.moveTo(tx - 290, stockY + 18);
+              X.lineTo(tx + 290, stockY - 22);
+              X.stroke();
+            }
+
+            // 128F〜：画面左右に叩きつけられる『断』『罪』の巨大二文字！！
+            if (gfr >= 128) {
+              const kPop = gfr < 134 ? (1.45 - 0.45 * ((gfr - 128) / 6)) : 1.0;
+              const kFade = gfr > 172 ? Math.max(0, 1 - (gfr - 172) / 8) : 1;
+              X.save();
+              X.globalAlpha = kFade;
+              X.font = '900 74px serif';
               X.textAlign = 'center';
-              X.strokeStyle = '#16040a'; X.lineWidth = 5;
-              X.strokeText('† EXECUTION †', tx, gTop - 20);
-              X.fillStyle = '#ffd34d';
-              X.fillText('† EXECUTION †', tx, gTop - 20);
+              X.shadowColor = '#ff1e42';
+              X.shadowBlur = 18;
+              // 『断』（左）
+              X.save();
+              X.translate(tx - 92, G - 76);
+              X.scale(kPop, kPop);
+              X.strokeStyle = '#1a0408'; X.lineWidth = 7;
+              X.strokeText('断', 0, 0);
+              X.fillStyle = gfr >= 152 ? '#ff2a4b' : '#f2c94c';
+              X.fillText('断', 0, 0);
+              X.restore();
+              // 『罪』（右・4F遅れでドーン！）
+              if (gfr >= 132) {
+                const kPop2 = gfr < 138 ? (1.45 - 0.45 * ((gfr - 132) / 6)) : 1.0;
+                X.save();
+                X.translate(tx + 92, G - 76);
+                X.scale(kPop2, kPop2);
+                X.strokeStyle = '#1a0408'; X.lineWidth = 7;
+                X.strokeText('罪', 0, 0);
+                X.fillStyle = gfr >= 152 ? '#ff2a4b' : '#f2c94c';
+                X.fillText('罪', 0, 0);
+                X.restore();
+              }
+              X.restore();
             }
           }
           X.restore();
         }
       }
 
-      // ヒット・ガード・相殺スパーク描画
+      // ヒット・ガード・相殺スパーク＆砂埃パーティクル描画
       for (const s of sparks) {
+        if (s.vx !== undefined) {
+          const k = Math.max(0, Math.min(1, s.t / 24));
+          X.save();
+          X.globalAlpha = k * 0.85;
+          X.fillStyle = s.c || s.col || '#fff';
+          X.beginPath();
+          X.arc(s.x, s.y, (s.sz || 3.5) * (0.5 + k * 0.5), 0, Math.PI * 2);
+          X.fill();
+          X.restore();
+          continue;
+        }
         const k = Math.max(0, Math.min(1, s.t / 12));
-        const r = (1 - k) * 20 + 5;
+        const r = (1 - k) * 22 + 5;
         X.save();
         X.globalAlpha = k;
         X.strokeStyle = s.col || '#fff';
-        X.lineWidth = 2.4;
-        X.beginPath(); X.arc(s.x, s.y, r, 0, 7); X.stroke();
+        X.lineWidth = 2.6;
+        X.beginPath(); X.arc(s.x, s.y, r, 0, Math.PI * 2); X.stroke();
+        X.fillStyle = '#fff';
+        X.globalAlpha = k * 0.55;
+        X.beginPath(); X.arc(s.x, s.y, r * 0.35, 0, Math.PI * 2); X.fill();
+        X.globalAlpha = k;
         for (let ri = 0; ri < 4; ri++) {
           const a = ri * (Math.PI / 2) + (1 - k) * 0.7;
           X.beginPath();
-          X.moveTo(s.x + Math.cos(a) * (r * 0.45), s.y + Math.sin(a) * (r * 0.45));
-          X.lineTo(s.x + Math.cos(a) * (r + 8), s.y + Math.sin(a) * (r + 8));
+          X.moveTo(s.x + Math.cos(a) * (r * 0.4), s.y + Math.sin(a) * (r * 0.4));
+          X.lineTo(s.x + Math.cos(a) * (r + 10), s.y + Math.sin(a) * (r + 10));
           X.stroke();
         }
         X.restore();
@@ -1712,15 +1928,16 @@
           X.fillStyle = rg;
           X.fillRect(0, 0, W, 360);
         } else {
-          const cutMax = TUNE.superCutFrames || 68;
+          const cutMax = cutCid === 2 ? 92 : cutCid === 0 ? 46 : (TUNE.superCutFrames || 64);
           const prog = Math.max(0, Math.min(1, 1 - cutT / cutMax));
           const target = cutSide === 2 ? E : P;
           const tx = target.x, ty = G + target.y - 46;
           const cInfo = CHARS[cutCid] || CHARS[0];
-          X.fillStyle = 'rgba(4,6,14,0.80)';
+          const cImg = null; // ご要望により超必殺発動時は立ち絵を表示しない（エフェクトのみ）
+          const exitFade = prog > 0.84 ? Math.max(0, (1 - prog) / 0.16) : 1;
+          X.fillStyle = `rgba(4,6,14,${(0.84 * exitFade).toFixed(3)})`;
           X.fillRect(0, 0, W, 360);
 
-          // 発動者にスポットライト後光を照射
           const spotG = X.createRadialGradient(tx, ty, 6, tx, ty, 128);
           spotG.addColorStop(0, rgbaStr(cutCol || cInfo.col, 0.42));
           spotG.addColorStop(0.6, rgbaStr(cutCol || cInfo.col, 0.12));
@@ -1728,9 +1945,133 @@
           X.fillStyle = spotG;
           X.fillRect(0, 0, W, 360);
 
-          // キャラ別の超必殺タメ・個性演出
-          X.save();
-          if (cutCid === 2) {
+          if (cImg && cutCid === 2) {
+            // ★ノクスSA3専用：顔を画面いっぱいにドアップ ＋ 手前で印を結ぶ（九字・禁術結印演出）！
+            X.save();
+            X.globalAlpha = exitFade;
+            const enterK = Math.min(1, prog / 0.12);
+            const zoom = 1.0 + prog * 0.12;
+            const iw = cImg.naturalWidth, ih = cImg.naturalHeight;
+            // ノクスの顔・魔眼・冷笑を中心に特大ドアップ切り出し
+            const cropW = iw * 0.42, cropH = cropW * (260 / 560);
+            const sx = iw * 0.28, sy = ih * 0.12;
+            X.save();
+            X.translate(W / 2, 168);
+            X.scale(zoom, zoom);
+            const prevSm = X.imageSmoothingEnabled;
+            X.imageSmoothingEnabled = false;
+            X.drawImage(cImg, sx, sy, cropW, cropH, -280, -130, 560, 260);
+            X.imageSmoothingEnabled = prevSm;
+            X.strokeStyle = '#c07aff'; X.lineWidth = 2.5;
+            X.strokeRect(-280, -130, 560, 260);
+            X.restore();
+
+            // 顔ドアップの手前で両手を組み「印を結ぶ」ピクセルアート手甲＆回転禁術陣！
+            const sealK = Math.min(1, Math.max(0, (prog - 0.10) / 0.18));
+            const spread = (1 - sealK) * 90;
+            const hy0 = 248 + (1 - enterK) * 30;
+            X.save();
+            X.translate(W / 2, hy0);
+            // 印の中心から溢れる紫紅の六芒星結印リング
+            if (sealK > 0.5) {
+              X.save();
+              X.rotate(prog * 3.6);
+              const sr = 44 + Math.sin(prog * 22) * 4;
+              X.strokeStyle = '#ff6be6'; X.lineWidth = 2.4;
+              X.beginPath(); X.arc(0, -16, sr, 0, 7); X.stroke();
+              X.strokeStyle = '#c07aff'; X.lineWidth = 1.8;
+              for (let ti = 0; ti < 2; ti++) {
+                X.beginPath();
+                for (let vi = 0; vi <= 3; vi++) {
+                  const a = ti * Math.PI + (vi % 3) * (Math.PI * 2 / 3);
+                  const rx = Math.cos(a) * (sr * 0.92), ry = -16 + Math.sin(a) * (sr * 0.92);
+                  if (vi === 0) X.moveTo(rx, ry); else X.lineTo(rx, ry);
+                }
+                X.stroke();
+              }
+              X.restore();
+            }
+            // 左右から合わさる黒バンテージ＆指抜きグローブの「印結び（刀印・内縛印）」ドットシルエット
+            const drawMudraHand = (sDir) => {
+              X.save();
+              X.translate(sDir * spread, 0);
+              X.scale(sDir, 1);
+              // 黒グローブ掌・手首
+              X.fillStyle = '#171029';
+              X.fillRect(2, -16, 30, 42);
+              X.fillStyle = '#2e224a';
+              X.fillRect(4, -12, 24, 34);
+              // 立てた人差し指・中指（印の剣指）
+              X.fillStyle = '#f2cfb6';
+              X.fillRect(2, -52, 8, 38);
+              X.fillStyle = '#d9ae91';
+              X.fillRect(10, -48, 7, 34);
+              // 折り曲げた薬指・小指の交差ナックル
+              X.fillStyle = '#e4bca0';
+              X.fillRect(-6, -14, 14, 9);
+              X.fillRect(-5, -3, 13, 9);
+              X.strokeStyle = '#090612'; X.lineWidth = 2;
+              X.strokeRect(2, -52, 8, 38);
+              X.restore();
+            };
+            drawMudraHand(-1);
+            drawMudraHand(1);
+            if (sealK >= 0.98 && prog < 0.36) {
+              // 印が完成した瞬間の紫電フラッシュ！
+              X.fillStyle = 'rgba(255,119,233,0.45)';
+              X.beginPath(); X.arc(0, -24, 58 * (0.38 - prog) * 4, 0, 7); X.fill();
+            }
+            X.restore();
+            X.restore();
+          } else if (cImg) {
+            // 他5キャラ：技名テキスト無しのスト6風ダイナミックSA3カットイン
+            X.save();
+            X.globalAlpha = exitFade;
+            X.strokeStyle = rgbaStr(cutCol || cInfo.col || '#ffd34d', 0.30);
+            X.lineWidth = 1.6;
+            for (let sl = 0; sl < 16; sl++) {
+              const ang = sl * (Math.PI * 2 / 16) + prog * 0.4;
+              const r1 = 120 + (sl % 3) * 20;
+              const r2 = 410;
+              X.beginPath();
+              X.moveTo(W / 2 + Math.cos(ang) * r1, 180 + Math.sin(ang) * r1);
+              X.lineTo(W / 2 + Math.cos(ang) * r2, 180 + Math.sin(ang) * r2);
+              X.stroke();
+            }
+
+            const enterK = Math.min(1, prog / 0.12);
+            const easeOut = 1 - Math.pow(1 - enterK, 3);
+            const dirSign = cutSide === 2 ? 1 : -1;
+            const slideX = (1 - easeOut) * dirSign * 110;
+            const zoom = (prog < 0.12 ? (1.12 - 0.12 * easeOut) : (1.0 + (prog - 0.12) * 0.05));
+            const cw = 528, ch = 297;
+
+            X.save();
+            X.translate(W / 2 + slideX, 180);
+            X.scale(zoom, zoom);
+            X.shadowColor = cutCol || cInfo.col || '#ffd34d';
+            X.shadowBlur = 24;
+            X.fillStyle = '#070912';
+            X.fillRect(-cw / 2 - 2, -ch / 2 - 2, cw + 4, ch + 4);
+            X.shadowBlur = 0;
+            const prevSmooth = X.imageSmoothingEnabled;
+            X.imageSmoothingEnabled = false;
+            X.drawImage(cImg, -cw / 2, -ch / 2, cw, ch);
+            X.imageSmoothingEnabled = prevSmooth;
+            X.strokeStyle = cutCol || cInfo.col || '#ffd34d';
+            X.lineWidth = 2;
+            X.strokeRect(-cw / 2 - 1, -ch / 2 - 1, cw + 2, ch + 2);
+            X.restore();
+
+            if (prog < 0.09) {
+              X.fillStyle = `rgba(255,250,220,${((1 - prog / 0.09) * 0.45).toFixed(3)})`;
+              X.fillRect(0, 0, W, 360);
+            }
+            X.restore();
+          } else {
+            // 画像未読込時のフォールバック演出
+            X.save();
+            if (cutCid === 2) {
             // 弾キャラ：エネルギーを一点に集束させるタメ演出
             for (let oi = 0; oi < 8; oi++) {
               const ang = oi * (Math.PI / 4) + prog * 3.2;
@@ -1938,38 +2279,8 @@
               X.beginPath(); X.ellipse(fx0, fy0, 5, 2.2, 0.5 + Math.sin(fi), 0, 7); X.fill();
             }
           }
-
-          // 斜めアーケードカットイン帯 ＋ 二つ名・フルネーム ＋ 超必殺技名テキスト
-          const slide = prog < 0.12 ? (1 - prog / 0.12) * -60 : 0;
-          const bandY = 124;
-          X.save();
-          X.translate(slide, 0);
-          X.fillStyle = 'rgba(10,13,24,0.94)';
-          X.beginPath();
-          X.moveTo(0, bandY + 6); X.lineTo(W, bandY - 4);
-          X.lineTo(W, bandY + 48); X.lineTo(0, bandY + 56);
-          X.closePath();
-          X.fill();
-          X.strokeStyle = cutCol || cInfo.col || '#ffd34d';
-          X.lineWidth = 2.8;
-          X.beginPath();
-          X.moveTo(0, bandY + 6); X.lineTo(W, bandY - 4);
-          X.moveTo(0, bandY + 56); X.lineTo(W, bandY + 48);
-          X.stroke();
-
-          const subTitle = cInfo.fullName ? `${cInfo.title || ''}  ${cInfo.fullName}` : cInfo.name;
-          X.fillStyle = cutCol || cInfo.col || '#ffd34d';
-          X.font = 'bold 10.5px system-ui';
-          X.textAlign = 'center';
-          X.fillText(subTitle, W / 2, bandY + 17);
-
-          X.fillStyle = '#ffffff';
-          X.font = 'bold 21px system-ui';
-          X.shadowColor = cutCol || cInfo.col || '#ffd34d';
-          X.shadowBlur = 14;
-          X.fillText(cutTxt, W / 2, bandY + 41);
-          X.shadowBlur = 0;
-          X.restore();
+          }
+          // ※ご要望により超必殺技発動時の技名テキスト帯表示は廃止
         }
         X.restore();
       }
@@ -2110,14 +2421,32 @@
             ? `${CHARS[E.cid].name} [${LOCAL_VS.vsCpu ? ('CPU ' + (CPU_LV_SHORT[LOCAL_VS.cpuLv] || '')) : '2P'}]`
             : `${CHARS[E.cid].name} [${TRN.recState === 2 ? 'REC再生' : (DUM_NAMES[TRN.dummy] || '立ち')}]`;
 
+      const drawHudMugshot = (q, mx, my, sz) => {
+        const im = typeof getCutinImg === 'function' ? getCutinImg(q.cid) : null;
+        if (!im) return false;
+        const iw = im.naturalWidth, ih = im.naturalHeight;
+        const crop = ih * 0.62;
+        const sx = (iw - crop) * 0.5, sy = ih * 0.05;
+        X.save();
+        X.imageSmoothingEnabled = false;
+        X.drawImage(im, sx, sy, crop, crop, mx, my, sz, sz);
+        X.strokeStyle = canSuper(q) ? '#f361e2' : (CHARS[q.cid].col || '#8d94ad');
+        X.lineWidth = 1.2;
+        X.strokeRect(mx, my, sz, sz);
+        X.restore();
+        return true;
+      };
+      const hasMug1 = drawHudMugshot(P, p1X, 39, 15);
+      const hasMug2 = drawHudMugshot(E, p2X + barW - 15, 39, 15);
+
       X.font = 'bold 11.5px system-ui';
       X.textAlign = 'left';
       X.fillStyle = canSuper(P) ? '#f38ce8' : '#d5d9eb';
-      X.fillText(p1Base + trickTag(P) + supTag(P), p1X + 2, 50);
+      X.fillText(p1Base + trickTag(P) + supTag(P), p1X + (hasMug1 ? 19 : 2), 51);
 
       X.textAlign = 'right';
       X.fillStyle = canSuper(E) ? '#f38ce8' : '#d5d9eb';
-      X.fillText(p2Base + trickTag(E) + supTag(E), p2X + barW - 2, 50);
+      X.fillText(p2Base + trickTag(E) + supTag(E), p2X + barW - (hasMug2 ? 19 : 2), 51);
 
       if (NET.active) {
         X.textAlign = 'center';
@@ -2182,22 +2511,132 @@
       }
 
       if (ph >= 1) {
-        X.fillStyle = 'rgba(6,8,14,0.48)';
-        X.fillRect(0, 108, W, 92);
-        X.textAlign = 'center';
-        if (endType) {
-          X.font = 'bold 34px system-ui';
-          X.strokeStyle = '#000'; X.lineWidth = 5;
-          X.fillStyle = '#ff5d5d';
-          X.strokeText(endType + '!', W / 2, 148);
-          X.fillText(endType + '!', W / 2, 148);
-        }
-        if (msg) {
-          X.font = 'bold 20px system-ui';
-          X.strokeStyle = '#000'; X.lineWidth = 4;
+        const resModalEl = typeof document !== 'undefined' ? document.getElementById('resOverlay') : null;
+        const resModalOpen = (ph === 2 && resModalEl && resModalEl.classList.contains('open'));
+        if (resModalOpen) {
+          // リザルトオーバーレイ表示中はキャンバス上部でK.O.コールのみ残し、オーバーレイ側の立ち絵と重複させない
+          if (endType) {
+            X.save();
+            X.textAlign = 'center';
+            X.font = '900 32px system-ui';
+            X.strokeStyle = '#000'; X.lineWidth = 5;
+            X.fillStyle = '#ff5d5d';
+            X.strokeText(endType + '!', W / 2, 100);
+            X.fillText(endType + '!', W / 2, 100);
+            X.restore();
+          }
+        } else if (winSide === 0 || winSide === 1) {
+          const wf = winSide === 0 ? P : E;
+          const wc = CHARS[wf.cid] || CHARS[0];
+          const wImg = typeof getCutinImg === 'function' ? getCutinImg(wf.cid) : null;
+          const maxPt = (typeof TUNE !== 'undefined' && TUNE.roundEndPause) ? TUNE.roundEndPause : 110;
+          const elapsed = ph === 2 ? 30 : Math.max(0, maxPt - pt);
+          const ease = 1 - Math.pow(1 - Math.min(1, elapsed / 14), 3);
+          const cCol = wc.col || '#ffd34d';
+          const sideCol = winSide === 0 ? '#4aa3ff' : '#ff6b6b';
+          const sideWho = (NET.active || NET.spectate)
+            ? (winSide === 0 ? (NET.p1Name || '1P') : (NET.p2Name || '2P'))
+            : (winSide === 0 ? '1P' : ((LOCAL_VS.active && LOCAL_VS.vsCpu) || (typeof STORY !== 'undefined' && STORY.active) ? 'CPU' : '2P'));
+          const by = 88, bh = 114;
+          X.save();
+          const bgGrad = X.createLinearGradient(0, by, W, by + bh);
+          if (winSide === 0) {
+            bgGrad.addColorStop(0, 'rgba(14,22,42,0.92)');
+            bgGrad.addColorStop(0.65, 'rgba(8,10,18,0.86)');
+            bgGrad.addColorStop(1, 'rgba(6,8,14,0.62)');
+          } else {
+            bgGrad.addColorStop(0, 'rgba(6,8,14,0.62)');
+            bgGrad.addColorStop(0.35, 'rgba(8,10,18,0.86)');
+            bgGrad.addColorStop(1, 'rgba(42,14,22,0.92)');
+          }
+          X.fillStyle = bgGrad;
+          X.fillRect(0, by, W, bh);
+          // 斜めアクセント帯と上下フレーム
+          X.fillStyle = cCol;
+          X.globalAlpha = 0.16;
+          X.beginPath();
+          if (winSide === 0) {
+            X.moveTo(0, by); X.lineTo(310, by); X.lineTo(265, by + bh); X.lineTo(0, by + bh);
+          } else {
+            X.moveTo(W, by); X.lineTo(W - 310, by); X.lineTo(W - 265, by + bh); X.lineTo(W, by + bh);
+          }
+          X.closePath(); X.fill();
+          X.globalAlpha = 1;
+          X.fillStyle = cCol;
+          X.fillRect(0, by, W, 2);
+          X.fillStyle = '#ffd34d';
+          X.fillRect(0, by + bh - 2, W, 2);
+
+          const pw = 186, phImg = 104;
+          const py = by + 5;
+          const px = winSide === 0
+            ? (54 - (1 - ease) * 76)
+            : (W - 54 - pw + (1 - ease) * 76);
+          if (wImg) {
+            X.save();
+            X.imageSmoothingEnabled = false;
+            X.fillStyle = '#070910';
+            X.fillRect(px - 2, py - 2, pw + 4, phImg + 4);
+            X.drawImage(wImg, 0, 0, wImg.naturalWidth, wImg.naturalHeight, px, py, pw, phImg);
+            X.strokeStyle = '#ffd34d';
+            X.lineWidth = 2;
+            X.strokeRect(px, py, pw, phImg);
+            X.strokeStyle = sideCol;
+            X.lineWidth = 1.2;
+            X.strokeRect(px - 2, py - 2, pw + 4, phImg + 4);
+            // 1P / 2P / CPU バッジ
+            X.fillStyle = sideCol;
+            const badgeW = 42, badgeX = winSide === 0 ? px : (px + pw - badgeW);
+            X.fillRect(badgeX, py, badgeW, 16);
+            X.fillStyle = '#fff';
+            X.font = '900 10.5px system-ui';
+            X.textAlign = 'center';
+            X.fillText(winSide === 0 ? '1P' : ((LOCAL_VS.active && LOCAL_VS.vsCpu) || (typeof STORY !== 'undefined' && STORY.active) ? 'CPU' : '2P'), badgeX + badgeW / 2, py + 12);
+            X.restore();
+          }
+
+          const tx = winSide === 0 ? (px + pw + 22) : (px - 22);
+          X.textAlign = winSide === 0 ? 'left' : 'right';
+          if (endType) {
+            X.font = '900 28px system-ui';
+            X.strokeStyle = '#000'; X.lineWidth = 5;
+            X.fillStyle = '#ff5d5d';
+            X.strokeText(endType + '!', tx, by + 36);
+            X.fillText(endType + '!', tx, by + 36);
+          }
+          const winLabel = ph === 2 ? `🏆 ${sideWho} MATCH WIN!` : `★ ${sideWho} ROUND WIN!`;
+          X.font = '900 21px system-ui';
+          X.strokeStyle = '#000'; X.lineWidth = 4.5;
           X.fillStyle = '#ffe250';
-          X.strokeText(msg, W / 2, 180);
-          X.fillText(msg, W / 2, 180);
+          X.strokeText(winLabel, tx, by + 67);
+          X.fillText(winLabel, tx, by + 67);
+
+          const fullNm = wc.fullName || wc.name || '';
+          const subTtl = wc.title ? ` — ${wc.title}` : '';
+          X.font = 'bold 14px system-ui';
+          X.lineWidth = 3.5;
+          X.fillStyle = '#eef2ff';
+          X.strokeText(fullNm + subTtl, tx, by + 93);
+          X.fillText(fullNm + subTtl, tx, by + 93);
+          X.restore();
+        } else {
+          X.fillStyle = 'rgba(6,8,14,0.62)';
+          X.fillRect(0, 108, W, 92);
+          X.textAlign = 'center';
+          if (endType) {
+            X.font = 'bold 34px system-ui';
+            X.strokeStyle = '#000'; X.lineWidth = 5;
+            X.fillStyle = '#ff5d5d';
+            X.strokeText(endType + '!', W / 2, 148);
+            X.fillText(endType + '!', W / 2, 148);
+          }
+          if (msg) {
+            X.font = 'bold 20px system-ui';
+            X.strokeStyle = '#000'; X.lineWidth = 4;
+            X.fillStyle = '#ffe250';
+            X.strokeText(msg, W / 2, 180);
+            X.fillText(msg, W / 2, 180);
+          }
         }
       }
       X.restore();
@@ -2496,7 +2935,7 @@
       const dx = cx - ox, dy = cy - oy;
       const dist = Math.hypot(dx, dy);
       const maxR = Math.max(20, rect.width * 0.34);
-      if (dist < rect.width * 0.11) {
+      if (dist < rect.width * 0.15) {
         k.style.setProperty('--sx', '0px');
         k.style.setProperty('--sy', '0px');
         LOC.l = LOC.r = LOC.u = LOC.d = 0;
@@ -2509,7 +2948,16 @@
       const clamped = Math.min(dist, gateR);
       k.style.setProperty('--sx', (Math.cos(ang) * clamped).toFixed(1) + 'px');
       k.style.setProperty('--sy', (Math.sin(ang) * clamped).toFixed(1) + 'px');
-      const sec = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+      const deg = (ang * 180 / Math.PI + 360) % 360;
+      let sec = 0;
+      if (deg >= 325 || deg < 35) sec = 0;       // r (70°)
+      else if (deg < 65) sec = 1;                // dr (30°)
+      else if (deg < 115) sec = 2;               // d (50°)
+      else if (deg < 145) sec = 3;               // dl (30°)
+      else if (deg < 215) sec = 4;               // l (70°)
+      else if (deg < 245) sec = 5;               // ul (30°)
+      else if (deg < 295) sec = 6;               // u (50°)
+      else sec = 7;                              // ur (30°)
       const dirKey = OCT_DIRS[sec];
       LOC.r = (sec === 0 || sec === 1 || sec === 7) ? 1 : 0;
       LOC.l = (sec === 3 || sec === 4 || sec === 5) ? 1 : 0;
@@ -2556,7 +3004,7 @@
     }
     function bind(id, fn) {
       const el = $(id);
-      el.addEventListener('pointerdown', e => { e.preventDefault(); el.classList.add('on'); fn(1) });
+      el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); fn(1) });
       const off = () => { el.classList.remove('on'); fn(0) };
       el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off);
     }
@@ -2835,7 +3283,7 @@
         rows.push(['聖書（左・高速）と聖斧（右・超リーチ＆重撃）', '<b>P技（5P/2P/6P）は左手の金属装丁の聖書</b>で素早く殴る近距離暴れ・コンボ始動（2Pは発生4F連打キャンセル対応）。<b>K技（5K/6K/2K/4K）と4Pは右手の巨大聖斧</b>を片手で振り回し、画面半分に届く圧倒的リーチと高火力を誇る']);
         rows.push(['断罪の片手薙ぎ＆30Fタメ（5SP / 5EX）', '巨大聖斧での超リーチ横薙ぎ（発生18F・アーマー1発付き）。<b>5SPを30F最大タメで「大審判・一閃」</b>に強化され、<b>ガードされても+4F有利＆削り360ダメージ</b>の強烈な重撃となる']);
         rows.push(['慈悲の鉄槌（6SP / 6EX）', '前方に跳躍しながら聖斧を脳天へ叩きつける<b>弾無敵付き・前進中段</b>。遠距離キャラの飛び道具を飛び越えつつしゃがみガードを粉砕する']);
-        rows.push(['ヒーリング（2SP / 2EX）', 'その場で聖書を開き祈りを捧げて<b>体力を自己回復（通常750回復 ／ EX版は1300回復＋アーマー1発＋周囲衝撃波）</b>。相手を吹き飛ばしたダウン中に祈るのが基本戦術']);
+        rows.push(['ヒーリング（2SP / 2EX）', 'その場で聖書を開き祈りを捧げて<b>体力を自己回復（通常250回復 ／ EX版は1000回復＋アーマー1発＋周囲衝撃波）</b>。相手を吹き飛ばしたダウン中に祈るのが基本戦術']);
         rows.push(['贖罪の斬り上げ（4SP / 4EX）', '聖斧を片手で天へ振り上げる<b>長リーチ対空無敵技</b>（EX版は完全無敵切り返し）']);
         rows.push(['超必殺（断頭台ロック）', '<b>ラスト・ジャッジメント</b>（3700ダメージ）：大聖堂のステンドグラス聖光とともに相手を黄金の断頭台（ギロチン）へ拘束して処刑刃を落とす大演出ロック技（相手体力25%以下で<b>† EXECUTION †</b>演出）']);
         rows.push(['基礎体力・移動特性', '基礎体力 <b>10500</b>（全キャラ最高クラス） ／ 歩き速度はやや遅め（2.4）の重量級パワーシスター']);

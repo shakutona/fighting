@@ -590,18 +590,77 @@
       bottom: calc(env(safe-area-inset-bottom, 0px) + 148px);
       transform: translateX(-50%);
       z-index: 8;
-      background: rgba(12, 15, 24, .92);
+      background: rgba(12, 15, 24, .94);
       border: 2px solid #ffd34d;
       border-radius: 14px;
       padding: 10px 12px;
       display: none;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      width: min(92vw, 420px);
-      box-shadow: 0 8px 24px rgba(0,0,0,.6);
+      gap: 7px;
+      width: min(92vw, 436px);
+      max-height: calc(100vh - env(safe-area-inset-bottom, 0px) - 154px);
+      overflow-y: auto;
+      box-shadow: 0 10px 28px rgba(0,0,0,.72);
     }
     #resOverlay.open { display: flex; }
+    .res-win-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(26,32,54,.95), rgba(12,15,24,.95));
+      border: 1.5px solid rgba(255,211,77,.65);
+    }
+    .res-win-card.side-p2 {
+      flex-direction: row-reverse;
+      background: linear-gradient(225deg, rgba(48,20,30,.95), rgba(12,15,24,.95));
+    }
+    .res-win-art-wrap {
+      position: relative;
+      flex: 0 0 46%;
+      max-width: 184px;
+      aspect-ratio: 16 / 9;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 2px solid #ffd34d;
+      background: #070910;
+      box-shadow: 0 4px 14px rgba(0,0,0,.55);
+    }
+    .res-win-art-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .res-win-side-pill {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: .5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.5);
+    }
+    .res-win-card.side-p2 .res-win-side-pill {
+      left: auto;
+      right: 4px;
+    }
+    .res-win-meta {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+    .res-win-card.side-p2 .res-win-meta {
+      text-align: right;
+    }
 
     /* 対戦申し込み承諾/拒否モーダル・キーコンフィグモーダル */
     #chalModal, #kcModal {
