@@ -26,7 +26,7 @@ const USE_GIST = !!(GIST_ID && GIST_TOKEN);
 const MAX_FEEDBACK_ITEMS = 200;
 const VALID_FB_CATS = new Set(['要望', 'バランス', 'バグ報告', '感想']);
 
-const NUM_CHARS = 6;      // 0:弾(ニコラス) / 1:肉弾(ロベル) / 2:特殊(ノクス) / 3:修羅(セツナ) / 4:疾風(アベリル) / 5:聖斧(メリル)
+const NUM_CHARS = 7;      // 0:弾(ニコラス) / 1:肉弾(ロベル) / 2:特殊(ノクス) / 3:修羅(セツナ) / 4:疾風(アベリル) / 5:聖斧(メリル) / 6:進化(ミメシス)
 const MAX_CHAT_HISTORY = 60;
 const CHAT_COOLDOWN_MS = 600;
 const INIT_RATE = 1500;

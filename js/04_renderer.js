@@ -16,15 +16,102 @@
       proj:    { x: 80,  y: 176, w: 72, h: 72,  px: 36, py: 36 },
       projEx:  { x: 160, y: 176, w: 72, h: 72,  px: 36, py: 36 }
     };
-    const CHAR_IMG_BASE = ['assets/char0_zoner', 'assets/char1_brawler', 'assets/char2_trick', 'assets/char3_shura', 'assets/char4_gale', 'assets/char5_sister'];
-    const SPRITES = [null, null, null, null, null, null];
+    const CHAR_IMG_BASE = ['assets/char0_zoner', 'assets/char1_brawler', 'assets/char2_trick', 'assets/char3_shura', 'assets/char4_gale', 'assets/char5_sister', 'assets/char6_neo'];
+    const SPRITES = [null, null, null, null, null, null, null];
+    function makeNeoCutinDataUrl() {
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = 320; cv.height = 180;
+        const g = cv.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        // 深淵のバイオラボ背景グラデーション
+        const bg = g.createLinearGradient(0, 0, 320, 180);
+        bg.addColorStop(0, '#040a18');
+        bg.addColorStop(0.55, '#09182e');
+        bg.addColorStop(1, '#120826');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 320, 180);
+        // 背景六角グリッド＆DNA二重らせんストランド
+        g.strokeStyle = 'rgba(0,229,255,0.16)';
+        g.lineWidth = 1;
+        for (let x = 0; x < 320; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 180); g.stroke(); }
+        for (let y = 0; y < 180; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(320, y); g.stroke(); }
+        for (let i = 0; i < 36; i++) {
+          const y = i * 5.2;
+          const x1 = 56 + Math.sin(i * 0.34) * 24;
+          const x2 = 56 - Math.sin(i * 0.34) * 24;
+          g.strokeStyle = 'rgba(0,229,255,0.32)';
+          g.beginPath(); g.moveTo(x1, y); g.lineTo(x2, y); g.stroke();
+          g.fillStyle = '#00e5ff'; g.fillRect(x1 - 2, y - 2, 4, 4);
+          g.fillStyle = '#c07aff'; g.fillRect(x2 - 2, y - 2, 4, 4);
+        }
+        // 背後発光ハロー
+        const rg = g.createRadialGradient(168, 86, 8, 168, 86, 98);
+        rg.addColorStop(0, 'rgba(0,229,255,0.42)');
+        rg.addColorStop(0.6, 'rgba(124,58,237,0.16)');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg;
+        g.fillRect(0, 0, 320, 180);
+        // ミメシス・クローヴ ピクセルポートレート（白銀ハイカラー白衣＋冷酷な銀白髪＋シアン発光モノクルバイザー）
+        const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * 3, y * 3, w * 3, h * 3); };
+        // ハイカラー白衣＆肩章
+        px(34, 40, 44, 20, '#0d1322');
+        px(32, 43, 48, 17, '#e6eef8');
+        px(35, 43, 42, 17, '#f8fbff');
+        px(47, 42, 18, 18, '#131b2e');
+        px(38, 36, 7, 10, '#dce7f5');
+        px(67, 36, 7, 10, '#c8d6ea');
+        // 胸元のタナヴェ・生体コア＆シアン神経回路ライン
+        px(53, 48, 6, 6, '#00e5ff');
+        px(54, 49, 4, 4, '#ffffff');
+        px(38, 46, 2, 12, '#00e5ff');
+        px(72, 46, 2, 12, '#00e5ff');
+        // 首・シャープな輪郭（冷白肌）
+        px(51, 34, 10, 9, '#d8d5e2');
+        px(46, 17, 20, 18, '#eceaf4');
+        px(48, 35, 16, 3, '#dedbe8');
+        px(51, 38, 10, 2, '#cbc7d8');
+        px(46, 19, 3, 14, '#cbc7d8');
+        // 銀白のアシンメトリー長髪・前髪
+        px(43, 8, 26, 10, '#cbd5e1');
+        px(46, 6, 20, 5, '#f1f5f9');
+        px(41, 13, 6, 22, '#94a3b8');
+        px(43, 14, 4, 18, '#e2e8f0');
+        px(65, 13, 5, 21, '#94a3b8');
+        px(48, 15, 3, 6, '#f8fafc');
+        px(55, 15, 3, 7, '#e2e8f0');
+        px(61, 15, 3, 5, '#cbd5e1');
+        // 右目：冷徹なシアン発光瞳 / 左目：ネオ・サピエンス解析モノクルバイザー
+        px(48, 23, 5, 1, '#475569');
+        px(49, 25, 4, 3, '#0f172a');
+        px(50, 25, 2, 2, '#00e5ff');
+        px(50, 25, 1, 1, '#ffffff');
+        // 解析バイザー（左目側）
+        px(57, 22, 11, 6, '#091526');
+        px(58, 23, 9, 4, '#00e5ff');
+        px(59, 24, 5, 2, '#ffffff');
+        px(67, 23, 3, 2, '#94a3b8');
+        // 鼻筋と人類を見下す不敵な薄笑い
+        px(55, 28, 1, 3, '#b8b4c7');
+        px(52, 33, 8, 1, '#64748b');
+        px(59, 32, 2, 1, '#64748b');
+        // HUD装飾テキスト
+        g.fillStyle = 'rgba(0,229,255,0.82)';
+        g.font = 'bold 10px monospace';
+        g.fillText('NEO-SAPIENS // MIMESIS CLOVE', 132, 168);
+        return cv.toDataURL('image/png');
+      } catch (e) {
+        return 'assets/char0_cutin.jpg';
+      }
+    }
     const CUTIN_URLS = [
       'assets/char0_cutin.jpg',
       'assets/char1_cutin.jpg',
       'assets/char2_cutin.jpg',
       'assets/char3_cutin.jpg',
       'assets/char4_cutin.jpg',
-      'assets/meryl_cutin.jpg'
+      'assets/meryl_cutin.jpg',
+      makeNeoCutinDataUrl()
     ];
     const CUTIN_IMGS = CUTIN_URLS.map(url => {
       const im = new Image();
@@ -162,12 +249,13 @@
       2: { head: 'hood',   back: 'scarf',     hand: 'none',     aura: 'dark',  accCol: '#ff77e9' },
       3: { head: 'spiky',  back: 'belt',      hand: 'wrap',     aura: 'flame', accCol: '#ff922b' },
       4: { head: 'shades', back: 'scarf',     hand: 'claw',     aura: 'elec',  accCol: '#ffe250' },
-      5: { head: 'veil',   back: 'veil_back', hand: 'holy_axe', aura: 'holy',  accCol: '#f2c94c' }
+      5: { head: 'veil',   back: 'veil_back', hand: 'holy_axe', aura: 'holy',  accCol: '#f2c94c' },
+      6: { head: 'visor',  back: 'cape',      hand: 'claw',     aura: 'ring',  accCol: '#00e5ff' }
     };
     const mkVisDef = () => ({ style: 'classic', color: '', accCol: '', head: 'auto', back: 'auto', hand: 'auto', aura: 'auto' });
     const VIS_CFG = {
-      p1: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef(), 4: mkVisDef(), 5: mkVisDef() },
-      p2: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef(), 4: mkVisDef(), 5: mkVisDef() }
+      p1: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef(), 4: mkVisDef(), 5: mkVisDef(), 6: mkVisDef() },
+      p2: { 0: mkVisDef(), 1: mkVisDef(), 2: mkVisDef(), 3: mkVisDef(), 4: mkVisDef(), 5: mkVisDef(), 6: mkVisDef() }
     };
     const NET_VIS = { p1: null, p2: null };
     try {
@@ -244,9 +332,9 @@
       return resolveVis(cfg, p.cid, mirrorRim);
     }
 
-    // ★特殊キャラ標準搭載：背面ブーメラン（弾ストック 0〜4個を常時わかりやすく表示・カスタム装備やスプライトに依存しない）
+    // ★特殊キャラ（およびノクス弾を模倣中のネオ・サピエンス）標準搭載：背面ブーメラン（弾ストック 0〜4個を常時わかりやすく表示）
     function drawTricksterStockOrbs(ctx, p, po, isPreview) {
-      if (p.cid !== 2) return;
+      if (!fighterUsesBoomStock(p)) return;
       const sy = po.sy;
       const stk = isPreview ? 3 : Math.max(0, Math.min(4, p.stock || 0));
       const slots = [
@@ -698,7 +786,8 @@
 
       // ===== 6. 手・腕装備 =====
       ctx.save();
-      if (vis.hand === 'cannon') {
+      const stickHandEq = (!isPreview && cid === NEO_CID && ((p.s === 'atk' || p.s === 'ch') && p.m && (p.m.axeAtk || p.m.bibleAtk || p.m.heal || p.m.pray))) ? 'holy_axe' : vis.hand;
+      if (stickHandEq === 'cannon') {
         const adx = armF.e.x - armF.j.x, ady = armF.e.y - armF.j.y;
         const aang = Math.atan2(ady, adx);
         ctx.save();
@@ -741,7 +830,7 @@
           ctx.beginPath(); ctx.moveTo(-2, cy); ctx.lineTo(11, cy * 1.15); ctx.stroke();
         }
         ctx.restore();
-      } else if (vis.hand === 'holy_axe') {
+      } else if (stickHandEq === 'holy_axe') {
         // 左手：金属装丁の聖書
         ctx.save();
         ctx.translate(armB.e.x, armB.e.y);
@@ -880,7 +969,9 @@
         // 4: 疾風キャラ（アベリル・ゼファー）翠緑ノースリーブ道着ベスト×緑マスク＆スカーフ＋黒インナー＆装甲脛当て
         { main: '#2ea876', sec: '#1e302b', dark: '#121f1c', pants: '#27825c', boot: '#233b34', skin: '#f2c19c', hair: '#233138', acc: '#ffe047' },
         // 5: 聖斧キャラ（メリル・ホープレイズ）【聖斧イメージ準拠】艶やかな紫黒修道ドレス×純白ウィンプル×金髪ウェーブロング×透け感黒ストッキング×黒ハイヒール
-        { main: '#2c233b', sec: '#f7f8fc', dark: '#161120', pants: '#4a3742', boot: '#171520', skin: '#ffe4d1', hair: '#f2c763', acc: '#f2c94c' }
+        { main: '#2c233b', sec: '#f7f8fc', dark: '#161120', pants: '#4a3742', boot: '#171520', skin: '#ffe4d1', hair: '#f2c763', acc: '#f2c94c' },
+        // 6: 進化キャラ（ミメシス・クローヴ / ネオ・サピエンス）純白×濃紺の近未来研究白衣＋シアン生体神経ライン＋銀白髪
+        { main: '#e8effa', sec: '#162038', dark: '#0b1020', pants: '#1b263e', boot: '#0f172a', skin: '#eceaf6', hair: '#d8e2f0', acc: '#00e5ff' }
       ];
 
       function buildPalette(cid, vis) {
@@ -1077,7 +1168,9 @@
         // 4: アベリル（俊敏でスタイリッシュなスピードスター体型）
         { hipUp: 2.0, shDrop: 1.2, headDrop: 2.2, shSpan: 3.8, hipSpan: 2.2, wHip: 6.1, wWaist: 5.0, wChest: 7.7, rThigh: 4.2, rKnee: 3.2, rAnkle: 2.6, rSh: 3.5, rEl: 2.8, rWr: 2.9, rFist: 3.3 },
         // 5: メリル（聖斧イメージ完全準拠：華奢な肩・キュッと締まった砂時計ウエスト・豊かで優美なバスト＆丸みのあるヒップ＆すらりとした長脚）
-        { hipUp: 2.6, shDrop: 0.5, headDrop: 2.0, shSpan: 2.8, hipSpan: 3.2, wHip: 10.1, wWaist: 2.6, wChest: 8.2, rThigh: 5.6, rKnee: 4.0, rAnkle: 3.0, rSh: 2.65, rEl: 2.1, rWr: 3.2, rFist: 2.35 }
+        { hipUp: 2.6, shDrop: 0.5, headDrop: 2.0, shSpan: 2.8, hipSpan: 3.2, wHip: 10.1, wWaist: 2.6, wChest: 8.2, rThigh: 5.6, rKnee: 4.0, rAnkle: 3.0, rSh: 2.65, rEl: 2.1, rWr: 3.2, rFist: 2.35 },
+        // 6: ミメシス・クローヴ（長身で理知的かつ不気味な威圧感を放つマッドサイエンティスト／進化者体型）
+        { hipUp: 2.3, shDrop: 0.9, headDrop: 2.1, shSpan: 4.1, hipSpan: 2.3, wHip: 6.3, wWaist: 5.1, wChest: 8.1, rThigh: 4.3, rKnee: 3.3, rAnkle: 2.6, rSh: 3.6, rEl: 2.9, rWr: 3.0, rFist: 3.4 }
       ];
 
       function drawTorso(buf, hx, hy, sx, sy, prop, cid, pal) {
@@ -1138,6 +1231,7 @@
             if (cid === 2) return Math.abs(t - 0.60) < 0.10 ? pal.main.hi : pickRamp(pal.sec, lx);
             if (cid === 3) return pickRamp(pal.sec, lx); // 黒帯
             if (cid === 4) return pickRamp(pal.main, lx - 0.14); // 道着帯
+            if (cid === 6) return (v > 0.12 && v < 0.52) ? pal.acc.hi : pickRamp(pal.sec, lx);
           }
           if (cid === 1) {
             if (v < -0.22 || v > 0.74) return pickRamp(pal.sec, lx);
@@ -1190,6 +1284,13 @@
             }
             if (Math.abs(v - (0.06 + (t - 0.28) * 0.9)) < 0.11 && t > 0.22) return pickRamp(pal.main, lx - 0.22);
             return pickRamp(pal.main, lx);
+          }
+          if (cid === 6) {
+            // ミメシス・クローヴ：純白ハイカラー研究白衣＋濃紺インナースーツ＋胸元のシアン生体コア＆神経ライン
+            if (t > 0.52 && t < 0.72 && v > 0.16 && v < 0.52) return (v > 0.28 && v < 0.40) ? coreWhite : pal.acc.hi;
+            if (v > 0.08 && v < 0.58) return pickRamp(pal.sec, lx);
+            if (Math.abs(v - 0.06) < 0.09 || Math.abs(v - 0.60) < 0.09) return pal.acc.mid;
+            return pickRamp(pal.main, lx + 0.08);
           }
           // アベリル(cid=4)：翠緑のノースリーブ道着ベスト＋黒ハイネックインナー
           if (t > 0.38 && v > 0.12 && v < (0.26 + (t - 0.38) * 0.85)) return pickRamp(pal.dark, lx);
@@ -1252,6 +1353,10 @@
             if (t < 0.42) return pickRamp(pPants, lx);
             if (t < 0.86) return pickRamp(pWrap, lx + ((Math.floor(t * 15) % 2 === 0) ? 0.12 : -0.12));
             return pickRamp(pSkin, lx);
+          }
+          if (cid === 6) {
+            if (Math.abs(v - 0.22) < 0.10 && t > 0.20 && t < 0.82) return pal.acc.mid;
+            return t < 0.55 ? pickRamp(pPants, lx) : pickRamp(pBoot, lx);
           }
           return (t > 0.14 && v > 0.02) ? pickRamp(pMain, lx + 0.14) : pickRamp(pSec, lx);
         });
@@ -1335,6 +1440,7 @@
           }
           if (cid === 2) return t < 0.46 ? pickRamp(pMain, lx) : pickRamp(pSec, lx);
           if (cid === 3) return (t > 0.52 && t < 0.68) ? pickRamp(pWrap, lx) : pickRamp(pSkin, lx + 0.06);
+          if (cid === 6) return Math.abs(t - 0.72) < 0.07 ? pAcc.hi : pickRamp(pMain, lx + 0.08);
           if (t < 0.28) return pickRamp(pMain, lx);
           if (t < 0.62) return pickRamp(pSec, lx);
           return pickRamp(pSkin, lx);
@@ -1365,6 +1471,10 @@
           if (cid === 2) {
             if (t < 0.24) return pickRamp(pSkin, lx);
             return pickRamp(pSec, lx + ((Math.floor(t * 14) % 2 === 0) ? 0.1 : -0.14));
+          }
+          if (cid === 6) {
+            if (t > 0.65) return pickRamp(pSec, lx);
+            return Math.abs(v - 0.15) < 0.14 ? pAcc.hi : pickRamp(pMain, lx + 0.06);
           }
           if (t < 0.22) return pickRamp(pSkin, lx);
           return Math.abs(v - 0.25) < 0.14 ? pMain.hi : pickRamp(pSec, lx + 0.08);
@@ -1520,7 +1630,7 @@
             rect(11, 16, 8, 3, pal.dark.mid);
           } else {
             const browCol = pal.hair.dp;
-            const pupilCol = cid === 2 ? pal.acc.hi : pal.eyeP;
+            const pupilCol = (cid === 2 || cid === 6) ? pal.acc.hi : pal.eyeP;
             if (expr === 'dmg') {
               put(12, 10, browCol); put(13, 11, browCol); put(14, 11, browCol);
               put(18, 11, browCol); put(19, 10, browCol);
@@ -1607,6 +1717,20 @@
             rect(2, 7, 3, 3, pal.hair.sh); put(1, 8, pal.hair.dp);
             rect(3, 11, 2, 3, pal.hair.dp);
             put(11, 9, pal.hair.mid); put(16, 9, pal.hair.mid); put(19, 8, pal.hair.sh);
+          } else if (cid === 6) {
+            // ミメシス・クローヴ：流麗な銀白アシンメトリーヘア＋ハイカラー研究白衣の立ち襟
+            rect(6, 3, 14, 5, pal.hair.mid);
+            rect(8, 2, 11, 3, pal.hair.hi);
+            rect(4, 6, 5, 11, pal.hair.mid);
+            rect(3, 9, 3, 9, pal.hair.sh);
+            put(10, 1, pal.hair.hi); put(15, 1, pal.hair.hi);
+            rect(10, 8, 2, 4, pal.hair.hi);
+            rect(15, 8, 2, 5, pal.hair.mid); put(16, 12, pal.hair.sh);
+            rect(19, 7, 2, 6, pal.hair.mid); put(20, 11, pal.hair.sh);
+            // 白衣ハイカラー立ち襟＋シアン発光ライン
+            rect(7, 17, 4, 5, pal.main.hi);
+            rect(18, 18, 3, 4, pal.main.mid);
+            put(10, 18, pal.acc.hi); put(18, 19, pal.acc.hi);
           } else {
             rect(6, 3, 14, 5, pal.hair.mid);
             rect(8, 2, 10, 3, pal.hair.hi);
@@ -1922,11 +2046,13 @@
           commitLayer(pxMain, pxLayer, BW, BH, pal.out);
         }
 
-        const isPrayPose = cid === 5 && s === 'atk' && p.m && (p.m.k === 'DS' || p.m.k === 'XD' || p.m.pray);
+        const isPrayPose = (cid === 5 || cid === NEO_CID) && s === 'atk' && p.m && (p.m.heal || p.m.pray);
+        const useHolyBible = vis.hand === 'holy_axe' || (!isPreview && cid === NEO_CID && ((s === 'atk' || s === 'ch') && p.m && (p.m.bibleAtk || p.m.heal || p.m.pray)));
+        const useHolyAxe = vis.hand === 'holy_axe' || (!isPreview && cid === NEO_CID && ((s === 'atk' || s === 'ch') && p.m && p.m.axeAtk));
 
-        // Layer 2: 奥の腕（メリルの左手にはエッジの効いた深紅×金装丁の聖書をポリゴン描画）
+        // Layer 2: 奥の腕（メリルの左手、および聖書技を模倣中のミメシスには聖書をポリゴン描画）
         drawArm(pxLayer, shB.x, shB.y, elbB.x, elbB.y, hndB.x, hndB.y, prop, cid, pal, true, vis.hand, 0);
-        if (vis.hand === 'holy_axe') {
+        if (useHolyBible) {
           const bdx = hndB.x - elbB.x, bdy = hndB.y - elbB.y;
           const bl = Math.hypot(bdx, bdy) || 1;
           const bux = bdx / bl, buy = bdy / bl;
@@ -2018,7 +2144,7 @@
 
         // Layer 6: 手前の腕 ＋ 武器・手甲装備
         drawArm(pxLayer, shF.x, shF.y, elbF.x, elbF.y, hndF.x, hndF.y, prop, cid, pal, false, vis.hand, po.extF || 0);
-        if (vis.hand === 'cannon') {
+        if (!useHolyAxe && vis.hand === 'cannon') {
           const adx = hndF.x - elbF.x, ady = hndF.y - elbF.y;
           const al = Math.hypot(adx, ady) || 1;
           const ux = adx / al, uy = ady / al;
@@ -2026,7 +2152,7 @@
             if (t > 0.80 || (Math.abs(v) < 0.32 && t > 0.24)) return pal.acc.hi;
             return pickRamp(pal.main, lx + 0.12);
           });
-        } else if (vis.hand === 'claw') {
+        } else if (!useHolyAxe && vis.hand === 'claw') {
           const adx = hndF.x - elbF.x, ady = hndF.y - elbF.y;
           const al = Math.hypot(adx, ady) || 1;
           const ux = adx / al, uy = ady / al;
@@ -2034,7 +2160,7 @@
             const cx1 = hndF.x - uy * off, cy1 = hndF.y + ux * off;
             drawCapsule(pxLayer, BW, BH, cx1, cy1, cx1 + ux * 4.8, cy1 + uy * 4.8, 0.88, 0.48, () => pal.acc.hi);
           }
-        } else if (vis.hand === 'holy_axe') {
+        } else if (useHolyAxe) {
           // 腕を先に確定させ、斧を別レイヤーにして輪郭線で腕と柄を分離する
           commitLayer(pxMain, pxLayer, BW, BH, pal.out);
           // ★右手片手持ち：シャープなポリゴン三日月刃を備えた高精細『大断罪聖斧』（丸く潰れない鋭利なハルバード造形）

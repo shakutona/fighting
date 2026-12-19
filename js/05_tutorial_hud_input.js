@@ -523,6 +523,30 @@
         }
         X.restore();
       }
+      if (p.evoT > 0) {
+        X.save();
+        const pulse = 0.5 + 0.5 * Math.sin(FR * 0.24);
+        const grd = X.createRadialGradient(0, -46, 6, 0, -46, 56);
+        grd.addColorStop(0, `rgba(0,229,255,${(0.36 + 0.14 * pulse).toFixed(3)})`);
+        grd.addColorStop(0.62, 'rgba(192,122,255,0.18)');
+        grd.addColorStop(1, 'rgba(0,229,255,0)');
+        X.fillStyle = grd;
+        X.beginPath(); X.arc(0, -46, 56, 0, 7); X.fill();
+        // 周囲を旋回するDNA二重らせんエネルギー粒子
+        for (let hi = 0; hi < 8; hi++) {
+          const yy = -6 - hi * 11;
+          const ph = FR * 0.16 + hi * 0.72;
+          const x1 = Math.sin(ph) * 21, x2 = -Math.sin(ph) * 21;
+          X.strokeStyle = 'rgba(0,229,255,0.32)';
+          X.lineWidth = 1.2;
+          X.beginPath(); X.moveTo(x1, yy); X.lineTo(x2, yy); X.stroke();
+          X.fillStyle = '#00e5ff';
+          X.beginPath(); X.arc(x1, yy, 2.0, 0, 7); X.fill();
+          X.fillStyle = '#ff77e9';
+          X.beginPath(); X.arc(x2, yy, 1.8, 0, 7); X.fill();
+        }
+        X.restore();
+      }
       if (p.exGlow > 0) {
         const ga = Math.min(1, p.exGlow / 12);
         const grd = X.createRadialGradient(0, -45, 6, 0, -45, 58);
@@ -741,14 +765,15 @@
       }
 
       if (s === 'ch') {
-        if (p.cid === 0 || p.cid === 3) {
+        const chSrc = getMoveSrcCid(p, p.m);
+        if (chSrc === 0 || chSrc === 3) {
           const a = toVisPt(po.handF), b = toVisPt(po.handB);
-          const chCol = p.cf >= 30 ? (p.cid === 3 ? '#ff4d4d' : '#ffe250') : (p.cid === 3 ? '#ff922b' : '#6fe3ff');
+          const chCol = p.cf >= 30 ? (chSrc === 3 ? '#ff4d4d' : '#ffe250') : (chSrc === 3 ? '#ff922b' : '#6fe3ff');
           X.save();
           drawKameCharge((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, chCol, Math.min(1, 0.25 + p.cf / 30), p.cf >= 30);
           X.restore();
         } else {
-          const chPt = p.cid === 2 ? toVisPt(po.handF) : { x: p.x + p.f * 14, y: y - 50 };
+          const chPt = chSrc === 2 ? toVisPt(po.handF) : { x: p.x + p.f * 14, y: y - 50 };
           X.save();
           X.fillStyle = p.cf >= 30 ? 'rgba(255,230,80,.72)' : 'rgba(120,200,255,.45)';
           X.beginPath(); X.arc(chPt.x, chPt.y, 7 + Math.min(p.cf, 30) * .55, 0, 7); X.fill();
@@ -1482,7 +1507,7 @@
           X.restore();
         }
         // 4b) ノクス（カオス・ジェネレーター）展開中の異空間召喚魔法陣＆魂の鎖エフェクト
-        if (q.cid === 2 && q.chaosQ > 0) {
+        if (q.chaosQ > 0) {
           X.save();
           const sigX = opp.x, sigY = G - 4;
           X.translate(sigX, sigY);
@@ -1501,27 +1526,29 @@
           }
           X.restore();
         }
-        // 4c) メリル（聖斧キャラ）専用エフェクト：黄金の大斧斬撃アーク ＆ 祈り（ヒーリング）聖光柱
-        if (q.cid === 5 && q.s === 'atk' && q.m) {
-          if ((q.m.heal || q.act === 'DS' || q.act === 'XD') && q.fr >= 8 && q.fr <= q.m.t - 6) {
+        // 4c) メリル（聖斧キャラ・および模倣中のミメシス）専用エフェクト：大斧斬撃アーク ＆ 祈り（ヒーリング）聖光柱
+        if ((q.cid === 5 || q.cid === NEO_CID) && q.s === 'atk' && q.m) {
+          const isNeoMimic = q.cid === NEO_CID;
+          const mainArcCol = isNeoMimic ? '#00e5ff' : '#f2c94c';
+          if (q.m.heal && q.fr >= 8 && q.fr <= q.m.t - 6) {
             const hk = Math.sin(Math.min(1, (q.fr - 8) / Math.max(1, q.m.t - 16)) * Math.PI);
             const isExH = q.act === 'XD';
             X.save();
             const pGrd = X.createLinearGradient(q.x, G - 185, q.x, G);
             pGrd.addColorStop(0, 'rgba(255,249,219,0)');
-            pGrd.addColorStop(0.55, `rgba(242,201,76,${(0.32 * hk).toFixed(3)})`);
+            pGrd.addColorStop(0.55, isNeoMimic ? `rgba(0,229,255,${(0.32 * hk).toFixed(3)})` : `rgba(242,201,76,${(0.32 * hk).toFixed(3)})`);
             pGrd.addColorStop(1, `rgba(255,249,219,${(0.55 * hk).toFixed(3)})`);
             X.fillStyle = pGrd;
             const pw = (isExH ? 38 : 26) + Math.sin(FR * 0.35) * 4;
             X.fillRect(q.x - pw, G - 180, pw * 2, 180);
-            X.strokeStyle = '#fff3bf'; X.lineWidth = 2;
+            X.strokeStyle = isNeoMimic ? '#a5f3fc' : '#fff3bf'; X.lineWidth = 2;
             X.globalAlpha = 0.85 * hk;
             X.beginPath(); X.ellipse(q.x, G - 3, pw * 1.25, 8, 0, 0, 7); X.stroke();
             for (let ci = 0; ci < (isExH ? 6 : 4); ci++) {
               const ph = ((FR * 0.045 + ci * 0.22) % 1);
               const cx0 = q.x + Math.sin(FR * 0.12 + ci * 1.9) * (pw * 0.8);
               const cy0 = G - 10 - ph * 135;
-              X.strokeStyle = ci % 2 === 0 ? '#ffffff' : '#f2c94c';
+              X.strokeStyle = ci % 2 === 0 ? '#ffffff' : mainArcCol;
               X.lineWidth = 2;
               X.beginPath();
               X.moveTo(cx0 - 4, cy0); X.lineTo(cx0 + 4, cy0);
@@ -1539,7 +1566,7 @@
             X.globalAlpha = Math.max(0, Math.sin(Math.min(1, ak) * Math.PI) * 0.92);
             const astart = q.m.aaInv ? -1.45 : q.m.h === 'm' ? -1.25 : -0.65;
             const aend   = q.m.aaInv ? -0.15 : q.m.h === 'm' ?  0.55 :  0.62;
-            X.strokeStyle = '#f2c94c';
+            X.strokeStyle = mainArcCol;
             X.lineWidth = 11 * (1 - ak * 0.35);
             X.beginPath(); X.arc(0, 0, reachPx * 0.86, astart, aend); X.stroke();
             X.strokeStyle = '#ffffff';
@@ -2126,6 +2153,11 @@
             X.fillStyle = 'rgba(255,226,80,0.26)';
             X.fillRect(tx - 6, ty - 70 * prog, 12, 140 * prog);
             X.fillRect(tx - 55 * prog, ty - 6, 110 * prog, 12);
+          } else if (cutCid === 6) {
+            // ネオ・サピエンス：細胞再構築ショックウェーブ
+            X.strokeStyle = 'rgba(0,229,255,0.8)';
+            X.lineWidth = 2.6;
+            X.beginPath(); X.arc(tx, ty, 12 + prog * 72, 0, Math.PI * 2); X.stroke();
           }
           X.restore();
 
@@ -2278,6 +2310,46 @@
               X.fillStyle = '#fff9db';
               X.beginPath(); X.ellipse(fx0, fy0, 5, 2.2, 0.5 + Math.sin(fi), 0, 7); X.fill();
             }
+          } else if (cutCid === 6) {
+            // 6: ミメシス・クローヴ『完全進化』— 回転DNA二重らせん・生体コード覚醒・120%リミッター解除HUD！
+            X.save();
+            // 立ち昇る巨大DNA二重らせん
+            for (let hi = 0; hi < 22; hi++) {
+              const hy0 = 18 + hi * 15.5;
+              const ph = prog * 7.5 + hi * 0.48;
+              const x1 = tx + Math.sin(ph) * 58;
+              const x2 = tx - Math.sin(ph) * 58;
+              X.strokeStyle = 'rgba(0,229,255,0.45)';
+              X.lineWidth = 1.8;
+              X.beginPath(); X.moveTo(x1, hy0); X.lineTo(x2, hy0); X.stroke();
+              X.fillStyle = '#00e5ff';
+              X.beginPath(); X.arc(x1, hy0, 3.6, 0, 7); X.fill();
+              X.fillStyle = '#ff77e9';
+              X.beginPath(); X.arc(x2, hy0, 3.2, 0, 7); X.fill();
+            }
+            // 多重ヘキサゴン進化リング
+            X.translate(tx, ty);
+            for (let ring = 0; ring < 2; ring++) {
+              X.save();
+              X.rotate((ring === 0 ? 1 : -1) * prog * 2.8);
+              const rad = 46 + ring * 26;
+              X.strokeStyle = ring === 0 ? '#00e5ff' : '#c07aff';
+              X.lineWidth = 2.2;
+              X.beginPath();
+              for (let vi = 0; vi <= 6; vi++) {
+                const a = vi * (Math.PI / 3);
+                const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+                if (vi === 0) X.moveTo(px, py); else X.lineTo(px, py);
+              }
+              X.stroke();
+              X.restore();
+            }
+            X.restore();
+            X.fillStyle = '#00e5ff'; X.font = 'bold 10.5px monospace'; X.textAlign = 'left';
+            const hudX = Math.min(W - 215, Math.max(12, tx + 64));
+            X.fillText(`NEO-SAPIENS // PERFECT EVOLUTION`, hudX, Math.max(46, ty - 44));
+            X.fillText(`MIMIC LIMITER: OFF [OUTPUT ${Math.min(120, Math.floor(80 + prog * 45))}%]`, hudX, Math.max(59, ty - 30));
+            X.fillText(`COMBO LIMIT: UNLOCKED (12.0 SEC)`, hudX, Math.max(72, ty - 16));
           }
           }
           // ※ご要望により超必殺技発動時の技名テキスト帯表示は廃止
@@ -2402,9 +2474,28 @@
       drawGauge(P, p1X, false);
       drawGauge(E, p2X, true);
 
-      // キャラ名・ダミー状態・超必殺ステータス・特殊キャラ弾ストック表示（y=50）
+      // ネオ・サピエンス『完全進化』発動中の残り時間ゲージバー（y=39.5, 12秒カウントダウン）
+      const drawEvoBar = (q, gx, isRight) => {
+        if (!q || q.evoT <= 0) return;
+        const rat = Math.max(0, Math.min(1, q.evoT / NEO_EVO_FRAMES));
+        const bw = barW - 20;
+        const bx = isRight ? gx : (gx + 20);
+        X.save();
+        X.fillStyle = 'rgba(6,14,26,0.88)';
+        X.fillRect(bx, 39.5, bw, 3.5);
+        X.fillStyle = (FR % 8 < 4) ? '#00e5ff' : '#7df9ff';
+        const fw = bw * rat;
+        if (isRight) X.fillRect(bx + (bw - fw), 39.5, fw, 3.5);
+        else X.fillRect(bx, 39.5, fw, 3.5);
+        X.restore();
+      };
+      drawEvoBar(P, p1X, false);
+      drawEvoBar(E, p2X, true);
+
+      // キャラ名・ダミー状態・超必殺ステータス・特殊キャラ弾ストック＆完全進化残り秒数表示（y=50）
       const DUM_NAMES = ['立ち', 'しゃがみ', 'ジャンプ', 'CPU弱', 'CPU強', 'REC再生'];
-      const trickTag = q => q.cid === 2 ? ` [弾${q.stock || 0}/4・Lv${q.boomLv || 0}]` : '';
+      const trickTag = q => fighterUsesBoomStock(q) ? ` [弾${q.stock || 0}/4・Lv${q.boomLv || 0}]` : '';
+      const evoTag = q => q.evoT > 0 ? ` [🧬完全進化 ${(q.evoT / 60).toFixed(1)}s]` : '';
       const supTag = q => canSuper(q)
         ? ' ★超必殺OK'
         : (q.supCd > 0 ? ` (CD:${Math.ceil(q.supCd / (1000 / STEP_MS))}s)` : '');
@@ -2416,7 +2507,7 @@
       const p2Base = (NET.active || NET.spectate)
         ? `${NET.p2Name}(${CHARS[E.cid].name})`
         : (typeof STORY !== 'undefined' && STORY.active)
-          ? `${CHARS[E.cid].fullName || CHARS[E.cid].name} [第${STORY.stageIdx + 1}/4章]`
+          ? `${CHARS[E.cid].fullName || CHARS[E.cid].name} [第${STORY.stageIdx + 1}/${STORY_ROUTES[STORY.cid].stages.length}章]`
           : LOCAL_VS.active
             ? `${CHARS[E.cid].name} [${LOCAL_VS.vsCpu ? ('CPU ' + (CPU_LV_SHORT[LOCAL_VS.cpuLv] || '')) : '2P'}]`
             : `${CHARS[E.cid].name} [${TRN.recState === 2 ? 'REC再生' : (DUM_NAMES[TRN.dummy] || '立ち')}]`;
@@ -2441,12 +2532,12 @@
 
       X.font = 'bold 11.5px system-ui';
       X.textAlign = 'left';
-      X.fillStyle = canSuper(P) ? '#f38ce8' : '#d5d9eb';
-      X.fillText(p1Base + trickTag(P) + supTag(P), p1X + (hasMug1 ? 19 : 2), 51);
+      X.fillStyle = P.evoT > 0 ? '#00e5ff' : canSuper(P) ? '#f38ce8' : '#d5d9eb';
+      X.fillText(p1Base + trickTag(P) + evoTag(P) + supTag(P), p1X + (hasMug1 ? 19 : 2), 51);
 
       X.textAlign = 'right';
-      X.fillStyle = canSuper(E) ? '#f38ce8' : '#d5d9eb';
-      X.fillText(p2Base + trickTag(E) + supTag(E), p2X + barW - (hasMug2 ? 19 : 2), 51);
+      X.fillStyle = E.evoT > 0 ? '#00e5ff' : canSuper(E) ? '#f38ce8' : '#d5d9eb';
+      X.fillText(p2Base + trickTag(E) + evoTag(E) + supTag(E), p2X + barW - (hasMug2 ? 19 : 2), 51);
 
       if (NET.active) {
         X.textAlign = 'center';
@@ -3142,6 +3233,7 @@
     function syncTrainingMenuBtns() {
       document.querySelectorAll('#tC1Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.c1) === cSel[0]));
       document.querySelectorAll('#tC2Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.c2) === cSel[1]));
+      if (typeof syncAllNeoQuickBars === 'function') syncAllNeoQuickBars();
       document.querySelectorAll('#tPosRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.pos) === TRN.pos));
       document.querySelectorAll('#tDummyRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.dum) === TRN.dummy));
       document.querySelectorAll('#tGuardRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.grd) === TRN.guard));
@@ -3185,16 +3277,23 @@
         cSel[0] = Number(btn.dataset.c1);
         NET.myCid = cSel[0];
         document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
+        syncTrainingMenuBtns();
         setChars(); resetTrainingPos(1);
         if (NET.ws && NET.ws.readyState === 1) {
           if (NET.inRankQueue) NET.ws.send(JSON.stringify({ t: 'rank_queue_update', name: NET.myName, cid: NET.myCid }));
           sendPresenceUpdate();
         }
         renderQueueBar();
+        if (cSel[0] === NEO_CID && typeof openNeoModal === 'function') openNeoModal(1);
       });
     });
     document.querySelectorAll('#tC2Row .obtn').forEach(btn => {
-      btn.addEventListener('pointerdown', () => { cSel[1] = Number(btn.dataset.c2); setChars(); resetTrainingPos(1) });
+      btn.addEventListener('pointerdown', () => {
+        cSel[1] = Number(btn.dataset.c2);
+        syncTrainingMenuBtns();
+        setChars(); resetTrainingPos(1);
+        if (cSel[1] === NEO_CID && typeof openNeoModal === 'function') openNeoModal(2);
+      });
     });
     document.querySelectorAll('#tPosRow .obtn').forEach(btn => {
       btn.addEventListener('pointerdown', () => { TRN.pos = Number(btn.dataset.pos); syncTrainingMenuBtns(); resetTrainingPos(1) });
@@ -3227,7 +3326,7 @@
     $('tAutoHp').addEventListener('pointerdown', () => { TRN.autoHp = TRN.autoHp ? 0 : 1; syncTrainingMenuBtns() });
     $('tInfStock').addEventListener('pointerdown', () => {
       TRN.infStock = TRN.infStock ? 0 : 1;
-      if (TRN.infStock) { if (P.cid === 2) P.stock = 4; if (E.cid === 2) E.stock = 4 }
+      if (TRN.infStock) { if (fighterUsesBoomStock(P)) P.stock = 4; if (fighterUsesBoomStock(E)) E.stock = 4 }
       syncTrainingMenuBtns();
     });
     $('tResetMaxDmg').addEventListener('pointerdown', () => { TRN.maxComboDmg = 0; TRN.lastDmg = 0; TRN.lastScale = 100; pop(P, '記録リセット') });
@@ -3242,7 +3341,46 @@
     if ($('tVisVoice')) $('tVisVoice').addEventListener('pointerdown', cycleVoiceMode);
 
     function renderMoveList() {
-      const c = CHARS[cSel[0]];
+      const viewFighter = (!NET.active && !LOCAL_VS.active && TRN.ctrl2P) ? E : P;
+      const cid = viewFighter ? viewFighter.cid : cSel[0];
+      const c = CHARS[cid] || CHARS[0];
+      if (cid === NEO_CID) {
+        const side = (viewFighter === E) ? 2 : 1;
+        const ncfg = (viewFighter && viewFighter.neoCfg) || getNeoSlotCfg(side);
+        const prof = (viewFighter && viewFighter.neoProf) || buildNeoProfile(ncfg);
+        const M = prof.M;
+        const bChar = CHARS[prof.cfg.body];
+        const slotRow = (sk, label) => {
+          const sc = CHARS[prof.cfg[sk]];
+          const exKey = sk === 'NS' ? 'XN' : sk === 'FS' ? 'XF' : sk === 'DS' ? 'XD' : 'XB';
+          const chTo = prof.chMap[sk];
+          const extras = [];
+          if (chTo && M[chTo]) extras.push(`30F最大タメ: <b>${M[chTo].n}</b>`);
+          if (sk === 'NS' && M.NSP && M.NSK) extras.push(`派生 P: <b>${M.NSP.n}</b> / K: <b>${M.NSK.n}</b> / SP: ブレーキ`);
+          if (sk === 'DS' && M.DSP) extras.push(`カウンター成立: <b>${M.DSP.n}</b>`);
+          if (sk === 'BS' && M.XBSP && M.XBSK) extras.push(`EX派生 P: <b>${M.XBSP.n}</b> / K: <b>${M.XBSK.n}</b>`);
+          return [
+            `${label}（${sc.name}模倣）`,
+            `<b>${M[sk].n}</b> ／ EX(1本): <b>${M[exKey].n}</b>${extras.length ? '<br><span style="font-size:11.5px;color:#9be7ff">└ 付随：' + extras.join(' ／ ') + '</span>' : ''}`
+          ];
+        };
+        const rows = [
+          ['現在のボディ（通常技・体力・移動）', `<b>${bChar.name}（${bChar.fullName}）</b> ベース ／ 最大体力 <b>${prof.maxHp}</b>（元の80%） ／ 歩き速度 <b>${prof.spd}</b>`],
+          ['5P / 6P / 2P / 4P', `${M.NP.n}${prof.chMap.NP && M[prof.chMap.NP] ? `（30Fタメ: ${M[prof.chMap.NP].n}）` : ''} / ${M.FP.n} / ${M.DP.n} / ${M.BP.n}`],
+          ['5K / 6K / 2K / 4K', `${M.NK.n} / ${M.FK.n} / ${M.DK.n} / ${M.BK.n}`],
+          ['ジャンプ攻撃', `${M.JP.n} / ${M.JK.n}${M.JDK ? ` ／ 空中↓+K: <b>${M.JDK.n}</b>` : ''}（中段）`],
+          slotRow('NS', '5SP / 5EX'),
+          slotRow('FS', '6SP / 6EX'),
+          slotRow('DS', '2SP / 2EX'),
+          slotRow('BS', '4SP / 4EX'),
+          ['模倣ペナルティ（通常時）', '他キャラから模倣した全ての攻撃・削り・回復量は通常時 <b>80%の威力</b> になる（※セツナのコマンド入力1.2倍補正は非搭載）'],
+          ['ガードブレイク / 投げ', `6+S（0.25本）：<b>${M.GB.n}</b> ／ 投げ(P+K)：<b>${M.T.n}</b> ／ 無敵切り返し：ガード・起き上がり中 4+S（1本）`],
+          ['★固定超必殺技（4ゲージ全消費）', '<b>『完全進化』</b>（EX+SP / EX+S / 超必殺ボタン）：<b>12秒間（720F）覚醒！</b><br>① <b>6技目強制ダウン無効</b>（地上コンボが6技目以降も途切れず継続！）<br>② <b>コンボ最低補正 1%</b>（6技目以降もダメージ0にならず1%保証）<br>③ <b>模倣80%ペナルティ完全解除（100%復元）＋ ダメージ1.2倍</b>（実質1.5倍の超火力爆発！）']
+        ];
+        $('mlt').textContent = `技表：${c.fullName}（${c.name} / カスタム構成）`;
+        $('mlb').innerHTML = `<div style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.35);border-radius:8px;padding:7px 10px"><span style="font-size:12px;color:#b8f4ff">🧬 ${formatNeoSummary(prof.cfg, false)}</span>${(!NET.active && !LOCAL_VS.active) ? `<button class="obtn sel" type="button" onclick="document.getElementById('ml').classList.remove('open');if(typeof openNeoModal==='function')openNeoModal(${side});">🧬 ボディ＆SP技を変更</button>` : ''}</div><table><tr><th>コマンド・枠</th><th>現在の模倣技・仕様</th></tr>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</table><div style="font-size:12px;color:#b8bfd8;line-height:1.6">・外見（スタイル・カラー・装備）は「🎨 見た目・カラー」から性能とは無関係に自由変更できます。</div>`;
+        return;
+      }
       const rows = [
         ['5P / 6P / 2P / 4P', `${c.M.NP.n} / ${c.M.FP.n} / ${c.M.DP.n} / ${c.M.BP.n}`],
         ['5K / 6K / 2K / 4K', `${c.M.NK.n} / ${c.M.FK.n} / ${c.M.DK.n} / ${c.M.BK.n}`],

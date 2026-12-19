@@ -64,7 +64,8 @@
       2: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
       3: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
       4: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
-      5: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 }
+      5: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 },
+      6: { rate: 1500, maxRate: 1500, wins: 0, losses: 0, streak: 0 }
     };
     const RANK_META = { localMatches: 0, localWins: 0 };
     try {
@@ -173,14 +174,23 @@
         pullAnimT: p.pullAnimT || 0, pullAnimMax: p.pullAnimMax || 12,
         pulledT: p.pulledT || 0, pulledMax: p.pulledMax || 10,
         pulledFromX: p.pulledFromX || 0, pulledToX: p.pulledToX || 0,
-        crossDive: p.crossDive || 0, crossDir: p.crossDir || 1
+        crossDive: p.crossDive || 0, crossDir: p.crossDir || 1,
+        evoT: p.evoT || 0,
+        neoCfg: p.neoCfg ? { ...p.neoCfg } : null
       };
     }
 
     function restoreFighter(p, st) {
-      const M = CHARS[st.cid].M;
+      if (st.cid === NEO_CID) {
+        p.neoProf = buildNeoProfile(st.neoCfg || p.neoCfg || NEO_CFG.p1);
+        p.neoCfg = p.neoProf.cfg;
+      } else {
+        p.neoProf = null;
+        p.neoCfg = null;
+      }
+      const M = (st.cid === NEO_CID && p.neoProf) ? p.neoProf.M : CHARS[st.cid].M;
       p.x = st.x; p.y = st.y; p.vy = st.vy; p.vx = st.vx; p.jx = st.jx;
-      p.f = st.f; p.hp = st.hp; p.rhp = st.rhp !== undefined ? st.rhp : st.hp; p.maxHp = st.maxHp || CHARS[st.cid].maxHp || 10000; p.g = st.g; p.s = st.s; p.t = st.t;
+      p.f = st.f; p.hp = st.hp; p.rhp = st.rhp !== undefined ? st.rhp : st.hp; p.maxHp = st.maxHp || (st.cid === NEO_CID && p.neoProf ? p.neoProf.maxHp : CHARS[st.cid].maxHp) || 10000; p.g = st.g; p.s = st.s; p.t = st.t;
       p.dnMax = st.dnMax; p.supCd = st.supCd;
       p.m = st.mKey ? M[st.mKey] : null;
       p.fr = st.fr; p.cmb = st.cmb; p.cid = st.cid; p.c = st.c;
@@ -189,8 +199,9 @@
       p.stock = st.stock; p.boomLv = st.boomLv || 0; p.bkTap = st.bkTap; p.prevBk = st.prevBk;
       p.thWin = st.thWin;
       p.thBy = st.thById === 1 ? P : st.thById === 2 ? E : null;
-      const thMChar = (st.s === 'thAtk' || !p.thBy) ? CHARS[st.cid] : CHARS[p.thBy.cid];
-      p.thM = st.thMKey ? thMChar.M[st.thMKey] : null;
+      const thSrcFighter = (st.s === 'thAtk' || !p.thBy) ? p : p.thBy;
+      const thMTable = getMoveTable(thSrcFighter);
+      p.thM = st.thMKey ? thMTable[st.thMKey] : null;
       p.thDir = st.thDir; p.thType = st.thType; p.thDur = st.thDur;
       p.thTarget = st.thTargetId === 1 ? P : st.thTargetId === 2 ? E : null;
       p.thBaseX = st.thBaseX; p.thStartX = st.thStartX || 0; p.thStartY = st.thStartY || 0; p.thEndX = st.thEndX || 0; p.fbFired = st.fbFired || 0;
@@ -206,6 +217,7 @@
       p.pulledT = st.pulledT || 0; p.pulledMax = st.pulledMax || 10;
       p.pulledFromX = st.pulledFromX || 0; p.pulledToX = st.pulledToX || 0;
       p.crossDive = st.crossDive || 0; p.crossDir = st.crossDir || 1;
+      p.evoT = st.evoT || 0;
     }
 
     function cloneInpObj(inp) {
@@ -717,7 +729,7 @@
         if (bStory) {
           bStory.style.display = isStory ? 'inline-block' : 'none';
           if (isStory) {
-            bStory.textContent = `📖 第${STORY.stageIdx + 1}/4章`;
+            bStory.textContent = `📖 第${STORY.stageIdx + 1}/${STORY_ROUTES[STORY.cid].stages.length}章`;
             bStory.classList.add('live');
           } else {
             bStory.classList.remove('live');
@@ -882,7 +894,13 @@
     function addSpark(x, y, col) { sparks.push({ x, y, col, t: 12 }) }
     function setChars() {
       const gP = P.g, gE = E.g;
-      P = mk(210, cSel[0]); E = mk(430, cSel[1]);
+      const neo1 = (NET.active || NET.spectate) ? (NET_NEO.p1 || getNeoSlotCfg(1)) : getNeoSlotCfg(1);
+      const neo2 = (NET.active || NET.spectate)
+        ? (NET_NEO.p2 || getNeoSlotCfg(2))
+        : (typeof STORY !== 'undefined' && STORY.active && STORY.foeNeoCfg)
+          ? STORY.foeNeoCfg
+          : getNeoSlotCfg(2);
+      P = mk(210, cSel[0], neo1); E = mk(430, cSel[1], neo2);
       P.g = gP; E.g = gE;
       resetFM();
       syncTrainingMenuBtns();
@@ -890,8 +908,10 @@
     }
     function round() {
       for (const q of [P, E]) {
-        const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
-        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: cid === 2 ? 1 : 0, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [], pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0, crossDive: 0, crossDir: 1 });
+        const cid = q.cid;
+        const mh = (cid === NEO_CID && q.neoProf) ? q.neoProf.maxHp : (CHARS[cid].maxHp || 10000);
+        const initStk = cid === 2 ? 1 : (cid === NEO_CID && q.neoProf ? q.neoProf.initStock : 0);
+        Object.assign(q, { hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, evoT: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '', stock: initStk, thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0, armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [], pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0, crossDive: 0, crossDir: 1 });
       }
       P.x = 160; E.x = 480; P.f = 1; E.f = -1; fbs = []; sparks = []; msg = ''; ph = 0; cutT = 0; cutSide = 0; endType = ''; winSide = -1; koSlowT = 0; pnT = 0; SHK = 0; goT = (NET.active || LOCAL_VS.active) ? 156 : 0; ai = mkAiState(); resetFM(); T = TUNE.roundFrames; HS = 0;
       if (!IS_ROLLBACK) stopAllVoices();
@@ -903,10 +923,16 @@
     function resetTrainingPos(silent) {
       if (NET.active || LOCAL_VS.active) return;
       for (const q of [P, E]) {
-        const cid = q.cid, mh = CHARS[cid].maxHp || 10000;
+        const cid = q.cid;
+        if (cid === NEO_CID) {
+          q.neoProf = buildNeoProfile(getNeoSlotCfg(q === P ? 1 : 2));
+          q.neoCfg = q.neoProf.cfg;
+        }
+        const mh = (cid === NEO_CID && q.neoProf) ? q.neoProf.maxHp : (CHARS[cid].maxHp || 10000);
+        const initStk = cid === 2 ? (TRN.infStock ? 4 : 1) : (cid === NEO_CID && q.neoProf ? (TRN.infStock && q.neoProf.usesBoom ? 4 : q.neoProf.initStock) : 0);
         Object.assign(q, {
-          hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
-          stock: (cid === 2 ? (TRN.infStock ? 4 : 1) : 0), boomLv: 0,
+          hp: mh, rhp: mh, maxHp: mh, s: 'i', t: 0, dnMax: 50, supCd: 0, evoT: 0, y: 0, vy: 0, vx: 0, cmb: 0, fb: 0, cr: 0, airUsed: 0, airFbUsed: 0, n: '',
+          stock: initStk, boomLv: 0,
           thWin: 0, thTarget: null, chaosQ: 0, chaosT: 0, chaosIdx: 0, chaosSid: 0, popT: 0, cd: 0, dn: 0, cs: 0, cmbSids: [], twT: 0, twSid: 0, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
           armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
           pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0,
@@ -933,8 +959,8 @@
       if (NET.active || LOCAL_VS.active) return;
       if (TRN.gaugeMode === 2) { P.g = 4; E.g = 4 }
       if (TRN.infStock) {
-        if (P.cid === 2) P.stock = 4;
-        if (E.cid === 2) E.stock = 4;
+        if (fighterUsesBoomStock(P)) P.stock = 4;
+        if (fighterUsesBoomStock(E)) E.stock = 4;
       }
       const bothNeutral = (P.s === 'i' && E.s === 'i' && P.y === 0 && E.y === 0 && fbs.length === 0 && P.thWin === 0 && E.thWin === 0);
       if (bothNeutral) {
@@ -1108,19 +1134,20 @@
       }
       if (s === 'bs') { aF = [30, 170]; aB = [10, 160] }
       if (s === 'gb') { ln = 16; aF = [-20, 10]; aB = [-30, 0] }
-      if (s === 'ch') {
+        if (s === 'ch') {
         const chWob = dsin(FR * 0.55) * 2.2;
-        if (p.cid === 2) {
+        const chSrc = getMoveSrcCid(p, m);
+        if (chSrc === 2) {
           // 特殊キャラ：ブーメランを高く振りかぶってタメる
           hh = 33; ln = -14; tilt = -0.18;
           aF = [-142 + chWob, -162 + chWob]; aB = [68, 96];
           lF = [46, 10]; lB = [-38, -20];
-        } else if (p.cid === 5) {
+        } else if (chSrc === 5) {
           // 聖斧シスター（メリル）：左手(aB)の聖書を胸前に掲げて祈りつつ、右手(aF)の巨大聖斧を後方頭上へ大きく振りかぶる
           hh = 34; ln = -14; tilt = -0.16;
           aF = [-136 + chWob, -158 + chWob]; aB = [66, 128];
           lF = [46, 8]; lB = [-38, -18];
-        } else if (p.cid === 0 || p.cid === 3) {
+        } else if (chSrc === 0 || chSrc === 3) {
           // 弾・修羅キャラ：かめはめ波タメ（腰を深く落とし、腰の横で上下の手のひらを向かい合わせて気を凝縮）
           hh = 26; ln = -13; tilt = -0.15;
           aF = [-90 + chWob, 56]; aB = [-52 - chWob, 64];
@@ -1564,7 +1591,15 @@
         const q = Math.max(0, e);
         const reachPx = Math.max(0, (m.r || 1) * CW * 0.48) * q;
 
-        if (p.cid === 0 && m.k === 'SUP') {
+        const mSrc = getMoveSrcCid(p, m);
+        if (m.neoEvo) {
+          // ★ミメシス・クローヴ（ネオ・サピエンス）SA3「完全進化」：両腕を天と左右へ解き放ち全遺伝情報を覚醒！
+          const ek = Math.min(1, k / Math.max(1, m.t * 0.45));
+          hh = 36 + 4 * ek; ln = -8 * ek; tilt = -0.12 * ek;
+          aF = lerpArr([40, 120], [142, 162], ek);
+          aB = lerpArr([20, 110], [-128, -148], ek);
+          lF = [34, 8]; lB = [-34, -12];
+        } else if (p.cid === 0 && m.k === 'SUP') {
           // ★ニコラスSA3：天へキャノン腕を高く掲げてエネルギーを凝縮（スローモーション中）→ 砲撃発射！
           if (isWindup) {
             const chargeK = Math.min(1, k / Math.max(1, t0 * 0.72));
@@ -1703,7 +1738,7 @@
             ? [lerpVal(40, 135, q), lerpVal(120, 160, q)]
             : [lerpVal(40, -28, pq), lerpVal(120, 48, pq)];
           lF = [24, 8]; lB = [-24, -8];
-        } else if (p.cid === 5 && m.bibleAtk && !m.air) {
+        } else if (mSrc === 5 && m.bibleAtk && !m.air) {
           // ★聖斧シスター（メリル）：左手(aB)の分厚い金属装丁『聖書』の角で素早く殴りつける！右手(aF)の大斧は後方に保持
           if (m.h === 'm') {
             if (isWindup) {
@@ -1730,7 +1765,7 @@
               extF = reachPx * 0.75;
             }
           }
-        } else if (p.cid === 5 && m.axeAtk && !m.air && !m.up && !m.antiAir) {
+        } else if (mSrc === 5 && m.axeAtk && !m.air && !m.up && !m.antiAir) {
           // ★聖斧シスター（メリル）：左手に聖書を抱えたまま、右手(aF)の片手だけで巨大聖斧を豪快に振るう！
           aB = [64, 134];
           if (m.axeUpper) {
@@ -1944,7 +1979,7 @@
             hh = 38 - 17 * wup; ln = 8 * wup; eo = 4 * wup;
             lF = [68, -20]; lB = [-45, -75];
             aF = [-35 * wup, 75]; aB = [-50 * wup, 65];
-          } else if (p.cid === 1) {
+          } else if (mSrc === 1) {
             hh = 36; ln = -16 * q; eo = -10 * q;
             lF = [155 * q, 165 * q]; lB = [-35 * q, -15 * q];
             aF = [-40 * q, 20 * q]; aB = [-60 * q, 10 * q];
@@ -2022,7 +2057,7 @@
             hh = 24; lF = [86 * q, 92 * q]; lB = [-35, -65]; ln = 8 * q; extK = reachPx * 0.9;
           }
         } else if (m.k.includes('K')) {
-          const isHighKick = (m.k === 'NK' && p.cid === 1);
+          const isHighKick = (m.k === 'NK' && mSrc === 1);
           if (isWindup) {
             ln = -13 * wup; lF = [-42 * wup, -100 * wup]; lB = [-22, -8];
             aF = [65, 135]; aB = [-35, 75];
@@ -2124,7 +2159,7 @@
           }
         } else {
           if (isWindup) {
-            if (m.k === 'NS' && p.cid === 1) {
+            if (m.k === 'NS' && mSrc === 1) {
               hh = 38 - 14 * wup; ln = -15 * wup; lF = [36, 10]; lB = [-36, -10];
               aF = [-35, 115]; aB = [-45, 105];
             } else if (m.k === 'BS' || m.k === 'XB') {
@@ -2239,7 +2274,8 @@
 
     // 攻撃判定が終了した後、一定フレームだけ伸びたやられ判定を残す（差し返し用・肉弾キャラ(id:1)は除外）
     function appendWhiffLingerBoxes(p, boxes) {
-      if (p.cid === 1 || p.cid === 5 || p.s !== 'atk' || !p.m) return boxes;
+      const effBodyCid = (p.cid === NEO_CID && p.neoCfg) ? p.neoCfg.body : p.cid;
+      if (effBodyCid === 1 || effBodyCid === 5 || p.s !== 'atk' || !p.m) return boxes;
       const m = p.m;
       if (m.th || m.rev || m.air || m.up || m.d === undefined) return boxes;
       const hasHit2 = !!(m.hit2 && m.hit2.a > 0);
@@ -2328,8 +2364,9 @@
         return [{ x1: Math.min(xFront, xBack), y1: y - (m.revWave ? 108 : HB.revTop), x2: Math.max(xFront, xBack), y2: y - (m.revWave ? 4 : HB.revBottom), kind: 'strike' }];
       }
       if (m.air) {  // ジャンプ攻撃
+        const mSrc = getMoveSrcCid(p, m);
         if (m.k === 'JK') {
-          if (p.cid === 5) {
+          if (mSrc === 5) {
             const x0 = p.x - p.f * 12;
             return [{ x1: Math.min(xFront, xBack), y1: po.handF.y - 14, x2: Math.max(xFront, xBack), y2: po.footF.y + 18, kind: 'strike' }];
           }
@@ -2357,23 +2394,24 @@
         return [{ x1: Math.min(x0, xFront), y1: y - HB.antiAirTop, x2: Math.max(x0, xFront), y2: y - HB.antiAirBottom, kind: 'strike' }];
       }
       if (NORM_KEYS.has(m.k)) {   // 通常技
+        const mSrc = getMoveSrcCid(p, m);
         const isKick = m.k.includes('K');
         if (m.h === 'l') {   // 下段
           const x0 = po.hip.x;
           const yTop = Math.min(po.footF.y - HB.lowNormalFootMargin, y - HB.lowNormalMinH);
           return [{ x1: Math.min(x0, xFront), y1: yTop, x2: Math.max(x0, xFront), y2: y, kind: 'strike' }];
         }
-        if (isKick && !(p.cid === 5 && m.axeAtk)) {        // キック：足の高さ（聖斧キャラのK技は大斧で振るうため手〜胴の高さ）
+        if (isKick && !(mSrc === 5 && m.axeAtk)) {        // キック：足の高さ（聖斧キャラのK技は大斧で振るうため手〜胴の高さ）
           const x0 = po.hip.x;
           const cy = po.footF.y;
           return [{ x1: Math.min(x0, xFront), y1: cy - HB.kickHalf, x2: Math.max(x0, xFront), y2: cy + HB.kickHalf, kind: 'strike' }];
         }
-        if (p.cid === 5 && m.axeAtk) {
+        if (mSrc === 5 && m.axeAtk) {
           const x0 = po.shoulder.x;
           return [{ x1: Math.min(x0, xFront), y1: y - 78, x2: Math.max(x0, xFront), y2: y - 16, kind: 'strike' }];
         }
         const x0 = po.shoulder.x;   // パンチ：手の高さ
-        const cy = (p.cid === 5 && m.bibleAtk) ? po.handB.y : po.handF.y;
+        const cy = (mSrc === 5 && m.bibleAtk) ? po.handB.y : po.handF.y;
         return [{ x1: Math.min(x0, xFront), y1: cy - HB.punchHalf, x2: Math.max(x0, xFront), y2: cy + HB.punchHalf, kind: 'strike' }];
       }
       // ここから特殊技（必殺技・EX技など）
@@ -2395,17 +2433,15 @@
     }
 
     function hasActiveZonerFb(p) {
-      if (p.cid !== 0 && p.cid !== 3) return false;
       return fbs.some(b => b.o === p && !b.dead && FBS[b.kind] && FBS[b.kind].one && !FBS[b.kind].boom);
     }
     function lacksStock(p, m) {
-      return !!(m && m.needStock && p.cid === 2 && p.stock <= 0);
+      return !!(m && m.needStock && fighterUsesBoomStock(p) && p.stock <= 0);
     }
     function isZonerFbMove(p, m) {
-      if (!m) return false;
-      if (p.cid === 0) return m.fb === 'z_norm' || m.fb === 'z_ex' || m.fb === 'z_mega' || m.fb === 'z_air' || m.fb === 'z_air_ex';
-      if (p.cid === 3) return m.fb === 'a_norm' || m.fb === 'a_flame' || m.fb === 'a_air';
-      return false;
+      if (!m || !m.fb) return false;
+      const spec = FBS[m.fb];
+      return !!(spec && spec.one && !spec.boom);
     }
 
     // 試験実装：コマンド入力履歴の記録＆判定（hasCmd: 1 のキャラ専用）
@@ -2531,7 +2567,7 @@
     }
 
     function resolveInput(p, i) {
-      const C0 = CHARS[p.cid], M = C0.M;
+      const C0 = CHARS[p.cid], M = getMoveTable(p);
       const lr = i.l && i.r;
       const fw = lr ? 0 : (p.f > 0 ? i.r : i.l), bk = lr ? 0 : (p.f > 0 ? i.l : i.r);
       if (p.thWin > 0 && (i.pr.T || (i.pr.P && i.pr.K))) {
@@ -2576,7 +2612,7 @@
       if (((p.s === 'atk' && p.fr <= 8) || p.s === 'ch') && p.m !== M.SUP && !p.m.th && !p.m.air && !p.m.up) {
         if (i.pr.SUP && canSuper(p)) {
           // 特殊キャラがタメブーメラン発射の瞬間にカオスジェネレーターを発動した場合、タメブーメランも確実に発射する
-          if (p.cid === 2 && ((p.s === 'ch' && p.cf >= 30) || (p.s === 'atk' && p.m === M.NSM && !p.fbFired))) {
+          if (fighterUsesBoomStock(p) && M.NSM && M.NSM.fb === 's_boom_chg' && ((p.s === 'ch' && p.cf >= 30) || (p.s === 'atk' && p.m === M.NSM && !p.fbFired))) {
             if (p.stock > 0) { p.stock--; p.fbFired = 1; spawnFb(p, 's_boom_chg'); }
           }
           p.y = 0; p.vy = 0; startSuper(p); return;
@@ -2599,7 +2635,7 @@
       if (p.s === 'atk' && p.hit && !p.m.th && (p.m.c || p.m.exC) && !p.m.air) {
         if (C0.hasCmd && p.m.c && tryCmdSpecial(p, i, EX_CANCEL_KEYS.has(p.m.k))) return;
         if (i.pr.SUP && canSuper(p)) {
-          if (p.cid === 2 && p.m === M.NSM && !p.fbFired && p.stock > 0) { p.stock--; p.fbFired = 1; spawnFb(p, 's_boom_chg'); }
+          if (fighterUsesBoomStock(p) && M.NSM && p.m === M.NSM && M.NSM.fb === 's_boom_chg' && !p.fbFired && p.stock > 0) { p.stock--; p.fbFired = 1; spawnFb(p, 's_boom_chg'); }
           p.y = 0; p.vy = 0; startSuper(p); return;
         }
         // ★【調整】キャンセル：P技（5P/6P/2P/4P・肉弾タメP）ヒット/ガード/アーマー受けからガードブレイク(→+S)へキャンセル可能
@@ -2612,17 +2648,23 @@
         }
         if (p.m.c && i.pr.S) {
           const sk = (i.d ? 'D' : fw ? 'F' : bk ? 'B' : 'N') + 'S';
-          if (sk === C0.chKey && p.cid === 2 && p.stock > 0 && i.h.S) {
+          const chTgt = getChargeTargetKey(p, sk);
+          if (chTgt && M[sk] && M[sk].stockAdd && p.stock > 0 && i.h.S) {
             p.y = 0; p.vy = 0; p.s = 'ch'; p.cf = 0; p.fr = 0; p.m = M[sk]; p.n = 'タメ中'; return;
           }
-          if (sk === 'FS' && p.cid === 2 && p.stock <= 0) { go(p, M.NS); return }
-          if (M[sk] && !M[sk].th && !(isZonerFbMove(p, M[sk]) && hasActiveZonerFb(p))) { p.y = 0; p.vy = 0; go(p, M[sk]); return }
+          if (sk === 'FS' && M.FS && M.FS.needStock && p.stock <= 0) {
+            if (M.NS && M.NS.stockAdd) { go(p, M.NS); return; }
+            return;
+          }
+          if (M[sk] && !M[sk].th && !lacksStock(p, M[sk]) && !(isZonerFbMove(p, M[sk]) && hasActiveZonerFb(p))) { p.y = 0; p.vy = 0; go(p, M[sk]); return }
         }
       }
       // ★【調整】キャンセル：小技の連打キャンセル。ヒット/ガード後に
       //   ・rapid:1   … 同じ技をもう一度（ボタン連打）
       //   ・rapidTo:[] … 指定した技（例 ['BP']）へキャンセル
-      if (p.s === 'atk' && (p.m.rapid || p.m.rapidTo) && p.hit && (i.pr.P || i.pr.K)) {
+      const NORMAL_KEYS = ['NP', 'FP', 'DP', 'BP', 'NK', 'FK', 'DK', 'BK'];
+      const inNeoEvo = (p.cid === NEO_CID && p.evoT > 0 && p.m && NORMAL_KEYS.includes(p.m.k));
+      if (p.s === 'atk' && (p.m.rapid || p.m.rapidTo || inNeoEvo) && p.hit && (i.pr.P || i.pr.K)) {
         const dk = i.d ? 'D' : fw ? 'F' : bk ? 'B' : 'N';
         const cands = [];
         for (const btn of ['P', 'K']) {
@@ -2633,7 +2675,8 @@
         for (const rk of cands) {
           const okRapid = p.m.rapid && rk === p.m.k;
           const okTo = p.m.rapidTo && p.m.rapidTo.includes(rk);
-          if ((okRapid || okTo) && M[rk] && !M[rk].th) { p.y = 0; p.vy = 0; go(p, M[rk]); onTutEvent('rapid', { p, rk }); return }
+          const okNeo = inNeoEvo && NORMAL_KEYS.includes(rk);
+          if ((okRapid || okTo || okNeo) && M[rk] && !M[rk].th) { p.y = 0; p.vy = 0; go(p, M[rk]); onTutEvent('rapid', { p, rk }); return }
         }
       }
       if (p.s !== 'i') return;
@@ -2655,17 +2698,23 @@
       if (b) {
         const dir = i.d ? 'D' : fw ? 'F' : bk ? 'B' : 'N';
         const key = dir + b;
-        if (key === C0.chKey) {
-          if ((p.cid === 0 || p.cid === 3) && hasActiveZonerFb(p)) return;
-          // 特殊キャラはストック0の時はタメに入らず即座にストック補充を行う
-          if (p.cid === 2 && p.stock <= 0) { go(p, M.NS); return }
+        const chTgt = getChargeTargetKey(p, key);
+        if (chTgt && M[key]) {
+          if (isZonerFbMove(p, M[key]) && hasActiveZonerFb(p)) return;
+          // ストック補充タメ技(ノクス5SP)はストック0の時はタメに入らず即座にストック補充を行う
+          if (M[key].stockAdd && p.stock <= 0) { go(p, M[key]); return }
           p.s = 'ch'; p.cf = 0; p.fr = 0; p.m = M[key]; p.n = 'タメ中'; return;
         }
-        if (p.cid === 2 && key === 'FS') {
-          if (p.stock <= 0) { go(p, M.NS); return }
+        if (key === 'FS' && M.FS && M.FS.needStock) {
+          if (p.stock <= 0) {
+            if (M.NS && M.NS.stockAdd) go(p, M.NS);
+            else pop(p, 'ストック不足！');
+            return;
+          }
           go(p, M.FS); return;
         }
         if (M[key]) {
+          if (lacksStock(p, M[key])) { pop(p, 'ストック不足！'); return; }
           if (isZonerFbMove(p, M[key]) && hasActiveZonerFb(p)) return;
           go(p, M[key]); return;
         }
@@ -2681,18 +2730,26 @@
     }
 
     function startSuper(p, isCmd) {
-      const C0 = CHARS[p.cid];
+      const C0 = CHARS[p.cid], M = getMoveTable(p);
       p.g = 0;
       p.supCd = SUP_CD_MAX;
-      // 技名表示は廃止し、キャラ別のSA3演出時間（ノクス：顔ドアップ印結び92F ／ ニコラス：スロー溜め移行46F ／ 他：64F）を設定
-      cutT = p.cid === 2 ? 92 : p.cid === 0 ? 46 : (TUNE.superCutFrames || 64);
+      // 技名表示は廃止し、キャラ別のSA3演出時間（ノクス：92F ／ ニコラス：46F ／ ミメシス完全進化：56F ／ 他：64F）を設定
+      cutT = p.cid === 2 ? 92 : p.cid === 0 ? 46 : p.cid === NEO_CID ? 56 : (TUNE.superCutFrames || 64);
       cutTxt = 'SA3'; cutCol = C0.col; cutSide = (p === P ? 1 : 2); cutCid = p.cid;
       se('sup');
       speakVoice(p, 'super', { force: true });
-      go(p, C0.M.SUP, isCmd);
+      go(p, M.SUP, isCmd);
+      if (M.SUP && M.SUP.neoEvo) {
+        p.evoT = NEO_EVO_FRAMES;
+        p.g = 4;
+        p.exGlow = 40;
+        pop(p, '★完全進化！(12秒・威力1.2倍・6技ダウン解除)');
+        addSpark(p.x, G + p.y - 48, '#00e5ff');
+        addSpark(p.x, G + p.y - 30, '#ffe066');
+      }
       // カオス・ジェネレーターは「発動した瞬間」に効果を確定させ、ブーメランも確実に展開できるようにする
-      if (C0.M.SUP.chaos) {
-        p.chaosQ = TUNE.chaosCount; p.chaosT = C0.M.SUP.s + 1; p.chaosIdx = 0; p.chaosSid = p.mid;
+      if (M.SUP && M.SUP.chaos) {
+        p.chaosQ = TUNE.chaosCount; p.chaosT = M.SUP.s + 1; p.chaosIdx = 0; p.chaosSid = p.mid;
         if (p.stock < 1) p.stock = 1;
         spawnFb(p, 's_boom', p.chaosSid);
       }
@@ -2700,7 +2757,7 @@
 
     function spawnFb(p, kind, sidOverride) {
       const d = FBS[kind]; if (!d) return 0;
-      if (p.cid !== 2 && d.one && !d.boom && p.fb) return 0;   // 特殊キャラの飛び道具は種類を問わず画面上に何個でも出せる
+      if (p.cid !== 2 && !(p.cid === NEO_CID && d.boom) && d.one && !d.boom && p.fb) return 0;   // 特殊キャラの飛び道具は種類を問わず画面上に何個でも出せる
       const sx = p.x + p.f * TUNE.fbSpawnX, sy = d.vy ? (p.y - TUNE.fbSpawnYAirType) : (p.y - TUNE.fbSpawnY);
       const fbSid = sidOverride || p.mid || ++SID;
       const fbPwr = d.useLvPwr ? Math.min(3, Math.max(d.minPwr || 0, p.boomLv || 0)) : (d.pwr !== undefined ? d.pwr : 1);

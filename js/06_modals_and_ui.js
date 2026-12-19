@@ -71,7 +71,7 @@
 
       document.querySelectorAll('#vsC1Row .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.vc1) === NET.myCid));
       const c1Role = $('vsC1Role');
-      if (c1Role && CHARS[NET.myCid]) c1Role.textContent = CHARS[NET.myCid].role;
+      if (c1Role && CHARS[NET.myCid]) c1Role.textContent = NET.myCid === NEO_CID ? formatNeoSummary(getNeoSlotCfg(1), true) : CHARS[NET.myCid].role;
 
       const c2Title = $('vsC2Title');
       if (c2Title) c2Title.textContent = effCpu ? 'CPU キャラクター' : '2P キャラクター';
@@ -80,8 +80,9 @@
       const c2Role = $('vsC2Role');
       if (c2Role) {
         c2Role.style.color = effCpu ? '#ff922b' : '#ff6b6b';
-        c2Role.textContent = LOCAL_VS.c2Rand ? '毎試合ランダム選出' : ((CHARS[LOCAL_VS.c2] && CHARS[LOCAL_VS.c2].role) || '');
+        c2Role.textContent = LOCAL_VS.c2Rand ? '毎試合ランダム選出' : (LOCAL_VS.c2 === NEO_CID ? formatNeoSummary(getNeoSlotCfg(2), true) : ((CHARS[LOCAL_VS.c2] && CHARS[LOCAL_VS.c2].role) || ''));
       }
+      syncAllNeoQuickBars();
       const vsPrev = $('vsMatchupPreview');
       if (vsPrev && typeof CUTIN_URLS !== 'undefined') {
         const c1 = CHARS[NET.myCid] || CHARS[0];
@@ -189,6 +190,7 @@
         document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === NET.myCid));
         syncVs1Modal();
         se('chg');
+        if (NET.myCid === NEO_CID) openNeoModal(1);
       });
     });
     document.querySelectorAll('#vsC2Row .obtn').forEach(btn => {
@@ -202,6 +204,7 @@
         }
         syncVs1Modal();
         se('chg');
+        if (v === NEO_CID) openNeoModal(2);
       });
     });
 
@@ -272,6 +275,7 @@
         const baseName = (CHARS[cid] && CHARS[cid].name) || '';
         b.textContent = cs ? `${baseName} (${cs.rate})` : baseName;
       });
+      syncAllNeoQuickBars();
     }
 
     document.querySelectorAll('#oCharRow .obtn').forEach(btn => {
@@ -287,6 +291,7 @@
           sendPresenceUpdate();
         }
         if (NET.inRankQueue) renderQueueBar();
+        if (NET.myCid === NEO_CID) openNeoModal(1);
       });
     });
 
@@ -405,7 +410,7 @@
         if (isHost) {
           updateModeUI('相手とつながりました！対戦を開始します...');
         } else {
-          sendNet({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: getVisSlot(1, NET.myCid) });
+          sendNet({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: getVisSlot(1, NET.myCid), neo: getNeoSlotCfg(1) });
         }
       });
       conn.on('data', msg => {
@@ -419,7 +424,8 @@
           const mid = newMid();
           NET.p1Name = NET.myName; NET.p2Name = String(msg.name || '名無し').slice(0, 12);
           NET_VIS.p1 = getVisSlot(1, NET.myCid); NET_VIS.p2 = msg.vis || null;
-          sendNet({ t: 'start', c1: NET.myCid, c2: Number(msg.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, dly, mid, ver: GAME_VER });
+          NET_NEO.p1 = sanitizeNeoCfg(getNeoSlotCfg(1)); NET_NEO.p2 = msg.neo ? sanitizeNeoCfg(msg.neo) : null;
+          sendNet({ t: 'start', c1: NET.myCid, c2: Number(msg.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, nCfg1: NET_NEO.p1, nCfg2: NET_NEO.p2, dly, mid, ver: GAME_VER });
           startNetMatch(1, NET.myCid, Number(msg.cid) || 0, dly, mid);
           return;
         }
@@ -427,6 +433,7 @@
           if (msg.ver !== GAME_VER) { stopNetMatch('相手とゲームのバージョンが違います（自分: v' + GAME_VER + '）。両方の端末でページを再読込してください（キャッシュ削除）'); return }
           NET.p1Name = String(msg.n1 || '1P').slice(0, 12); NET.p2Name = String(msg.n2 || '2P').slice(0, 12);
           NET_VIS.p1 = msg.v1 || null; NET_VIS.p2 = msg.v2 || getVisSlot(1, NET.myCid);
+          NET_NEO.p1 = msg.nCfg1 ? sanitizeNeoCfg(msg.nCfg1) : null; NET_NEO.p2 = msg.nCfg2 ? sanitizeNeoCfg(msg.nCfg2) : sanitizeNeoCfg(getNeoSlotCfg(1));
           startNetMatch(2, Number(msg.c1) || 0, Number(msg.c2) || 0, Number(msg.dly) || 1, Number(msg.mid) || 1);
           return;
         }
@@ -434,12 +441,14 @@
           NET.rematchPeer = 1;
           if (msg.cid !== undefined) NET.peerRematchCid = Number(msg.cid);
           if (msg.vis) { if (NET.side === 1) NET_VIS.p2 = msg.vis; else NET_VIS.p1 = msg.vis; }
+          if (msg.neo) { if (NET.side === 1) NET_NEO.p2 = sanitizeNeoCfg(msg.neo); else NET_NEO.p1 = sanitizeNeoCfg(msg.neo); }
           if (NET.rematchSelf) {
             if (NET.side === 1) {
               const mid = newMid();
               const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
               NET_VIS.p1 = getVisSlot(1, nc1);
-              sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
+              NET_NEO.p1 = sanitizeNeoCfg(getNeoSlotCfg(1));
+              sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, nCfg1: NET_NEO.p1, nCfg2: NET_NEO.p2, dly: NET.delay, mid });
               startNetMatch(1, nc1, nc2, NET.delay, mid);
             }
           } else {
@@ -450,6 +459,8 @@
         if (msg.t === 'rematch_go') {
           if (msg.v1) NET_VIS.p1 = msg.v1;
           if (msg.v2) NET_VIS.p2 = msg.v2;
+          if (msg.nCfg1) NET_NEO.p1 = sanitizeNeoCfg(msg.nCfg1);
+          if (msg.nCfg2) NET_NEO.p2 = sanitizeNeoCfg(msg.nCfg2);
           startNetMatch(NET.side, Number(msg.c1) || 0, Number(msg.c2) || 0, Number(msg.dly) || NET.delay, Number(msg.mid) || 1);
           return;
         }
@@ -686,7 +697,7 @@
           myRole = Number(m.role) || 1;
           if (myRole === 2) {
             startNetPing();
-            wrap.send({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: getVisSlot(1, NET.myCid) });
+            wrap.send({ t: 'hello', cid: NET.myCid, dly: NET.delay, ver: GAME_VER, name: NET.myName, vis: getVisSlot(1, NET.myCid), neo: getNeoSlotCfg(1) });
           }
           return;
         }
@@ -711,7 +722,8 @@
           const mid = newMid();
           NET.p1Name = NET.myName; NET.p2Name = String(m.name || '名無し').slice(0, 12);
           NET_VIS.p1 = getVisSlot(1, NET.myCid); NET_VIS.p2 = m.vis || null;
-          wrap.send({ t: 'start', c1: NET.myCid, c2: Number(m.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, dly, mid, ver: GAME_VER });
+          NET_NEO.p1 = sanitizeNeoCfg(getNeoSlotCfg(1)); NET_NEO.p2 = m.neo ? sanitizeNeoCfg(m.neo) : null;
+          wrap.send({ t: 'start', c1: NET.myCid, c2: Number(m.cid) || 0, n1: NET.p1Name, n2: NET.p2Name, v1: NET_VIS.p1, v2: NET_VIS.p2, nCfg1: NET_NEO.p1, nCfg2: NET_NEO.p2, dly, mid, ver: GAME_VER });
           startNetMatch(1, NET.myCid, Number(m.cid) || 0, dly, mid);
           return;
         }
@@ -719,6 +731,7 @@
           if (m.ver !== GAME_VER) { stopNetMatch('相手とゲームのバージョンが違います（自分: v' + GAME_VER + '）。両方の端末でページを再読込してください（キャッシュ削除）'); return }
           NET.p1Name = String(m.n1 || '1P').slice(0, 12); NET.p2Name = String(m.n2 || '2P').slice(0, 12);
           NET_VIS.p1 = m.v1 || null; NET_VIS.p2 = m.v2 || getVisSlot(1, NET.myCid);
+          NET_NEO.p1 = m.nCfg1 ? sanitizeNeoCfg(m.nCfg1) : null; NET_NEO.p2 = m.nCfg2 ? sanitizeNeoCfg(m.nCfg2) : sanitizeNeoCfg(getNeoSlotCfg(1));
           startNetMatch(2, Number(m.c1) || 0, Number(m.c2) || 0, Number(m.dly) || 0, Number(m.mid) || 1);
           return;
         }
@@ -726,11 +739,13 @@
           NET.rematchPeer = 1;
           if (m.cid !== undefined) NET.peerRematchCid = Number(m.cid);
           if (m.vis) { if (NET.side === 1) NET_VIS.p2 = m.vis; else NET_VIS.p1 = m.vis; }
+          if (m.neo) { if (NET.side === 1) NET_NEO.p2 = sanitizeNeoCfg(m.neo); else NET_NEO.p1 = sanitizeNeoCfg(m.neo); }
           if (NET.rematchSelf && NET.side === 1) {
             const mid = newMid();
             const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
             NET_VIS.p1 = getVisSlot(1, nc1);
-            wrap.send({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
+            NET_NEO.p1 = sanitizeNeoCfg(getNeoSlotCfg(1));
+            wrap.send({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, nCfg1: NET_NEO.p1, nCfg2: NET_NEO.p2, dly: NET.delay, mid });
             startNetMatch(1, nc1, nc2, NET.delay, mid);
           } else {
             msg = '相手が再戦を希望（画面タップで承諾）';
@@ -740,6 +755,8 @@
         if (m.t === 'rematch_go') {
           if (m.v1) NET_VIS.p1 = m.v1;
           if (m.v2) NET_VIS.p2 = m.v2;
+          if (m.nCfg1) NET_NEO.p1 = sanitizeNeoCfg(m.nCfg1);
+          if (m.nCfg2) NET_NEO.p2 = sanitizeNeoCfg(m.nCfg2);
           startNetMatch(NET.side, Number(m.c1) || 0, Number(m.c2) || 0, Number(m.dly) || NET.delay, Number(m.mid) || 1);
           return;
         }
@@ -851,13 +868,15 @@
       if (!NET.active) return;
       NET.rematchSelf = 1;
       const myRemVis = getVisSlot(1, NET.myCid);
-      sendNet({ t: 'rematch_req', cid: NET.myCid, vis: myRemVis });
+      const myRemNeo = sanitizeNeoCfg(getNeoSlotCfg(1));
+      sendNet({ t: 'rematch_req', cid: NET.myCid, vis: myRemVis, neo: myRemNeo });
       if (NET.rematchPeer) {
         if (NET.side === 1) {
           const mid = newMid();
           const nc1 = NET.myCid, nc2 = NET.peerRematchCid >= 0 ? NET.peerRematchCid : cSel[1];
           NET_VIS.p1 = myRemVis;
-          sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, dly: NET.delay, mid });
+          NET_NEO.p1 = myRemNeo;
+          sendNet({ t: 'rematch_go', c1: nc1, c2: nc2, v1: NET_VIS.p1, v2: NET_VIS.p2, nCfg1: NET_NEO.p1, nCfg2: NET_NEO.p2, dly: NET.delay, mid });
           startNetMatch(1, nc1, nc2, NET.delay, mid);
         } else {
           msg = 'ホストの開始を待機中...';
@@ -907,26 +926,37 @@
       const packP = q => ({
         x: Math.round(q.x), y: Math.round(q.y), f: q.f, hp: q.hp, rhp: q.rhp, maxHp: q.maxHp || 10000, armFlash: q.armFlash || 0, g: q.g,
         s: q.s, t: q.t, dnMax: q.dnMax, fr: q.fr, cid: q.cid, c: q.c, n: q.n,
-        cr: q.cr, stock: q.stock, boomLv: q.boomLv || 0, pop: q.pop, popT: q.popT, cd: q.cd, dn: q.dn, cs: q.cs, pun: q.pun,
+        cr: q.cr, stock: q.stock, boomLv: q.boomLv || 0, evoT: q.evoT || 0, pop: q.pop, popT: q.popT, cd: q.cd, dn: q.dn, cs: q.cs, pun: q.pun,
         exGlow: q.exGlow, mKey: q.m ? q.m.k : null, thType: q.thType, thDur: q.thDur, thDir: q.thDir, thWin: q.thWin, w: q.w, cf: q.cf
       });
       const st = {
         P: packP(P), E: packP(E),
         fbs: fbs.map(b => ({ oId: b.o === P ? 1 : 2, kind: b.kind, x: Math.round(b.x), y: Math.round(b.y), dir: b.dir, wait: b.wait })),
-        rw: [rw[0], rw[1]], v1: NET_VIS.p1, v2: NET_VIS.p2, T, ph, msg, endType, winSide, cutT, cutTxt, cutCol, cutSide, cutCid, goT, pnT, FR
+        rw: [rw[0], rw[1]], v1: NET_VIS.p1, v2: NET_VIS.p2, nCfg1: NET_NEO.p1, nCfg2: NET_NEO.p2, T, ph, msg, endType, winSide, cutT, cutTxt, cutCol, cutSide, cutCid, goT, pnT, FR
       };
       NET.ws.send(JSON.stringify({ t: 'spec_state', st }));
     }
 
     function applySpectateState(st) {
       if (!st) return;
-      const applyP = (dst, src) => {
+      if (st.nCfg1) NET_NEO.p1 = sanitizeNeoCfg(st.nCfg1);
+      if (st.nCfg2) NET_NEO.p2 = sanitizeNeoCfg(st.nCfg2);
+      const applyP = (dst, src, nCfg) => {
         if (!src) return;
         if (dst.cid !== src.cid) { dst.cid = src.cid; dst.c = CHARS[src.cid].col; }
+        if (src.cid === NEO_CID) {
+          const sc = sanitizeNeoCfg(nCfg || dst.neoCfg);
+          dst.neoCfg = sc;
+          dst.neoProf = buildNeoProfile(sc);
+        } else {
+          dst.neoCfg = null;
+          dst.neoProf = null;
+        }
         Object.assign(dst, src);
-        dst.m = src.mKey ? CHARS[src.cid].M[src.mKey] : null;
+        const mt = getMoveTable(dst);
+        dst.m = src.mKey ? mt[src.mKey] : null;
       };
-      applyP(P, st.P); applyP(E, st.E);
+      applyP(P, st.P, NET_NEO.p1); applyP(E, st.E, NET_NEO.p2);
       cSel = [P.cid, E.cid];
       fbs = (st.fbs || []).map(b => ({ o: b.oId === 2 ? E : P, kind: b.kind, x: b.x, y: b.y, dir: b.dir, wait: b.wait }));
       if (st.rw) rw = [st.rw[0], st.rw[1]];
@@ -1104,10 +1134,10 @@
           rateBox.style.display = 'block';
           const stg = STORY_ROUTES[STORY.cid].stages[STORY.stageIdx];
           rateBox.innerHTML = wonMatch
-            ? `<div style="color:#ffd34d;font-weight:bold">📖 第${STORY.stageIdx + 1}/4章 勝利！ — ${escHtml(stg.place)}</div><div style="font-size:11px;color:#cbd5e1">相手：${escHtml(CHARS[stg.foe].fullName || CHARS[stg.foe].name)}（P(J) / Enter / ボタンでイベントへ）</div>`
-            : `<div style="color:#ff8787;font-weight:bold">📖 第${STORY.stageIdx + 1}/4章 敗北... — ${escHtml(stg.place)}</div><div style="font-size:11px;color:#cbd5e1">コンティニュー（再挑戦）で同じステージからやり直せます</div>`;
+            ? `<div style="color:#ffd34d;font-weight:bold">📖 第${STORY.stageIdx + 1}/${STORY_ROUTES[STORY.cid].stages.length}章 勝利！ — ${escHtml(stg.place)}</div><div style="font-size:11px;color:#cbd5e1">相手：${escHtml(CHARS[stg.foe].fullName || CHARS[stg.foe].name)}（P(J) / Enter / ボタンでイベントへ）</div>`
+            : `<div style="color:#ff8787;font-weight:bold">📖 第${STORY.stageIdx + 1}/${STORY_ROUTES[STORY.cid].stages.length}章 敗北... — ${escHtml(stg.place)}</div><div style="font-size:11px;color:#cbd5e1">コンティニュー（再挑戦）で同じステージからやり直せます</div>`;
         }
-        if (remBtn) remBtn.textContent = wonMatch ? (STORY.stageIdx >= 3 ? '✨ エンディングイベントへ ▶' : '📖 会話・次の章へ ▶') : '🔥 コンティニュー（再挑戦）';
+        if (remBtn) remBtn.textContent = wonMatch ? (STORY.stageIdx >= STORY_ROUTES[STORY.cid].stages.length - 1 ? '✨ エンディングイベントへ ▶' : '📖 会話・次の章へ ▶') : '🔥 コンティニュー（再挑戦）';
         if (quitBtn) quitBtn.textContent = '📖 ストーリー選択へ';
       } else {
         charBox.style.display = 'none';
@@ -1126,6 +1156,7 @@
         NET.myCid = cid;
         document.querySelectorAll('#resCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.rcid) === cid));
         document.querySelectorAll('#oCharRow .obtn').forEach(b => b.classList.toggle('sel', Number(b.dataset.cid) === cid));
+        if (cid === NEO_CID) openNeoModal(1);
       });
     });
 
@@ -1161,6 +1192,7 @@
         e.stopPropagation();
         NET.myCid = Number(btn.dataset.l1cid);
         syncLocal2PResUI();
+        if (NET.myCid === NEO_CID) openNeoModal(1);
       });
     });
     document.querySelectorAll('#resL2Row .obtn').forEach(btn => {
@@ -1170,6 +1202,7 @@
         if (v < 0) LOCAL_VS.c2Rand = 1;
         else { LOCAL_VS.c2Rand = 0; LOCAL_VS.c2 = v; }
         syncLocal2PResUI();
+        if (v === NEO_CID) openNeoModal(2);
       });
     });
     if ($('resVsCfgBtn')) {
@@ -1527,6 +1560,189 @@
       syncVisModal();
     });
 
+    // ===== v7.0.0: ネオ・サピエンス（ミメシス・クローヴ）ボディ＆SP技カスタム画面制御 =====
+    let neoEditSide = 1;
+    let neoDoneCallback = null;
+    const NEO_BODY_TRAITS = {
+      0: '標準射程K牽制・高速歩き(3.2)',
+      1: '最高速歩き(4.5)・5Pタメ技・2K→4P連携',
+      2: 'ハーフハート対空(4P)・バランス通常技',
+      3: '天墜脚(空中2K)・双旋5K・剛烈4P ※体力7200',
+      4: 'コンパクト通常技・対空アッパー(4P)',
+      5: '高体力8400・左手聖書P技＆右手巨大聖斧K技'
+    };
+    const NEO_SP_LABELS = [
+      ['NS', '5SP（ニュートラルSP）'],
+      ['FS', '6SP（前＋SP）'],
+      ['DS', '2SP（下＋SP）'],
+      ['BS', '4SP（後ろ＋SP）']
+    ];
+    function describeNeoSlotExtras(srcCid, slotKey) {
+      const src = CHARS[srcCid];
+      const M = src.M;
+      const tags = ['EX付'];
+      if (src.chKey === slotKey && src.chTo && M[src.chTo]) tags.push(`30Fタメ:${M[src.chTo].n}`);
+      if (slotKey === 'NS' && M.NSP && M.NSK) tags.push('P:プレス/K:ダイブ投');
+      if (slotKey === 'DS' && M.DSP) tags.push('当て身反撃付');
+      if (slotKey === 'BS' && M.XBSP && M.XBSK) tags.push('EX派生 P中段/K下段');
+      return tags.join('・');
+    }
+    function syncAllNeoQuickBars() {
+      const renderBar = (elId, show, side, label) => {
+        const el = $(elId);
+        if (!el) return;
+        if (!show) { el.style.display = 'none'; return; }
+        el.style.display = 'block';
+        const cfg = getNeoSlotCfg(side);
+        el.innerHTML = `<div class="neo-quick-bar">
+          <span>🧬 <b>${label}構成：</b>${escHtml(formatNeoSummary(cfg, false))}</span>
+          <button class="vbtn" type="button" data-open-neo="${side}" style="border-color:#00e5ff;color:#7df9ff">🧬 ボディ＆SP技を変更</button>
+        </div>`;
+        const btn = el.querySelector('button[data-open-neo]');
+        if (btn) btn.addEventListener('pointerdown', e => { e.stopPropagation(); openNeoModal(side); });
+      };
+      renderBar('tNeoBar1', cSel[0] === NEO_CID, 1, '1P');
+      renderBar('tNeoBar2', cSel[1] === NEO_CID, 2, '2P');
+      renderBar('vsNeoBar1', NET.myCid === NEO_CID, 1, '1P');
+      renderBar('vsNeoBar2', !LOCAL_VS.c2Rand && LOCAL_VS.c2 === NEO_CID, 2, (typeof resolveEffectiveVsCpu === 'function' && resolveEffectiveVsCpu()) ? 'CPU' : '2P');
+      renderBar('oNeoBar', NET.myCid === NEO_CID, 1, 'オンライン');
+    }
+    function applyNeoCfgLive() {
+      saveNeoCfg();
+      if (!NET.active && !LOCAL_VS.active) {
+        setChars();
+        resetTrainingPos(1);
+      }
+      syncAllNeoQuickBars();
+      if ($('vs1') && $('vs1').classList.contains('open')) syncVs1Modal();
+    }
+    function renderNeoModal() {
+      const cfg = getNeoSlotCfg(neoEditSide);
+      const prof = buildNeoProfile(cfg);
+      const badge = $('neoSideBadge');
+      if (badge) badge.textContent = neoEditSide === 2 ? '2P / CPU カスタム' : '1P カスタム';
+      const sumBox = $('neoSummaryBox');
+      if (sumBox) {
+        const bChar = CHARS[prof.cfg.body];
+        sumBox.innerHTML = `<div><b style="color:#7df9ff">現在の模倣ステータス：</b>ベース体躯 <b>${escHtml(bChar.fullName)}</b> ／ 最大HP <b style="color:#ffe250">${prof.maxHp}</b>（元の80%） ／ 歩き速度 <b>${prof.spd}</b> ／ GB：<b>${escHtml(prof.M.GB.n)}</b>${prof.M.JDK ? ` ／ 空中↓+K：<b>${escHtml(prof.M.JDK.n)}</b>` : ''}</div>
+          <div style="color:#b8f4ff;margin-top:2px">SP構成：<b>5SP</b> ${escHtml(prof.M.NS.n)} ／ <b>6SP</b> ${escHtml(prof.M.FS.n)} ／ <b>2SP</b> ${escHtml(prof.M.DS.n)} ／ <b>4SP</b> ${escHtml(prof.M.BS.n)}</div>`;
+      }
+      const bGrid = $('neoBodyGrid');
+      if (bGrid) {
+        let html = '';
+        for (let bc = 0; bc < 6; bc++) {
+          const ch = CHARS[bc];
+          const hp80 = Math.round(((ch.maxHp || 10000) * 0.8) / 10) * 10;
+          const isSel = prof.cfg.body === bc;
+          html += `<button type="button" class="neo-bcard${isSel ? ' sel' : ''}" data-nbody="${bc}">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <b style="color:${ch.col}">${escHtml(ch.name)}（${escHtml(ch.fullName.split('・')[0])}）</b>
+              <span style="font-weight:bold;color:#ffe250">HP ${hp80}</span>
+            </div>
+            <div style="font-size:10.5px;color:#9fb0cc;margin-top:2px">${escHtml(NEO_BODY_TRAITS[bc] || '')}</div>
+          </button>`;
+        }
+        bGrid.innerHTML = html;
+        bGrid.querySelectorAll('button[data-nbody]').forEach(b => {
+          b.addEventListener('pointerdown', () => {
+            cfg.body = Number(b.dataset.nbody);
+            Object.assign(cfg, sanitizeNeoCfg(cfg));
+            applyNeoCfgLive();
+            renderNeoModal();
+            se('chg');
+          });
+        });
+      }
+      const spArea = $('neoSpArea');
+      if (spArea) {
+        spArea.innerHTML = NEO_SP_LABELS.map(([sk, sTitle]) => {
+          let btns = '';
+          for (let sc = 0; sc < 6; sc++) {
+            const ch = CHARS[sc];
+            const mv = ch.M[sk];
+            const isSel = prof.cfg[sk] === sc;
+            const exInfo = describeNeoSlotExtras(sc, sk);
+            btns += `<button type="button" class="neo-sp-btn${isSel ? ' sel' : ''}" data-nslot="${sk}" data-nsrc="${sc}">
+              <div><span style="color:${ch.col};font-weight:bold">[${escHtml(ch.name.replace('キャラ', ''))}]</span> <b>${escHtml(mv ? mv.n : sk)}</b></div>
+              <div style="font-size:10px;color:#94a3b8">${escHtml(exInfo)}</div>
+            </button>`;
+          }
+          return `<div class="neo-sp-row">
+            <div style="font-size:11px;font-weight:bold;color:#ffd34d">${sTitle}</div>
+            <div class="neo-sp-grid">${btns}</div>
+          </div>`;
+        }).join('');
+        spArea.querySelectorAll('button[data-nslot]').forEach(b => {
+          b.addEventListener('pointerdown', () => {
+            const sk = b.dataset.nslot;
+            cfg[sk] = Number(b.dataset.nsrc);
+            Object.assign(cfg, sanitizeNeoCfg(cfg));
+            applyNeoCfgLive();
+            renderNeoModal();
+            se('chg');
+          });
+        });
+      }
+      const doneBtn = $('neoDoneBtn');
+      if (doneBtn) {
+        doneBtn.textContent = neoDoneCallback ? '✅ この構成で決定して開始！' : '✅ この構成で決定';
+      }
+    }
+    function openNeoModal(side = 1, onDone = null) {
+      neoEditSide = side === 2 ? 2 : 1;
+      neoDoneCallback = typeof onDone === 'function' ? onDone : null;
+      renderNeoModal();
+      $('neoModal').classList.add('open');
+    }
+    if ($('neoDoneBtn')) {
+      $('neoDoneBtn').addEventListener('pointerdown', () => {
+        applyNeoCfgLive();
+        $('neoModal').classList.remove('open');
+        se('chg');
+        const cb = neoDoneCallback;
+        neoDoneCallback = null;
+        if (cb) cb();
+      });
+    }
+    if ($('neoRandBtn')) {
+      $('neoRandBtn').addEventListener('pointerdown', () => {
+        const cfg = getNeoSlotCfg(neoEditSide);
+        const r6 = () => Math.floor(Math.random() * 6);
+        Object.assign(cfg, { body: r6(), NS: r6(), FS: r6(), DS: r6(), BS: r6() });
+        applyNeoCfgLive();
+        renderNeoModal();
+        se('chg');
+      });
+    }
+    if ($('neoPresetBalBtn')) {
+      $('neoPresetBalBtn').addEventListener('pointerdown', () => {
+        Object.assign(getNeoSlotCfg(neoEditSide), { body: 0, NS: 0, FS: 3, DS: 4, BS: 4 });
+        applyNeoCfgLive(); renderNeoModal(); se('chg');
+      });
+    }
+    if ($('neoPresetRushBtn')) {
+      $('neoPresetRushBtn').addEventListener('pointerdown', () => {
+        Object.assign(getNeoSlotCfg(neoEditSide), { body: 1, NS: 4, FS: 4, DS: 1, BS: 3 });
+        applyNeoCfgLive(); renderNeoModal(); se('chg');
+      });
+    }
+    if ($('neoPresetZoneBtn')) {
+      $('neoPresetZoneBtn').addEventListener('pointerdown', () => {
+        Object.assign(getNeoSlotCfg(neoEditSide), { body: 5, NS: 0, FS: 5, DS: 5, BS: 5 });
+        applyNeoCfgLive(); renderNeoModal(); se('chg');
+      });
+    }
+    if ($('neoVisOpenBtn')) {
+      $('neoVisOpenBtn').addEventListener('pointerdown', () => {
+        $('neoModal').classList.remove('open');
+        visEditSide = neoEditSide;
+        visEditCid = NEO_CID;
+        syncVisModal();
+        $('visModal').classList.add('open');
+      });
+    }
+    syncAllNeoQuickBars();
+
     // ===== チュートリアル一覧モーダル＆ガイドバー制御 =====
     function openTutModal() {
       $('tb').classList.remove('open');
@@ -1620,7 +1836,19 @@
     /* ======================= 変更内容（設定⚙ → 📝 変更内容） ======================= */
     const CHANGELOG = [
       {
-        v: GAME_VER, date: '2026/12/03', items: [
+        v: GAME_VER, date: '2026/12/19', items: [
+          '<b>メジャーアップデート v7.0.0：7人目の新キャラクター「ミメシス・クローヴ（ネオ・サピエンス / 進化キャラ）」参戦！</b>：人体研究と模倣技術で肉体を自在に作り変え、自らを「進化者」と称して人類を見下すマッドサイエンティスト（人体実験の黒幕にして、中央政府に従順な道具として利用される皮肉な宿命を背負う男）',
+          '<b>自由模倣ビルドシステム（ボディ1枠＋SP技4枠）</b>：キャラ選択直後の専用カスタム画面で、<b>6キャラからボディを1つ選択</b>（基礎体力80%・通常技・ジャンプ攻撃・移動速度・ガードブレイク・投げをコピー）し、<b>SP技4枠（5SP / 6SP / 2SP / 4SP）を同じコマンド枠から制限なしで自由組み合わせ</b>可能（EX版・派生技・30Fタメ技も自動セット／コマンド入力1.2倍は除外／通常時は模倣ペナルティとして威力80%）',
+          '<b>固定超必殺技『完全進化』（4ゲージ・12秒間覚醒）</b>：発動から<b>12秒間</b>、①<b>6技目強制ダウン無効</b> ②<b>コンボ最低補正1%保証</b> ③<b>模倣80%ペナルティ完全解除（100%復元）＋ダメージ1.2倍</b>となる超覚醒強化を実装！',
+          '<b>オンライン対戦同期・外見カスタム・全6章ストーリーモード対応</b>：カスタム構成はオンラインロールバック通信・観戦でも完全同期され、見た目は性能と無関係に自由カスタム可能。ミメシス視点の全6章ストーリーモードも追加しました'
+        ]
+      },
+      {
+        v: '6.3.0', date: '2026/12/18', items: [
+          '<b>リザルト画面に勝者バナーを追加</b>：勝利キャラのカットイン画像・1P/2P/CPU表示・ラウンドスコアを表示（オンラインでは YOU WIN / YOU LOSE、ストーリーでは VICTORY / DEFEAT、引き分けは DRAW GAME）',
+          '<b>1VS1モードモーダルに対戦カード（VSプレビュー）を追加</b>：1P・2Pのキャラ画像と名前（2Pランダム選択時は「？」表示）を確認できるようになりました',
+          '<b>設定に画質（DPR）切替ボタンを追加</b>：描画解像度を設定画面から変更できます',
+          '<b>超必殺（SA3）演出を強化</b>：メリル「断罪」、ロベル「ファイナル・ブレイカー」、ゼファー、ジン、ニコラスの演出を追加・調整。打撃ロック超必殺は初段で即K.O.しないよう調整しました',
           'このゲームは通常技が強すぎたのでなり短くしました(全キャラクター)',
           'そしてロベル・ルイーダのサマソヒット後の攻めが異常にリターンが出るため、ヒット後距離を離すようにしました。ノクス・ナイブスは、スラを少し弱くしました',
           '超必殺は掴み属性であってもコンボに組み込めるようにしました',

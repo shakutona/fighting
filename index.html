@@ -90,6 +90,7 @@
         <button class="obtn" data-rcid="3" style="padding:5px 9px;font-size:11.5px">修羅キャラ</button>
         <button class="obtn" data-rcid="4" style="padding:5px 9px;font-size:11.5px">疾風キャラ</button>
         <button class="obtn" data-rcid="5" style="padding:5px 9px;font-size:11.5px">聖斧キャラ</button>
+        <button class="obtn" data-rcid="6" style="padding:5px 9px;font-size:11.5px;border-color:#00e5ff;color:#7df9ff">🧬進化キャラ</button>
       </div>
     </div>
     <div id="resLocal2PBox" style="display:none;width:100%;text-align:center">
@@ -110,6 +111,7 @@
         <button class="obtn" data-l1cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
         <button class="obtn" data-l1cid="4" style="padding:4px 8px;font-size:11px">疾風</button>
         <button class="obtn" data-l1cid="5" style="padding:4px 8px;font-size:11px">聖斧</button>
+        <button class="obtn" data-l1cid="6" style="padding:4px 8px;font-size:11px;border-color:#00e5ff;color:#7df9ff">🧬進化</button>
       </div>
       <div id="resL2Lbl" style="font-size:11px;color:#ff6b6b;margin-bottom:3px">2Pキャラ（←/→・パッド2←→）</div>
       <div class="orow" id="resL2Row" style="justify-content:center;margin-bottom:4px">
@@ -119,6 +121,7 @@
         <button class="obtn" data-l2cid="3" style="padding:4px 8px;font-size:11px">修羅</button>
         <button class="obtn" data-l2cid="4" style="padding:4px 8px;font-size:11px">疾風</button>
         <button class="obtn" data-l2cid="5" style="padding:4px 8px;font-size:11px">聖斧</button>
+        <button class="obtn" data-l2cid="6" style="padding:4px 8px;font-size:11px;border-color:#00e5ff;color:#7df9ff">🧬進化</button>
         <button class="obtn" data-l2cid="-1" style="padding:4px 8px;font-size:11px">🎲</button>
       </div>
       <div id="resLocalHint" style="font-size:10.5px;color:#ffd34d">1P: P(J) ／ 2P: P(Z) ／ パッドP ／ Enter で即再戦</div>
@@ -186,7 +189,9 @@
         <button class="obtn" data-c1="3">修羅キャラ</button>
         <button class="obtn" data-c1="4">疾風キャラ</button>
         <button class="obtn" data-c1="5">聖斧キャラ</button>
+        <button class="obtn" data-c1="6" style="border-color:#00e5ff;color:#7df9ff">🧬 進化キャラ</button>
       </div>
+      <div id="tNeoBar1" style="display:none;margin-top:5px"></div>
       <div class="olbl">2P（ダミー）キャラ</div>
       <div class="orow" id="tC2Row">
         <button class="obtn" data-c2="0">弾キャラ</button>
@@ -195,7 +200,9 @@
         <button class="obtn" data-c2="3">修羅キャラ</button>
         <button class="obtn" data-c2="4">疾風キャラ</button>
         <button class="obtn" data-c2="5">聖斧キャラ</button>
+        <button class="obtn" data-c2="6" style="border-color:#00e5ff;color:#7df9ff">🧬 進化キャラ</button>
       </div>
+      <div id="tNeoBar2" style="display:none;margin-top:5px"></div>
       <div class="olbl">リセット時の開始位置</div>
       <div class="orow" id="tPosRow">
         <button class="obtn sel" data-pos="0">中央</button>
@@ -334,7 +341,9 @@
         <button class="obtn" data-vc1="3">修羅キャラ</button>
         <button class="obtn" data-vc1="4">疾風キャラ</button>
         <button class="obtn" data-vc1="5">聖斧キャラ</button>
+        <button class="obtn" data-vc1="6" style="border-color:#00e5ff;color:#7df9ff">🧬 進化キャラ</button>
       </div>
+      <div id="vsNeoBar1" style="display:none;margin-bottom:8px"></div>
       <div class="olbl" style="margin-bottom:4px"><span id="vsC2Title">CPU キャラクター</span> <span id="vsC2Role" style="color:#ff922b;margin-left:6px"></span></div>
       <div class="orow" id="vsC2Row">
         <button class="obtn" data-vc2="0">弾キャラ</button>
@@ -343,8 +352,10 @@
         <button class="obtn" data-vc2="3">修羅キャラ</button>
         <button class="obtn" data-vc2="4">疾風キャラ</button>
         <button class="obtn" data-vc2="5">聖斧キャラ</button>
+        <button class="obtn" data-vc2="6" style="border-color:#00e5ff;color:#7df9ff">🧬 進化キャラ</button>
         <button class="obtn" data-vc2="-1">🎲 ランダム</button>
       </div>
+      <div id="vsNeoBar2" style="display:none;margin-top:6px"></div>
     </div>
 
     <div class="ocard">
@@ -400,7 +411,9 @@
         <button class="obtn" data-cid="3">修羅キャラ</button>
         <button class="obtn" data-cid="4">疾風キャラ</button>
         <button class="obtn" data-cid="5">聖斧キャラ</button>
+        <button class="obtn" data-cid="6" style="border-color:#00e5ff;color:#7df9ff">🧬 進化キャラ</button>
       </div>
+      <div id="oNeoBar" style="display:none;margin-top:6px"></div>
       <div id="oCharRateInfo" style="font-size:11.5px;color:#ffd34d;margin-top:6px;background:#131622;border:1px solid #353b52;border-radius:8px;padding:6px 9px"></div>
       <div style="margin-top:8px" class="orow" id="oDlyRow">
         <span style="font-size:12px;color:#b8bfd8">入力遅延：</span>
@@ -524,6 +537,7 @@
           <button class="vbtn" data-vcid="3">修羅</button>
           <button class="vbtn" data-vcid="4">疾風</button>
           <button class="vbtn" data-vcid="5">聖斧</button>
+          <button class="vbtn" data-vcid="6">🧬進化</button>
         </div>
       </div>
       <canvas id="visPreview" width="420" height="132"></canvas>
@@ -721,6 +735,7 @@
         <button class="vbtn" data-rankcid="3">修羅キャラ</button>
         <button class="vbtn" data-rankcid="4">疾風キャラ</button>
         <button class="vbtn" data-rankcid="5">聖斧キャラ</button>
+        <button class="vbtn" data-rankcid="6">🧬進化キャラ</button>
         <button class="vbtn" id="rankReloadBtn" style="margin-left:auto">🔄 更新</button>
       </div>
       <div id="rankMyCard" style="background:#131622;border:1px solid #444960;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;line-height:1.55"></div>
@@ -732,15 +747,52 @@
     </div>
   </div>
 
+  <!-- v7.0.0: ネオ・サピエンス（ミメシス・クローヴ）ボディ＆SP技カスタム画面 -->
+  <div id="neoModal">
+    <div class="modal-box" style="width:min(96vw,700px);border-color:#00e5ff">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <div>
+          <span style="font-size:15.5px;font-weight:bold;color:#7df9ff">🧬 ネオ・サピエンス 模倣ビルド構築</span>
+          <span id="neoSideBadge" style="font-size:11px;font-weight:bold;background:rgba(0,229,255,.16);color:#00e5ff;border:1px solid #00e5ff;border-radius:999px;padding:2px 8px;margin-left:6px">1P カスタム</span>
+        </div>
+        <div class="orow">
+          <button class="vbtn" id="neoPresetBalBtn" title="バランス万能型">⚡ 万能型</button>
+          <button class="vbtn" id="neoPresetRushBtn" title="高速突進＆コマ投げ型">🔥 突進二択型</button>
+          <button class="vbtn" id="neoPresetZoneBtn" title="遠距離制圧＆回復型">🛡 要塞砲台型</button>
+          <button class="vbtn" id="neoRandBtn" style="border-color:#ffd34d;color:#ffd34d">🎲 ランダム</button>
+          <button class="vbtn" id="neoVisOpenBtn" style="border-color:#c07aff;color:#e0b8ff">🎨 見た目</button>
+        </div>
+      </div>
+      <div id="neoSummaryBox" class="neo-sum-box"></div>
+
+      <div class="neo-sec-ttl">1. ボディを選択（6体から1つ — 体力80%・通常技・ジャンプ技・移動速度・GBをコピー）</div>
+      <div id="neoBodyGrid" class="neo-body-grid"></div>
+
+      <div class="neo-sec-ttl" style="margin-top:9px">2. SP技 4枠を自由選択（同じコマンド枠から制限なしで選択 ／ EX版・派生技・30Fタメ技も自動セット ／ 通常時威力80%）</div>
+      <div id="neoSpArea" class="neo-sp-area"></div>
+
+      <div class="neo-sup-box">
+        <div><b style="color:#7df9ff">★固定超必殺技：『完全進化』</b>（4ゲージ全消費 ／ <b>12秒間覚醒</b>）</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:2px">
+          ① <b>6技目強制ダウン無効</b>（地上コンボが6技目以降も継続） ／ ② <b>コンボ最低補正 1%</b>保証 ／ ③ <b>模倣80%ペナルティ完全解除（100%復元）＋ ダメージ1.2倍！</b>
+        </div>
+      </div>
+
+      <div class="orow" style="margin-top:10px;justify-content:flex-end;gap:8px">
+        <button class="obtn pri big" id="neoDoneBtn" style="border-color:#00e5ff;background:#0a3647;color:#7df9ff;font-weight:bold">✅ この構成で決定</button>
+      </div>
+    </div>
+  </div>
+
   <!-- v6.0.0: ストーリーモード選択モーダル -->
   <div id="storyModal">
     <div class="modal-box" style="width:min(96vw,680px);border-color:#f2c94c">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span style="font-size:16px;font-weight:bold;color:#ffe066">📖 ストーリーモード — タナヴェ・コア巡る6人の宿命</span>
+        <span style="font-size:16px;font-weight:bold;color:#ffe066">📖 ストーリーモード — タナヴェ・コア巡る7人の宿命</span>
         <button class="obtn" id="storyCloseBtn" style="padding:4px 10px;font-size:12px">閉じる</button>
       </div>
       <div style="font-size:11.5px;color:#cbd5e1;background:#121522;border:1px solid #353b52;border-radius:9px;padding:8px 10px;line-height:1.55;margin-bottom:8px">
-        中心都市<b>タナヴェ</b>に眠る無限動力源<b>「タナヴェ・コア」</b>。軍事活用を目論む<b>政府（ノベム）</b>、聖遺物として崇めつつ腐敗する<b>教会（セムバ）</b>、利権を貪る<b>貴族（ガスタ）</b>、そして霧の武術都市<b>プテム</b>——三つ巴の陰謀の中、6人の闘士が交錯する全4章アーケードストーリー！
+        中心都市<b>タナヴェ</b>に眠る無限動力源<b>「タナヴェ・コア」</b>。軍事活用と禁忌の人体実験を進める<b>政府（ノベム）</b>、聖遺物として崇めつつ腐敗する<b>教会（セムバ）</b>、利権を貪る<b>貴族（ガスタ）</b>、そして霧の武術都市<b>プテム</b>——陰謀の渦中、7人の宿命が交錯する全6章アーケードストーリー！
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
         <div class="orow" id="storyDiffRow">
@@ -749,7 +801,7 @@
           <button class="vbtn sel" data-sdiff="normal">標準 (Lv.3〜6)</button>
           <button class="vbtn" data-sdiff="hard">熟練 (Lv.5〜8)</button>
         </div>
-        <span id="storyClearCount" style="font-size:11.5px;font-weight:bold;color:#38d9a9">クリア状況：0 / 6 人</span>
+        <span id="storyClearCount" style="font-size:11.5px;font-weight:bold;color:#38d9a9">クリア状況：0 / 7 人</span>
       </div>
       <div class="story-grid" id="storyCharGrid"></div>
       <div id="storySelDetail" style="margin-top:9px;background:#131624;border:1px solid #3d445e;border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.55"></div>

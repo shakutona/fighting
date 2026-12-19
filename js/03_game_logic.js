@@ -1,9 +1,13 @@
     // 【フェーズ1】状態進行・移動・入力解決（1P/2P両者の行動・無敵・ガード姿勢を先に確定）
     function stepAction(p, o, i) {
-      const C0 = CHARS[p.cid], M = C0.M;
+      const C0 = CHARS[p.cid], M = getMoveTable(p);
+      if (p.evoT > 0) {
+        p.evoT--;
+        if (p.evoT === 0) pop(p, '完全進化 終了');
+      }
       if (p.wakeupBuf && --p.wakeupBuf.ttl <= 0) p.wakeupBuf = null;
       if (p.popT > 0) p.popT--;
-      if (p.supCd > 0) p.supCd--;
+      if (p.supCd > 0 && !(p.cid === NEO_CID && p.evoT > 0)) p.supCd--;
       if (p.exGlow > 0) p.exGlow--;
       if (p.armFlash > 0) p.armFlash--;
       if (p.pullAnimT > 0) p.pullAnimT--;
@@ -54,21 +58,30 @@
         case 'ch': {
           p.cf++; p.fr++;
           const CHARGE_NEED_FRAMES = 30;
-          const canCharge = !(p.cid === 2 && p.stock <= 0);
+          const baseKey = (p.m && p.m.k) ? p.m.k : C0.chKey;
+          const toKey = getChargeTargetKey(p, baseKey) || C0.chTo;
+          const canCharge = !(fighterUsesBoomStock(p) && p.m && p.m.stockAdd && p.stock <= 0);
           if (canCharge && p.cf === CHARGE_NEED_FRAMES) { se('chg'); pop(p, '最大タメ完了！') }
           resolveInput(p, i);
           if (p.s !== 'ch') break;
-          const held = C0.chKey === 'NP' ? i.h.P : i.h.S;
-          if (!held) go(p, (canCharge && p.cf >= CHARGE_NEED_FRAMES) ? M[C0.chTo] : M[C0.chKey]);
+          const held = baseKey === 'NP' ? i.h.P : i.h.S;
+          if (!held) go(p, (canCharge && p.cf >= CHARGE_NEED_FRAMES && M[toKey]) ? M[toKey] : M[baseKey]);
           break;
         }
         case 'js':
-          if (--p.t <= 0) { p.s = 'air'; p.vy = TUNE.jumpVy; p.vx = p.jx * TUNE.jumpAirSpeed * p.f }
+          if (--p.t <= 0) {
+            const inEvoJump = (p.cid === NEO_CID && p.evoT > 0);
+            p.s = 'air';
+            p.vy = inEvoJump ? TUNE.jumpVy * 1.7 : TUNE.jumpVy;
+            p.vx = p.jx * (inEvoJump ? TUNE.jumpAirSpeed * 1.85 : TUNE.jumpAirSpeed) * p.f;
+          }
           break;
         case 'air':
           resolveInput(p, i);
           if (p.s !== 'air') break;
-          p.x += p.vx; p.vy += TUNE.jumpGravity; p.y += p.vy;
+          p.x += p.vx;
+          p.vy += (p.cid === NEO_CID && p.evoT > 0) ? TUNE.jumpGravity * 2.4 : TUNE.jumpGravity;
+          p.y += p.vy;
           if (p.y >= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i) }
           break;
         case 'bstep':
@@ -199,7 +212,7 @@
                   if (p.fr === 128) { se('chg'); SHK = Math.max(SHK, 9); } // 『断 罪』表示ドン！
                 } else if (p.fr === 152) {
                   const preDmg = m._lockPreDmg || 0;
-                  const totDmg = m._lockDmg || 4000;
+                  const totDmg = (m._lockDmg !== undefined ? m._lockDmg : 4000);
                   const finDmg = Math.max(0, totDmg - preDmg);
                   if (finDmg > 0) {
                     def.hp -= finDmg;
@@ -299,7 +312,7 @@
                 def.f = dir;
                 if (p.fr === 162) {
                   const preDmg = m._lockPreDmg || 0;
-                  const totDmg = m._lockDmg || 4300;
+                  const totDmg = (m._lockDmg !== undefined ? m._lockDmg : 4300);
                   const finDmg = Math.max(0, totDmg - preDmg);
                   if (finDmg > 0) {
                     def.hp -= finDmg;
@@ -453,8 +466,10 @@
                 def.cd = 0;
                 def.rhp = def.hp;
               }
-              const comboScale = inComboThrow ? Math.max(TUNE.superMinScale, TUNE.comboScale[Math.min(def.cmb - 1, TUNE.comboScale.length - 1)]) : 1;
-              const dmg = Math.round(m.d * comboScale * (def.pun ? TUNE.counterDmgMul : 1) * (p.cmdBonus ? TUNE.cmdDmgMul : 1) * getDefDmgMul(def));   // パニッシュ・コマンド入力・コンボ・特殊Lv防御でダメージ補正
+              const inEvoTh = (p.cid === NEO_CID && p.evoT > 0);
+              const minThScale = (m.k === 'SUP') ? TUNE.superMinScale : (inEvoTh ? NEO_EVO_MIN_SCALE : 0);
+              const comboScale = inComboThrow ? Math.max(minThScale, TUNE.comboScale[Math.min(def.cmb - 1, TUNE.comboScale.length - 1)]) : 1;
+              const dmg = Math.round(m.d * comboScale * getAtkDmgMul(p) * (def.pun ? TUNE.counterDmgMul : 1) * (p.cmdBonus ? TUNE.cmdDmgMul : 1) * getDefDmgMul(def));   // パニッシュ・コマンド入力・コンボ・模倣/完全進化・特殊Lv防御でダメージ補正
               def.hp -= dmg;
               def.g = Math.min(4, def.g + dmg / TUNE.gaugePerDamage);
               def.cd += dmg; def.dn = def.cmb; def.cs = 90;   // ダメージ表示（「N技コンボ / 合計ダメージ」）
@@ -478,16 +493,16 @@
                 p.g = Math.min(4, p.g + st);
                 drainPop = 'ゲージ強奪！';
               }
-              if (p.cid === 2 && m.hitStockMax) {
+              if (fighterUsesBoomStock(p) && m.hitStockMax) {
                 p.stock = 4;
                 drainPop = drainPop ? '強奪＆弾MAX' : '弾MAX';
                 se('chg');
-              } else if (p.cid === 2 && m.hitStockAdd) {
+              } else if (fighterUsesBoomStock(p) && m.hitStockAdd) {
                 p.stock = Math.min(4, p.stock + m.hitStockAdd);
                 drainPop = drainPop ? `強奪＆弾+${m.hitStockAdd}` : `弾+${m.hitStockAdd}`;
                 se('chg');
               }
-              if (p.cid === 2 && m.hitLvAdd) {
+              if (fighterUsesBoomStock(p) && m.hitLvAdd) {
                 p.boomLv = Math.min(3, (p.boomLv || 0) + m.hitLvAdd);
                 const lvTxt = p.boomLv >= 3 ? '弾Lv3(MAX)!' : `弾Lv${p.boomLv}!`;
                 drainPop = drainPop ? `${drainPop} ${lvTxt}` : lvTxt;
@@ -531,7 +546,7 @@
             } else if (m.fb) {
               p.x += p.vx; p.vy = p.vy * 0.72 + TUNE.jumpGravity * 0.55; p.y += p.vy;
             } else {
-              p.x += p.vx; p.vy += TUNE.jumpGravity; p.y += p.vy;
+              p.x += p.vx; p.vy += (p.cid === NEO_CID && p.evoT > 0) ? TUNE.jumpGravity * 2.4 : TUNE.jumpGravity; p.y += p.vy;
             }
             if (p.y >= 0) { p.y = 0; p.vy = 0; p.vx = 0; p.airUsed = 0; p.airFbUsed = 0; p.s = 'i'; syncGuardState(p, o, i); break }
           }
@@ -651,7 +666,8 @@
             p.fbFired = 1;
             const mh = p.maxHp || 10000;
             const prevHp = p.hp;
-            p.hp = Math.min(mh, p.hp + m.heal);
+            const healAmt = Math.round(m.heal * getAtkDmgMul(p));
+            p.hp = Math.min(mh, p.hp + healAmt);
             p.rhp = Math.max(p.rhp, p.hp);
             const gained = p.hp - prevHp;
             pop(p, gained > 0 ? `† HEAL +${gained} †` : '† HP FULL †');
@@ -664,7 +680,7 @@
           if (m.stockMax && p.fr >= m.s && !p.fbFired) { p.stock = 4; pop(p, 'ストック MAX!'); se('chg'); p.fbFired = 1; p.hit = 1 }
           if (m.fb && p.fr >= m.s && !p.fbFired) {
             p.fbFired = 1;
-            if (m.needStock && p.cid === 2) {
+            if (m.needStock && fighterUsesBoomStock(p)) {
               if (p.stock > 0) p.stock--;
               else { p.hit = 1; break; }
             }
@@ -686,7 +702,8 @@
           if (p.y >= 0) {
             p.y = 0;
             addSpark(p.x, G - 4, 'rgba(255,255,255,.45)');
-            if (p.spinStun > 0 && !p.spinKd) {
+            // 着地後に硬直だけ残って無防備になる(無駄被弾)のを防ぐため、常にダウンさせる
+            if (false && p.spinStun > 0 && !p.spinKd) {
               // 通常ヒット(kdなし)：地上ヒットと同じ硬直の残りで復帰（ダウンしない）
               const remain = p.spinStun - p.fr;
               p.vx = 0; p.vy = 0; p.cr = 0;
@@ -927,7 +944,7 @@
           pop(o, 'ゲージ減少！');
         }
         const rawChip = (fbSpec && fbSpec.chip) || m.chip || 0;
-        const chip = rawChip > 0 ? Math.round(rawChip * getDefDmgMul(o)) : 0;
+        const chip = rawChip > 0 ? Math.round(rawChip * getAtkDmgMul(p) * getDefDmgMul(o)) : 0;
         if (chip > 0) {
           o.rhp = o.hp;
           o.hp -= chip;
@@ -969,7 +986,7 @@
       // ★当て身判定（打撃・飛び道具のみ成立。通常投げ・コマ投げ・ガードブレイクは貫通）
       const isParryActive = o.s === 'atk' && o.m && o.m.parry && o.fr >= o.m.parryStart && o.fr <= o.m.parryEnd;
       if (isParryActive && !m.gb && !m.th) {
-        const nxt = CHARS[o.cid].M[o.m.parryTo];
+        const nxt = getMoveTable(o)[o.m.parryTo];
         if (nxt) {
           o.f = p.x >= o.x ? 1 : -1;
           o.y = 0; o.vy = 0; o.vx = 0; o.cr = 0;
@@ -994,7 +1011,7 @@
       const upperOk = !(o.m && o.m.upperArmor) || m.h !== 'l'; // 上半身アーマーは下段以外に有効
       const hasArmor = o.s === 'atk' && o.m && o.armLeft > 0 && o.fr >= armorMinFr && o.fr < armorEndFr && upperOk;
       if (hasArmor && (!m.gb || isGbCounter) && m.k !== 'SUP' && !(fbSpec && fbSpec.beam)) {
-        const dmArm = Math.round(m.d * cmdMul * getDefDmgMul(o));
+        const dmArm = Math.round(m.d * cmdMul * getAtkDmgMul(p) * getDefDmgMul(o));
         o.armLeft--;
         o.armFlash = isGbCounter ? 14 : 10;
         if (isGbCounter && o.fr < 4) o.fr = 4; // ギリギリ反応のGB返しでも相手の後隙に確実に反撃が届くよう補正
@@ -1036,9 +1053,11 @@
       o.lsid = sid;
       const n = o.cmb - 1;
       const COMBO_LAST = TUNE.comboScale.length - 1;   // 配列の最後の段で強制ダウン
+      const inEvo = (p.cid === NEO_CID && p.evoT > 0);
       let scale = TUNE.comboScale[Math.min(n, COMBO_LAST)];
-      if ((m.k === 'SUP' || (fbSpec && fbSpec.beam)) && scale < TUNE.superMinScale && n < COMBO_LAST) scale = TUNE.superMinScale;
-      const dm = Math.round(m.d * scale * (o.pun ? TUNE.counterDmgMul : 1) * cmdMul * getDefDmgMul(o));
+      if ((m.k === 'SUP' || (fbSpec && fbSpec.beam)) && scale < TUNE.superMinScale) scale = TUNE.superMinScale;
+      if (inEvo && scale < NEO_EVO_MIN_SCALE) scale = NEO_EVO_MIN_SCALE;
+      const dm = Math.round(m.d * scale * getAtkDmgMul(p) * (o.pun ? TUNE.counterDmgMul : 1) * cmdMul * getDefDmgMul(o));
       o.cd += dm; o.dn = o.cmb; o.cs = 90;
       if (o.pun && n === 0) triggerPunishDopamine(p, o, false);
 
@@ -1076,7 +1095,8 @@
 
 
       const forceSpin = !!m.spinLaunch;
-      if ((wasAir || forceSpin) && n < COMBO_LAST && (o.s !== 'spin' || o.spinHits < (o.pun ? TUNE.spinPunishMaxJuggle : TUNE.spinMaxJuggle))) {
+      const hitComboLimit = !inEvo && n >= COMBO_LAST;
+      if ((wasAir || forceSpin) && !hitComboLimit && (o.s !== 'spin' || o.spinHits < (o.pun ? TUNE.spinPunishMaxJuggle : TUNE.spinMaxJuggle))) {
         // ★空中ヒット／旋風脚(spinLaunch)：きりもみ回転で打ち上げて追撃可能にする
         const again = o.s === 'spin';                 // すでにきりもみ中＝追撃ヒット
         o.spinHits = again ? o.spinHits + 1 : 0;
@@ -1098,7 +1118,7 @@
         o.spinStun = (o.pun || forceSpin || o.spinKd > 0) ? 0 : Math.max(2, rem + m.v);
         o.wakeupBuf = null;
         if (bigPunish) { HS = Math.max(HS, TUNE.spinPunishHitstop); SHK = Math.max(SHK, TUNE.spinPunishShake); pop(o, 'AIR PUNISH!') }
-      } else if (m.kd || n >= COMBO_LAST || wasAir) {
+      } else if (m.kd || hitComboLimit || wasAir) {
         const pushSpd = dir * (m.pushFar ? TUNE.kdPushFar : TUNE.kdPush);
         const launchVy = wasAir ? TUNE.kdLaunchAir : TUNE.kdLaunchGround;
         startDown(o, m.kd || TUNE.kdDefaultFrames, pushSpd, launchVy);
@@ -1115,7 +1135,10 @@
           pop(p, '引き寄せ！');
           addSpark(o.x, G - 48, '#38d9a9');
         } else {
-          o.x += dir * (m.lightPush ? 4 : (m.pushFar ? TUNE.hitPushFar : TUNE.hitPush));
+          const basePush = m.lightPush ? 4 : (m.pushFar ? TUNE.hitPushFar : TUNE.hitPush);
+          const pushAmt = inEvo ? basePush * 1.8 : basePush;
+          o.x += dir * pushAmt;
+          if (inEvo) p.x -= dir * pushAmt * 0.5;
         }
       }
     }
@@ -1157,6 +1180,10 @@
         if (justRecovered) {
           if (TRN.rev === 1) { i.d = 1; i.pr.P = 1; return }
           if (TRN.rev === 2) {
+            const dM = getMoveTable(c);
+            if (dM.XB && dM.XB.inv) { i[bk] = 1; i.pr.X = 1; return }
+            if (dM.XD && (dM.XD.parry || dM.XD.inv)) { i.d = 1; i.pr.X = 1; return }
+            if (dM.XF && dM.XF.inv) { i[fw] = 1; i.pr.X = 1; return }
             if (c.cid === 2 || c.cid === 5) { i[bk] = 1; i.pr.X = 1; return }
             if (c.cid === 4) { i.d = 1; i.pr.X = 1; return }
             i[fw] = 1; i.pr.X = 1; return;
@@ -1223,7 +1250,7 @@
 
     function cpuEmitMove(c, i, code, fw, bk) {
       if (!code || code === 'x') return false;
-      const M = CHARS[c.cid].M;
+      const M = getMoveTable(c);
       if (code === 'w') { i[fw] = 1; return true; }
       if (code === 'b') { i[bk] = 1; return true; }
       if (code === 'c') { i[bk] = 1; i.d = 1; return true; }
@@ -1247,8 +1274,8 @@
       if (code.startsWith('CH_')) {
         const base = code.slice(3);
         const m = M[base];
-        if (!m || (isZonerFbMove(c, m) && hasActiveZonerFb(c))) return false;
-        if (c.cid === 2 && base === 'NS' && c.stock <= 0) return false;
+        if (!m || !getChargeTargetKey(c, base) || (isZonerFbMove(c, m) && hasActiveZonerFb(c))) return false;
+        if (fighterUsesBoomStock(c) && m.stockAdd && c.stock <= 0) return false;
         ai.chargeGoal = 32;
         const r = base[0], bKey = base[1];
         if (r === 'F') i[fw] = 1; else if (r === 'B') i[bk] = 1; else if (r === 'D') i.d = 1;
@@ -1268,7 +1295,7 @@
       }
       const m = M[code];
       if (!m) return false;
-      if (lacksStock(c, m) && !(c.cid === 2 && code === 'FS')) return false;
+      if (lacksStock(c, m) && !(fighterUsesBoomStock(c) && code === 'FS' && M.NS && M.NS.stockAdd)) return false;
       if (isZonerFbMove(c, m) && hasActiveZonerFb(c)) return false;
       const r = code[0], btn = code[1];
       if (r === 'F') i[fw] = 1; else if (r === 'B') i[bk] = 1; else if (r === 'D') i.d = 1;
@@ -1277,7 +1304,15 @@
     }
 
     function cpuPickCancelOnHit(c, p, d, lv) {
-      const M = CHARS[c.cid].M;
+      const M = getMoveTable(c);
+      if (c.cid === NEO_CID) {
+        if (canSuper(c) && c.evoT <= 0) return 'SUP';
+        const exCands = ['XF', 'XB', 'XN'].filter(k => M[k] && !M[k].heal && !M[k].stockAdd && !M[k].parry && !M[k].th);
+        if (c.g >= 1 && exCands.length && Math.random() < .58) return exCands[Math.random() * exCands.length | 0];
+        const spCands = ['BS', 'FS', 'NS', 'DS'].filter(k => M[k] && !M[k].heal && !M[k].stockAdd && !M[k].parry && !M[k].th && !M[k].toggleDash);
+        if (spCands.length) return spCands[Math.random() * spCands.length | 0];
+        return 'DP';
+      }
       // リーサルや高ゲージ時は超必殺キャンセル
       if (canSuper(c) && d < 185 && (p.hp <= 4200 || Math.random() < (lv >= 7 ? .55 : .32))) {
         if (c.cid === 2 || c.cid === 0 || d < 135) return 'SUP';
@@ -1310,6 +1345,20 @@
 
     function cpuPickPunish(c, p, d, remF, lv) {
       const isGb = p.s === 'gb';
+      if (c.cid === NEO_CID) {
+        const M = getMoveTable(c);
+        if (canSuper(c) && c.evoT <= 0) return 'SUP';
+        if (d < 92) {
+          if (M.DS && M.DS.th && remF >= 8 && Math.random() < .45) return c.g >= 1 && M.XD ? 'XD' : 'DS';
+          return remF >= 14 ? 'NP' : (remF >= 8 ? 'BP' : 'DP');
+        }
+        if (d < 165) {
+          if (c.g >= 1 && M.XB && !M.XB.parry && remF >= (M.XB.s || 10)) return 'XB';
+          if (c.g >= 1 && M.XF && !M.XF.parry && remF >= (M.XF.s || 10)) return 'XF';
+          return remF >= 12 ? 'FK' : 'NK';
+        }
+        return (c.g >= 1 && M.XN && !M.XN.stockAdd) ? 'XN' : 'NS';
+      }
       if (isGb && c.cid === 1 && d < 125 && lv >= 5 && Math.random() < .45) return 'CH_NP';
       if (canSuper(c) && (p.hp <= 4200 || isGb || Math.random() < .45)) {
         if (c.cid === 0 || (c.cid === 2 && d < 260) || d < 145) return 'SUP';
@@ -1347,6 +1396,13 @@
     }
 
     function cpuPickAntiAir(c, lv) {
+      if (c.cid === NEO_CID) {
+        const M = getMoveTable(c);
+        if (M.FS && M.FS.up) return (c.g >= 1 && M.XF && lv >= 6 && Math.random() < .45) ? 'XF' : 'FS';
+        if (M.BS && (M.BS.aaInv || M.BS.aaPartInv)) return (c.g >= 1 && M.XB && lv >= 6 && Math.random() < .45) ? 'XB' : 'BS';
+        if (M.DS && M.DS.parry && Math.random() < .4) return (c.g >= 1 && M.XD && lv >= 6) ? 'XD' : 'DS';
+        return 'BP';
+      }
       if (c.cid === 0) return (c.g >= 1 && lv >= 6 && Math.random() < .45) ? 'XF' : 'FS';
       if (c.cid === 1) return (c.g >= 1 && lv >= 6 && Math.random() < .45) ? 'XF' : 'FS';
       if (c.cid === 2) return 'BP';
@@ -1393,7 +1449,8 @@
 
       // 3) タメ技ホールド制御（メガキャノン／ギガントインパクト／タメブーメラン／業炎波／マグネットフリッカー）
       if (c.s === 'ch') {
-        const holdKey = CHARS[c.cid].chKey === 'NP' ? 'P' : 'S';
+        const baseKey = (c.m && c.m.k) ? c.m.k : CHARS[c.cid].chKey;
+        const holdKey = baseKey === 'NP' ? 'P' : 'S';
         const dangerClose = d < 105 && (p.s === 'atk' || p.y < -15);
         if (c.cf >= 30 || dangerClose || ai.chargeGoal <= 0) {
           ai.chargeGoal = 0;
@@ -1407,12 +1464,13 @@
 
       // 4) 空中攻撃のタイミング制御（前飛びからのめくり・深当て・修羅の天墜脚／空裂波）
       if (c.s === 'air') {
-        if (!c.airFbUsed && c.cid === 3 && lv >= 4 && d > 115 && d < 260 && c.y < -45 && c.vy > -2 && c.vy < 2.2 && Math.random() < .12) {
-          cpuEmitMove(c, i, (c.g >= 1 && Math.random() < .35) ? 'XAS' : 'AS', fw, bk);
+        const M_air = getMoveTable(c);
+        if (!c.airFbUsed && M_air.AS && lv >= 4 && d > 115 && d < 260 && c.y < -45 && c.vy > -2 && c.vy < 2.2 && Math.random() < .12) {
+          cpuEmitMove(c, i, (c.g >= 1 && M_air.XAS && Math.random() < .35) ? 'XAS' : 'AS', fw, bk);
           return;
         }
         if (!c.airUsed) {
-          if (c.cid === 3 && lv >= 4 && c.y < -35 && c.vy > -1 && d > 65 && d < 140 && Math.random() < .18) {
+          if (M_air.JDK && lv >= 4 && c.y < -35 && c.vy > -1 && d > 65 && d < 140 && Math.random() < .18) {
             cpuEmitMove(c, i, 'JDK', fw, bk);
             return;
           }
@@ -1425,13 +1483,13 @@
       }
 
       // 5) 疾風ダッシュ＆肉弾EXダッシュスルー中の派生制御
-      if (c.cid === 1 && c.s === 'atk' && c.m && c.m.k === 'XB' && c.fr >= 7 && c.fr <= 20) {
+      if (c.s === 'atk' && c.m && c.m.k === 'XB' && getMoveSrcCid(c, c.m) === 1 && c.fr >= 7 && c.fr <= 20) {
         if (d < 120 || c.fr >= 15) {
           i.pr[Math.random() < .52 ? 'P' : 'K'] = 1;
         }
         return;
       }
-      if (c.cid === 4 && c.s === 'atk' && c.m && c.m.toggleDash) {
+      if (c.s === 'atk' && c.m && c.m.toggleDash) {
         if (ai.dashBack) {
           if (c.fr >= 14 || d > 210) { ai.dashBack = 0; i.pr.S = 1; }
           else i[bk] = 1;
@@ -1601,7 +1659,8 @@
             i[fw] = 1; return;
           } else if (ai.fbAct === 'DS' || ai.fbAct === 'XD') {
             // 疾風の当て身は弾が当たる直前に合わせて発動！
-            if (c.cid === 4) {
+            const fbM = getMoveTable(c)[ai.fbAct];
+            if (fbM && fbM.parry) {
               if (fbDist < 85) { cpuEmitMove(c, i, ai.fbAct, fw, bk); ai.fbAct = 'DONE'; return; }
               i[fw] = 1; return;
             }
@@ -1642,8 +1701,8 @@
           // (a) ガードブレイクを見てからのGB返し！
           if (pm.gb && p.fr < pm.s && d < 170 && c.g >= .25 && Math.random() < prof.gbc) {
             ai.reactAct = 'GB';
-          // (b) 疾風キャラの当て身反応（打撃を見て2SP / 0F EX当て身）
-          } else if (c.cid === 4 && !pm.th && !pm.gb && pm.d !== undefined && inThreat && p.fr < actEnd && Math.random() < prof.parry) {
+          // (b) 疾風キャラ（および模倣当て身）の当て身反応（打撃を見て2SP / 0F EX当て身）
+          } else if (getMoveTable(c).DS && getMoveTable(c).DS.parry && !pm.th && !pm.gb && pm.d !== undefined && inThreat && p.fr < actEnd && Math.random() < prof.parry) {
             ai.reactAct = (c.g >= 1 && (p.fr >= pm.s - 3 || Math.random() < .42)) ? 'XD' : 'DS';
           // (c) 通常攻撃・中下段ガード
           } else if (!pm.th && pm.d !== undefined && inThreat && p.fr < actEnd && Math.random() < prof.guard) {
@@ -1692,7 +1751,7 @@
           i[fw] = 1; return;
         }
         const gbPun = cpuPickPunish(c, p, d, p.t, lv);
-        const gbSpec = CHARS[c.cid].M[gbPun.startsWith('CH_') ? gbPun.slice(3) : gbPun];
+        const gbSpec = getMoveTable(c)[gbPun.startsWith('CH_') ? gbPun.slice(3) : gbPun];
         const gbTiming = gbPun.startsWith('CH_') ? 32 : (gbSpec ? Math.max(1, (gbSpec.s || 6) - (gbSpec.th ? 1 : 0)) : 6);
         if (!isInv(p, 0) || p.t <= gbTiming) {
           if (cpuEmitMove(c, i, gbPun, fw, bk)) { ai.t = 10; return; }
@@ -1784,7 +1843,7 @@
           else if (ai.okiAct === 'cmd_th') mv = (c.g >= 1 && Math.random() < .4) ? 'XD' : 'DS';
           else if (ai.okiAct === 'gb') mv = c.g >= .25 ? 'GB' : 'FP';
           else if (ai.okiAct === 'super_oki') mv = canSuper(c) ? 'SUP' : 'T';
-          const mvSpec = CHARS[c.cid].M[mv];
+          const mvSpec = getMoveTable(c)[mv];
           const meatyTiming = mvSpec ? Math.max(1, (mvSpec.s || 6) - (mvSpec.th ? 1 : 0)) : 5;
           if (p.t <= meatyTiming) {
             if (cpuEmitMove(c, i, mv, fw, bk)) { ai.okiAct = 'done'; ai.t = 8; return; }
@@ -1901,6 +1960,37 @@
             if (c.g >= .25) pool.push('GB');
           }
           if (canSuper(c) && d < 165) pool.push('SUP', 'SUP');
+        } else if (c.cid === NEO_CID) {
+          // ネオ・サピエンス（ミメシス）：4ゲージ溜まり次第『完全進化』(12秒覚醒)を最優先発動し、カスタム構成の技で圧倒！
+          const M = getMoveTable(c);
+          if (canSuper(c) && c.evoT <= 60) {
+            pool = ['SUP', 'SUP', 'SUP', 'SUP'];
+          } else if (d > 210) {
+            pool = ['w', 'w', 'JMPF'];
+            if (M.NS && (M.NS.fb || M.NS.toggleDash || M.NS.mv)) pool.push('NS', 'NS');
+            if (M.NS && M.NS.stockAdd && c.stock < 4) pool.push('NS', 'NS');
+            if (M.FS && (M.FS.fb || M.FS.mv || (M.FS.r || 0) >= 2.2)) pool.push('FS', 'FS');
+            if (M.DS && M.DS.heal && c.hp < c.maxHp - 500) pool.push('DS', 'DS');
+            if (M.DS && M.DS.fb) pool.push('DS');
+            if (M.BS && (M.BS.mv || M.BS.fb)) pool.push('BS');
+            if (getChargeTargetKey(c, 'NS') && !hasFbOut) pool.push('CH_NS');
+            if (getChargeTargetKey(c, 'FS')) pool.push('CH_FS');
+            if (c.g >= 1 && M.XN && !M.XN.stockAdd) pool.push('XN');
+          } else if (d > 110) {
+            pool = ['w', 'NK', 'FK', 'DK', 'JMPF', 'b'];
+            if (M.NS && !M.NS.stockAdd) pool.push('NS');
+            if (M.FS) pool.push('FS');
+            if (M.BS) pool.push('BS');
+            if (c.g >= 1) pool.push('XF', 'XB');
+          } else {
+            pool = ['DP', 'DK', 'FP', 'NP', 'BP', 'T', 'BK', 'BSTEP'];
+            if (M.DS && M.DS.th) pool.push('DS', 'DS');
+            if (M.BS) pool.push('BS');
+            if (M.NS && !M.NS.fb && !M.NS.stockAdd) pool.push('NS');
+            if (c.g >= 1 && M.XD && M.XD.th) pool.push('XD', 'XD');
+            if (c.g >= 1) pool.push('XB', 'XF');
+            if (c.g >= .25) pool.push('GB');
+          }
         } else {
           // 疾風キャラ：疾風ダッシュの高跳躍2択(中段プレス/コマ投げ)・長リーチフリッカー＆引き寄せ・ダブルニー・当て身
           if (d > 205) {
@@ -2129,7 +2219,7 @@
             b.x += b.vx;
             if (Math.abs(b.x - b.o.x) < TUNE.boomCatchDist) {
               b.dead = 1;
-              if (b.o.cid === 2 && b.o.stock < 4) {
+              if (fighterUsesBoomStock(b.o) && b.o.stock < 4) {
                 b.o.stock = Math.min(4, b.o.stock + 1);
                 pop(b.o, 'キャッチ ' + b.o.stock + '/4');
                 se('chg');
@@ -2191,6 +2281,16 @@
         // 下半身の弾無敵（旋風脚など）：足(legF/legB)への飛び道具ヒットを無効化
         if (o.s === 'atk' && o.m && o.m.legProjInv && o.fr <= o.m.legProjInv) {
           dBoxes = dBoxes.filter(db => !HB.legProjInvParts.includes(db.part));
+        }
+        // エナジーナックル系：攻撃判定中に相手の弾を相殺して消す（ビームは除く）
+        if (!d.beam && o.s === 'atk' && o.m && o.m.projClash && o.fr >= o.m.s && o.fr < o.m.s + (o.m.a || 1)) {
+          const cBoxes = getHitboxes(o, o.m);
+          if (cBoxes.some(hb => circleRectOverlap(b.x, G + b.y, d.rad, hb))) {
+            addSpark(b.x, G + b.y, '#fff');
+            se('blk');
+            if (d.one && !d.boom) b.o.fb = 0;
+            return 0;
+          }
         }
         let fbHit = 0;
         if (d.beam) {
@@ -2479,7 +2579,7 @@
           if (typeof pollStoryDlgPad === 'function') pollStoryDlgPad();
           return;
         }
-        if (['vs1', 'storyModal', 'storyEndModal', 'kcModal', 'visModal', 'ml', 'onl', 'tb', 'cl', 'fbModal', 'rankModal', 'tutModal'].some(id => { const el = $(id); return el && el.classList.contains('open'); })) {
+        if (['vs1', 'neoModal', 'storyModal', 'storyEndModal', 'kcModal', 'visModal', 'ml', 'onl', 'tb', 'cl', 'fbModal', 'rankModal', 'tutModal'].some(id => { const el = $(id); return el && el.classList.contains('open'); })) {
           return;
         }
         if (ph === 2) {

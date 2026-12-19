@@ -17,7 +17,7 @@
 
     const STEP_MS = 1000 / 60;
     const SUP_CD_MAX = 1060;
-    const GAME_VER = '6.3.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
+    const GAME_VER = '7.0.0';         // 対戦相手とバージョンが違うと挙動がズレるため、接続時に照合する
     const CHORD_WIN = 4;              // 同時押し(P+K投げ / 超必殺)とみなす最大フレーム差
     const CHORD_EX_WIN = 1;           // EX同時押し(SP+P,K)の許容フレーム差（小技→SPキャンセルの誤爆防止）
     const BUF_LIFE = 12;              // 同時押し判定バッファの保持フレーム数
@@ -796,6 +796,25 @@
         hurtHeavy: ['hurt_heavy1.wav', 'hurt_heavy2.wav'],
         ko:        ['ko.wav'],
         win:       ['win.wav']
+      },
+      // id: 6 進化キャラ・ミメシス・クローヴ (voice/char6/)
+      {
+        dir: 'char6/',
+        intro:     ['intro.wav'],
+        light:     ['light1.wav', 'light2.wav'],
+        heavy:     ['heavy1.wav', 'heavy2.wav'],
+        throw:     ['throw.wav'],
+        gb:        ['gb.wav'],
+        rev:       ['rev.wav'],
+        moves: {
+          NS:  ['NS.wav'],  NSM: ['NSM.wav'], FS: ['FS.wav'], DS: ['DS.wav'], BS: ['BS.wav'],
+          XN:  ['XN.wav'],  XF:  ['XF.wav'],  XD: ['XD.wav'], XB: ['XB.wav']
+        },
+        super:     ['super.wav'],
+        hurt:      ['hurt1.wav', 'hurt2.wav'],
+        hurtHeavy: ['hurt_heavy1.wav', 'hurt_heavy2.wav'],
+        ko:        ['ko.wav'],
+        win:       ['win.wav']
       }
     ];
 
@@ -985,18 +1004,18 @@
           BK:  { n: '引きスライディング',   s: 14, a: 6,  t: 34, d: 600,  r: 1.05, h: 'l', g: 1,   v: 0,  kd: 110, mv: -2,  },
           JP:  { n: 'ジャンプP',            s: 5,  a: 4,  t: 24, d: 850,  r: .95,  h: 'm', g: 4,  v: 14,  air: 1 },
           JK:  { n: 'ジャンプK',            s: 7,  a: 6,  t: 28, d: 550,  r: 0.7, backR: 0.25, h: 'm', g: 3, v: 13, air: 1 },
-          NS:  { n: '地上弾',               s: 10, a: 0,  t: 42, fb: 'z_norm', },
+          NS:  { n: '地上弾',               s: 15, a: 0,  t: 42, fb: 'z_norm', },
           NSM: { n: 'メガ・キャノン',       s: 1,  a: 0,  t: 12,  fb: 'z_mega',  },
-          FS:  { n: 'ライジングアッパー',   s: 5,  a: 10, t: 55, d: 1000, r: 1.25, h: 'h', g: -30, v: 0,  kd: 135, up: 1, aaInv: 12, wallBounceAa: 1 },
+          FS:  { n: 'ライジングアッパー',   s: 5,  a: 10, t: 65, d: 1000, r: 0.2, h: 'h', g: -40, v: 0,  kd: 135, up: 1, aaInv: 12},
           DS:  { n: 'エア・シューター',     s: 15, a: 0,  t: 30, fb: 'z_air', hop: 1,  },
-          BS:  { n: 'エナジーナックル',     s: 13, a: 3,  t: 29, d: 1000, r: 1.2, h: 'm', g: 5,   v: 10, chip: 800, lowWindup: 1,  },
+          BS:  { n: 'エナジーナックル',     s: 23, a: 5,  t: 29, d: 1000, r: 1.6, h: 'h', g: 5,   v: 10, chip: 800, projClash: 1},
           XN:  { n: 'EX地上弾',             s: 5,  a: 0,  t: 16, fb: 'z_ex' },
           XF:  { n: 'EXライジングアッパー', s: 3,  a: 10, t: 60, d: 1300, r: 1.25, h: 'h', g: -44, v: 0,  kd: 165, up: 1, inv: 14, wallBounceAa: 1 },
           XD:  { n: 'EXエア・シューター',   s: 9,  a: 0,  t: 25, fb: 'z_air_ex', hop: 1 },
-          XB:  { n: 'EXエナジーナックル',   s: 9,  a: 3,  t: 22, d: 1300, r: 1.85, h: 'm', g: 11,  v: 22, chip: 1040, lowWindup: 1 },
+          XB:  { n: 'EXエナジーナックル',   s: 6,  a: 8,  t: 22, d: 1300, r: 1.85, h: 'h', g: 11,  v: 22, chip: 1040, projClash: 1 },
           GB:  { n: 'ショックブロー(GB)',   s: 28, a: 3,  t: 54, d: 1000, r: 1.5,  h: 'h', kd: 95,  gb: 60, armor: 2 },
           SUP: { n: 'ギガ・ブラスター',     s: 22, a: 0, t: 62, fb: 'z_sup', inv: 26 },
-          T:   { n: '投げ',                 s: 5,  a: 3,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 50 },
+          T:   { n: '投げ',                 s: 5,  a: 3,  t: 35, d: 1000, r: .3,   th: 1, thType: 'slam', kd: 50 },
           REV: { n: '無敵切り返し',         s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       },
@@ -1005,9 +1024,9 @@
         chKey: 'NP', chTo: 'NPM', superName: 'ファイナル・ブレイカー', gbName: 'ヘビーナックル',
         M: {
           NP:  { n: 'スマッシュ',               s: 6,  a: 3,  t: 30, d: 1250, r: 0.8, h: 'h', g: -7,  v: 3,  c: 1 },
-          NPM: { n: 'ギガント・インパクト',     s: 1, a: 8,  t: 30, d: 3300, r: 1.55, h: 'h', g: 4,   v: 0,  chip: 300, c: 1 },   // ダウンしない(kd削除)
+          NPM: { n: 'ギガント・インパクト',     s: 1, a: 8,  t: 30, d: 3300, r: 1.3, h: 'h', g: 4,   v: 0,  chip: 300, c: 1 },   // ダウンしない(kd削除)
           FP:  { n: '肘打ち',             s: 8, a: 3,  t: 36, d: 850,  r: 1.4,  h: 'm', g: -4,  v: 2,  c: 1 },
-          DP:  { n: 'ショートパンチ',           s: 4,  a: 2,  t: 10, d: 350,  r: 0.95, h: 'h', g: -2,   v: 6,  c: 1, rapid: 1 },
+          DP:  { n: 'ショートパンチ',           s: 4,  a: 2,  t: 10, d: 350,  r: 0.65, h: 'h', g: -2,   v: 6,  c: 1, rapid: 1 },
           BP:  { n: 'ヘビーボディブロー',       s: 7,  a: 3,  t: 34, d: 1050, r: 0.7,  h: 'h', g: -4,  v: 3,  c: 1, noPush: 1 },
           NK:  { n: 'ハイキック',               s: 6,  a: 3,  t: 33, d: 850,  r: 1.1,    h: 'h', g: 1,   v: 3, },
           FK:  { n: '膝蹴り',                   s: 9,  a: 3,  t: 31, d: 1100, r: 1,  h: 'h', g: 1,   v: 3,  mv: 1.5},
@@ -1057,7 +1076,7 @@
           XB:  { n: 'EXシャドウスライド',         s: 6,  a: 20, t: 30, d: 950,  r: 1.8,  h: 'l', g: -8,  v: 0,  kd: 92, mv: 9.5, projInv: 24, lowSlide: 1, crossupGuard: 1 },
           GB:  { n: 'ロングブレイカー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 2.3,  h: 'h', kd: 95,  gb: 60, exC: 1, armor: 2 },
           SUP: { n: 'カオス・ジェネレーター',     s: 1,  a: 0,  t: 18, inv: 18, chaos: 1 },
-          T:   { n: '投げ',                       s: 5,  a: 3,  t: 35, d: 1000, r: .9,   th: 1, thType: 'slam', kd: 60 },
+          T:   { n: '投げ',                       s: 5,  a: 3,  t: 35, d: 1000, r: .3,   th: 1, thType: 'slam', kd: 60 },
           REV: { n: '無敵切り返し',               s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 44, rev: 1 }
         }
       },
@@ -1089,7 +1108,7 @@
           XAS: { n: 'EX空裂波',             s: 6,  a: 0,  t: 22, fb: 'a_air_ex', air: 1 },
           GB:  { n: '砕岩掌(GB)',           s: 26, a: 3,  t: 52, d: 1000, r: 1.6,  h: 'h', kd: 95,  gb: 60, mv: 1.6, armor: 2 },
           SUP: { n: '滅殺・天衝',           s: 5,  a: 14, t: 52, d: 3900, r: 1.25, th: 1, thType: 'shun', cmd: 1, inv: 16, mv: 14, mvAfterStart: 1, kd: 75 },
-          T:   { n: '投げ',                 s: 5,  a: 3,  t: 35, d: 1100, r: .95,  th: 1, thType: 'slam', kd: 55 },
+          T:   { n: '投げ',                 s: 5,  a: 3,  t: 35, d: 1100, r: .85,  th: 1, thType: 'slam', kd: 55 },
           REV: { n: '無敵切り返し',         s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       },
@@ -1111,8 +1130,8 @@
           NSB: { n: 'ダッシュブレーキ',         s: 1,  a: 0,  t: 7, mv: -1.5, mvEnd: 3 },
           NSP: { n: '高速ダイビングプレス',     s: 19, a: 16,  t: 48, d: 1050, r: 1.5,  h: 'm', g: 3,  v: 10,  mv: 8.8, mvEnd: 18, divePress: 1, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12 ,kd: 70},
           NSK: { n: 'エア・ダイブグラブ',       s: 19, a: 5,  t: 58, d: 1700, r: 1.45, th: 1, thType: 'diveGrab', cmd: 1, mv: 5.8, mvEnd: 18, highDive: 1, divePeakY: -108, diveRise: 10, diveHold: 12, kd: 75 },
-          FS:  { n: 'フリッカー',               s: 6,  a: 3,  t: 32, d: 950,  r: 2.85, h: 'h', g: -8,  v: 3,  flicker: 1, exC: 1 },
-          FSM: { n: 'マグネットフリッカー', s: 2, a: 4, t: 30, d: 1200, r: 3.85, h: 'h', g: 4, v: 14, pullTo: 15, guardPull: 27, flicker: 1, exC: 1 },
+          FS:  { n: 'フリッカー',               s: 6,  a: 1,  t: 32, d: 950,  r: 2.85, h: 'h', g: -8,  v: 3,  flicker: 1, exC: 1 , projClash: 1},
+          FSM: { n: 'マグネットフリッカー', s: 2, a: 4, t: 30, d: 1200, r: 3.85, h: 'h', g: 4, v: 14, pullTo: 15, guardPull: 27, flicker: 1, exC: 1, projClash: 1 },
           DS:  { n: 'カウンターショック', s: 3, a: 6, t: 62, parry: 1, parryStart: 3, parryEnd: 9, parryTo: 'DSP' },
           DSP: { n: 'カウンター衝撃波',         s: 1,  a: 6,  t: 30, d: 1000, r: 2.2,  backR: 2.2, h: 'h', g: 0, v: 0, kd: 95, pushFar: 1, inv: 30, revWave: 1 },
           BS:  { n: 'ダブルニー',               s: 11, a: 4,  t: 48, d: 450,  r: 0.55, h: 'l', g: -3,  v: 4,  mv: 6.4, mvEnd: 22, lightPush: 1, doubleKnee: 1, exC: 1, hit2: { s: 18, a: 4, d: 550, r: 0.5, h: 'l', g: -3, v: 3 } },
@@ -1125,7 +1144,7 @@
           XB:  { n: 'EXダブルニー',             s: 8,  a: 4,  t: 33, d: 600,  r: 0.95, h: 'l', g: 2,   v: 8,  mv: 8.8, mvEnd: 20, lightPush: 1, doubleKnee: 1, hit2: { s: 15, a: 4, d: 750, r: 0.6, h: 'l', g: 2, v: 6, spinLaunch: 1, spinVy: -3.8, spinVx: 0.75 } },
           GB:  { n: 'ソニックブレイカー(GB)',   s: 26, a: 3,  t: 52, d: 1000, r: 1.7,  h: 'h', kd: 95,  gb: 60, mv: 1.8, armor: 2 },
           SUP: { n: 'テンペスト・ブレイク',     s: 5,  a: 12, t: 58, d: 3800, r: 1.65, th: 1, thType: 'tempest', cmd: 1, kd: 85, inv: 16, mv: 16, mvAfterStart: 1 },
-          T:   { n: '投げ',                     s: 5,  a: 3,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
+          T:   { n: '投げ',                     s: 5,  a: 3,  t: 35, d: 1000, r: 3,  th: 1, thType: 'slam', kd: 55 ,flicker: 1},
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
       },
@@ -1157,6 +1176,35 @@
           T:   { n: '投げ',                     s: 5,  a: 3,  t: 35, d: 1000, r: .95,  th: 1, thType: 'slam', kd: 55 },
           REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
         }
+      },
+      {
+        id: 6, name: '進化キャラ', fullName: 'ミメシス・クローヴ', title: '人類を見下す禁忌の進化者(ネオ・サピエンス)', role: '自由模倣カスタム・完全進化(12秒覚醒)', spd: 3.2, maxHp: 8000, col: '#00e5ff',
+        chKey: 'NS', chTo: 'NSM', superName: '完全進化', gbName: '模倣ブレイク', isNeo: 1,
+        M: {
+          NP:  { n: '模倣ブロー',               s: 14, a: 3,  t: 42, d: 1000, r: 1.1,  h: 'h', g: -8,  v: 2,  c: 1 },
+          FP:  { n: '模倣フック',               s: 13, a: 3,  t: 38, d: 650,  r: 0.7,  h: 'm', g: -4,  v: 2,  c: 1 },
+          DP:  { n: '模倣ジャブ',               s: 4,  a: 2,  t: 14, d: 300,  r: 0.5,  h: 'h', g: -3,  v: 4,  c: 1, rapid: 1 },
+          BP:  { n: '模倣アッパー',             s: 9,  a: 3,  t: 30, d: 850,  r: 0.8,  h: 'h', g: -6,  v: 0,  kd: 120, c: 1 },
+          NK:  { n: '模倣ミドル',               s: 8,  a: 3,  t: 32, d: 600,  r: 0.96, h: 'h', g: 1,   v: 3 },
+          FK:  { n: '模倣前蹴り',               s: 13, a: 3,  t: 35, d: 800,  r: 1.2,  h: 'h', g: 1,   v: 3 },
+          DK:  { n: '模倣ローキック',           s: 9,  a: 3,  t: 38, d: 600,  r: 1.3,  h: 'l', g: 1,   v: 0,  kd: 80 },
+          BK:  { n: '模倣スライディング',       s: 14, a: 6,  t: 34, d: 600,  r: 1.05, h: 'l', g: 1,   v: 0,  kd: 110, mv: -2 },
+          JP:  { n: 'ジャンプP',                s: 5,  a: 4,  t: 24, d: 850,  r: .95,  h: 'm', g: 4,   v: 14, air: 1 },
+          JK:  { n: 'ジャンプK',                s: 7,  a: 6,  t: 28, d: 550,  r: 0.7,  backR: 0.25, h: 'm', g: 3, v: 13, air: 1 },
+          NS:  { n: '地上弾',                   s: 15, a: 0,  t: 42, fb: 'z_norm' },
+          NSM: { n: 'メガ・キャノン',           s: 1,  a: 0,  t: 12, fb: 'z_mega' },
+          FS:  { n: 'ライジングアッパー',       s: 5,  a: 10, t: 65, d: 1000, r: 0.2,  h: 'h', g: -40, v: 0,  kd: 135, up: 1, aaInv: 12 },
+          DS:  { n: 'エア・シューター',         s: 15, a: 0,  t: 30, fb: 'z_air', hop: 1 },
+          BS:  { n: 'エナジーナックル',         s: 23, a: 5,  t: 29, d: 1000, r: 1.6,  h: 'h', g: 5,   v: 10, chip: 800, projClash: 1 },
+          XN:  { n: 'EX地上弾',                 s: 5,  a: 0,  t: 16, fb: 'z_ex' },
+          XF:  { n: 'EXライジングアッパー',     s: 3,  a: 10, t: 60, d: 1300, r: 1.25, h: 'h', g: -44, v: 0,  kd: 165, up: 1, inv: 14, wallBounceAa: 1 },
+          XD:  { n: 'EXエア・シューター',       s: 9,  a: 0,  t: 25, fb: 'z_air_ex', hop: 1 },
+          XB:  { n: 'EXエナジーナックル',       s: 6,  a: 8,  t: 22, d: 1300, r: 1.85, h: 'h', g: 11,  v: 22, chip: 1040, projClash: 1 },
+          GB:  { n: 'ショックブロー(GB)',       s: 28, a: 3,  t: 54, d: 1000, r: 1.5,  h: 'h', kd: 95,  gb: 60, armor: 2 },
+          SUP: { n: '完全進化',                 s: 1,  a: 0,  t: 9, inv: 9, neoEvo: 1 },
+          T:   { n: '投げ',                     s: 5,  a: 3,  t: 35, d: 1000, r: .3,   th: 1, thType: 'slam', kd: 55 },
+          REV: { n: '無敵切り返し',             s: 1,  a: 6,  t: 40, d: 0,    r: 1.9,  h: 'h', inv: 40, rev: 1 }
+        }
       }];
     // フルネーム・二つ名メタデータ（ストーリー＆UI表示用）
     const CHAR_LORE_META = [
@@ -1165,7 +1213,8 @@
       { fullName: 'ノクス・ナイブス',     title: '教会の闇から這い出た刃の蒐集家', city: 'セムバ暗部', faction: '離反・異端' },
       { fullName: 'セツナ・ジン',         title: '滅びし辺境より来たる紅蓮の鬼神', city: '霧の辺境プテム', faction: '古流「焔流」' },
       { fullName: 'アベリル・ゼファー',   title: '貴族街を嗤う音速の運び屋', city: '商業都市ガスタ', faction: '裏社会の運び屋' },
-      { fullName: 'メリル・ホープレイズ', title: '慈愛と断罪の聖斧執行官', city: '宗教都市セムバ大聖堂', faction: '教会最高戦力' }
+      { fullName: 'メリル・ホープレイズ', title: '慈愛と断罪の聖斧執行官', city: '宗教都市セムバ大聖堂', faction: '教会最高戦力' },
+      { fullName: 'ミメシス・クローヴ',   title: '人類を見下す禁忌の進化者(ネオ・サピエンス)', city: '鋼鉄都市ノヴェム地下実験棟', faction: '中央政府（人体実験主任）' }
     ];
     for (const c of CHARS) {
       if (CHAR_LORE_META[c.id]) Object.assign(c, CHAR_LORE_META[c.id]);
@@ -1203,19 +1252,182 @@
       a_air_ex:  { pwr: 2, d: 950,  h: 'm', g: 22, v: 34, spd: 7.5,  vy: 5.6, rad: 11, col: '#ffd34d', twice: 1 }
     };
 
+    /* =========================================================================
+       ネオ・サピエンス（ミメシス・クローヴ / id: 6）カスタム構成＆動的わざ合成システム
+       ・ボディ（0〜5の6キャラから1体）：体力80%・通常技・ジャンプ攻撃(天墜脚含む)・歩き速度・GB・投げ
+       ・SP技（NS / FS / DS / BS の4枠）：0〜5の同コマンド技から自由に選択（EX版・派生技・タメ派生が自動付属）
+       ・模倣技の威力は 80%（超必殺「完全進化」12秒＝720F の間はペナルティ解除＋1.2倍、6技ダウン無効、補正下限1%）
+       ・修羅のコマンド技(hasCmd)は対象外（簡易SP入力のみで発動）
+       ========================================================================= */
+    const NEO_CID = 6;
+    const NEO_EVO_FRAMES = 720;     // 12秒（60fps × 12s = 720F）
+    const NEO_MIMIC_MUL = 0.8;      // 通常時の模倣ダメージ・回復80%ペナルティ
+    const NEO_EVO_MUL = 1.2;        // 完全進化中のダメージ・回復1.2倍（ペナルティ解除後100%に対して1.2倍）
+    const NEO_EVO_MIN_SCALE = 0.01; // 完全進化中のコンボ補正下限 1%
+
+    const NEO_SLOT_BUNDLES = {
+      NS: ['NS', 'XN', 'NSM', 'NSP', 'NSK', 'NSB', 'XNP', 'XNK'],
+      FS: ['FS', 'XF', 'FSM'],
+      DS: ['DS', 'XD', 'DSP', 'XDP'],
+      BS: ['BS', 'XB', 'BSP', 'BSK', 'XBSP', 'XBSK']
+    };
+    const NEO_BODY_KEYS = ['NP', 'NPM', 'FP', 'DP', 'BP', 'NK', 'FK', 'DK', 'BK', 'JP', 'JK', 'JDK', 'GB', 'T', 'REV'];
+
+    function mkDefaultNeoCfg() {
+      return { body: 0, NS: 0, FS: 1, DS: 4, BS: 3 };
+    }
+    function sanitizeNeoCfg(raw) {
+      const clampBase = (v, def) => {
+        const n = Number(v);
+        return (Number.isInteger(n) && n >= 0 && n <= 5) ? n : def;
+      };
+      const r = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        body: clampBase(r.body, 0),
+        NS:   clampBase(r.NS !== undefined ? r.NS : r.ns, 0),
+        FS:   clampBase(r.FS !== undefined ? r.FS : r.fs, 1),
+        DS:   clampBase(r.DS !== undefined ? r.DS : r.ds, 4),
+        BS:   clampBase(r.BS !== undefined ? r.BS : r.bs, 3)
+      };
+    }
+    const NEO_CFG = {
+      p1: mkDefaultNeoCfg(),
+      p2: { body: 1, NS: 3, FS: 5, DS: 2, BS: 4 }
+    };
+    const NET_NEO = { p1: null, p2: null };
+    try {
+      const savedNeo = JSON.parse(localStorage.getItem('fgt2d_neo_cfg') || 'null');
+      if (savedNeo && typeof savedNeo === 'object') {
+        if (savedNeo.p1) NEO_CFG.p1 = sanitizeNeoCfg(savedNeo.p1);
+        if (savedNeo.p2) NEO_CFG.p2 = sanitizeNeoCfg(savedNeo.p2);
+      }
+    } catch (e) { }
+    function saveNeoCfg() {
+      try { localStorage.setItem('fgt2d_neo_cfg', JSON.stringify(NEO_CFG)); } catch (e) { }
+    }
+    function getNeoSlotCfg(side) {
+      const key = side === 2 ? 'p2' : 'p1';
+      NEO_CFG[key] = sanitizeNeoCfg(NEO_CFG[key]);
+      return NEO_CFG[key];
+    }
+
+    const _neoBuildCache = new Map();
+    function buildNeoProfile(rawCfg) {
+      const cfg = sanitizeNeoCfg(rawCfg);
+      const sig = `${cfg.body}_${cfg.NS}_${cfg.FS}_${cfg.DS}_${cfg.BS}`;
+      if (_neoBuildCache.has(sig)) return _neoBuildCache.get(sig);
+
+      const bodyChar = CHARS[cfg.body] || CHARS[0];
+      const maxHp = Math.round((bodyChar.maxHp || 10000) * 0.8);
+      const spd = bodyChar.spd;
+      const M = {};
+      const chMap = {};
+
+      // 1. ボディ技（通常技・ジャンプ攻撃・天墜脚・GB・投げ・切り返し）のコピー
+      for (const k of NEO_BODY_KEYS) {
+        if (bodyChar.M[k]) {
+          M[k] = Object.assign({}, bodyChar.M[k], { k, _srcCid: cfg.body });
+        }
+      }
+      if (bodyChar.chKey === 'NP' && bodyChar.M.NPM) {
+        chMap.NP = 'NPM';
+      }
+
+      // 2. SP 4枠（NS / FS / DS / BS）＋EX版＋派生技＋タメ派生のコピー
+      const slotAssign = [
+        ['NS', cfg.NS],
+        ['FS', cfg.FS],
+        ['DS', cfg.DS],
+        ['BS', cfg.BS]
+      ];
+      for (const [slotKey, srcCid] of slotAssign) {
+        const srcChar = CHARS[srcCid] || CHARS[0];
+        const keys = NEO_SLOT_BUNDLES[slotKey];
+        for (const k of keys) {
+          if (srcChar.M[k]) {
+            M[k] = Object.assign({}, srcChar.M[k], { k, _srcCid: srcCid });
+          }
+        }
+        if (srcChar.chKey === slotKey && srcChar.chTo && M[srcChar.chTo]) {
+          chMap[slotKey] = srcChar.chTo;
+        }
+      }
+
+      // 3. 超必殺技「完全進化」（固定）
+      M.SUP = Object.assign({}, CHARS[NEO_CID].M.SUP, { k: 'SUP', _srcCid: NEO_CID });
+
+      // ブーメランストックを使う技があるか判定
+      const usesBoom = (cfg.NS === 2 || cfg.FS === 2 || cfg.DS === 2);
+      const hasStockBuilder = (cfg.NS === 2 || cfg.DS === 2); // NSまたはDSがノクスなら自力補充あり
+
+      const prof = {
+        sig,
+        cfg,
+        maxHp,
+        spd,
+        M,
+        chMap,
+        gbName: (M.GB && M.GB.n) || 'ショックブロー(GB)',
+        superName: '完全進化',
+        usesBoom,
+        initStock: usesBoom ? (hasStockBuilder ? 1 : 4) : 0
+      };
+      _neoBuildCache.set(sig, prof);
+      return prof;
+    }
+
+    function getMoveTable(p) {
+      if (p && p.cid === NEO_CID && p.neoProf) return p.neoProf.M;
+      return CHARS[p ? p.cid : 0].M;
+    }
+    function getMoveSrcCid(p, m) {
+      if (m && m._srcCid !== undefined) return m._srcCid;
+      return p ? p.cid : 0;
+    }
+    function getChargeTargetKey(p, key) {
+      if (!p) return null;
+      if (p.cid === NEO_CID && p.neoProf) return p.neoProf.chMap[key] || null;
+      const C0 = CHARS[p.cid];
+      return (C0 && C0.chKey === key) ? C0.chTo : null;
+    }
+    function fighterUsesBoomStock(p) {
+      if (!p) return false;
+      if (p.cid === 2) return true;
+      return !!(p.cid === NEO_CID && p.neoProf && p.neoProf.usesBoom);
+    }
+    function getAtkDmgMul(p) {
+      if (!p || p.cid !== NEO_CID) return 1;
+      return (p.evoT > 0) ? NEO_EVO_MUL : NEO_MIMIC_MUL;
+    }
+    function formatNeoSummary(rawCfg, shortMode) {
+      const c = sanitizeNeoCfg(rawCfg);
+      const sName = id => (CHARS[id] ? CHARS[id].name.replace('キャラ', '') : '?');
+      if (shortMode) {
+        return `体:${sName(c.body)} / 5S:${sName(c.NS)} 6S:${sName(c.FS)} 2S:${sName(c.DS)} 4S:${sName(c.BS)}`;
+      }
+      const bChar = CHARS[c.body] || CHARS[0];
+      const hp80 = Math.round((bChar.maxHp || 10000) * 0.8);
+      return `ボディ:${bChar.name}(HP ${hp80}) ／ 5SP:${CHARS[c.NS].M.NS.n} ／ 6SP:${CHARS[c.FS].M.FS.n} ／ 2SP:${CHARS[c.DS].M.DS.n} ／ 4SP:${CHARS[c.BS].M.BS.n}`;
+    }
+
     let cSel = [0, 1];
-    const mk = (x, cid) => {
-      const mh = CHARS[cid].maxHp || 10000;
+    const mk = (x, cid, neoCfgOverride) => {
+      const isNeo = (cid === NEO_CID);
+      const neoProf = isNeo ? buildNeoProfile(neoCfgOverride || NEO_CFG.p1) : null;
+      const mh = isNeo ? neoProf.maxHp : (CHARS[cid].maxHp || 10000);
       return {
         x, y: 0, vy: 0, vx: 0, jx: 0, f: 1, hp: mh, rhp: mh, maxHp: mh, g: 0, s: 'i', t: 0, dnMax: 50, supCd: 0, m: null, fr: 0, cmb: 0,
         cid, c: CHARS[cid].col, fb: 0, n: '', cr: 0, gd: 0, inL: 0, inR: 0, hit: 0, gw: 0, airUsed: 0, airFbUsed: 0,
-        stock: cid === 2 ? 1 : 0, boomLv: 0, bkTap: 0, prevBk: 0, thWin: 0, thBy: null, thM: null, thDir: 1,
+        stock: cid === 2 ? 1 : (isNeo ? neoProf.initStock : 0), boomLv: 0, bkTap: 0, prevBk: 0, thWin: 0, thBy: null, thM: null, thDir: 1,
         thType: 'slam', thDur: 28, thTarget: null, thBaseX: 0, thStartX: 0, thStartY: 0, thEndX: 0, fbFired: 0,
         chaosQ: 0, chaosT: 0, chaosIdx: 0, pop: '', popT: 0, w: 0, cf: 0,
         cd: 0, dn: 0, cs: 0, pun: false, lsid: 0, cmbSids: [], mid: 0, twT: 0, twK: '', twSid: 0, chaosSid: 0, wakeupBuf: null, spinHits: 0, spinKd: 0, spinStun: 0, exGlow: 0,
         armLeft: 0, armFlash: 0, cmdBonus: 0, justWoke: 0, dirHist: [], shunSeq: [], pend: [],
         pullAnimT: 0, pullAnimMax: 12, pulledT: 0, pulledMax: 10, pulledFromX: 0, pulledToX: 0,
-        crossDive: 0, crossDir: 1
+        crossDive: 0, crossDir: 1,
+        neoCfg: isNeo ? neoProf.cfg : null,
+        neoProf: neoProf,
+        evoT: 0
       };
     };
     const mkAiState = () => ({
@@ -1235,14 +1447,16 @@
     // 特殊キャラ(id:2)の弾レベルによる成長補正（歩き速度+1/Lv、被ダメージ 1.0→0.9→0.8→0.7倍）
     const SPECIAL_DEF_DMG_MUL = [1, 0.9, 0.8, 0.7];
     function getDefDmgMul(p) {
-      if (!p || p.cid !== 2) return 1;
+      if (!p || !fighterUsesBoomStock(p)) return 1;
+      if (p.cid !== 2 && !(p.cid === NEO_CID && p.boomLv > 0)) return 1;
       const lv = Math.min(3, Math.max(0, p.boomLv || 0));
       return SPECIAL_DEF_DMG_MUL[lv];
     }
     function getWalkSpd(p) {
-      const base = CHARS[p.cid].spd;
-      if (p.cid === 2) return base + Math.min(3, Math.max(0, p.boomLv || 0));
-      return base;
+      let spd = (p.cid === NEO_CID && p.neoProf) ? p.neoProf.spd : CHARS[p.cid].spd;
+      if (p.cid === 2 || (p.cid === NEO_CID && p.boomLv > 0)) spd += Math.min(3, Math.max(0, p.boomLv || 0));
+      if (p.cid === NEO_CID && p.evoT > 0) spd += 1.2;
+      return spd;
     }
 
     const mkInp = () => ({ l: 0, r: 0, u: 0, d: 0, pr: {}, h: {}, buf: [] });
